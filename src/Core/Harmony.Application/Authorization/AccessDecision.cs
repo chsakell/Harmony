@@ -17,7 +17,7 @@ namespace Harmony.Application.Authorization
     /// </summary>
     /// <param name="Outcome">Allowed, hidden or forbidden.</param>
     /// <param name="Kind">The kind of the resource the decision is about: the refused ID, or the primary resource.</param>
-    /// <param name="ResourceId">That resource's ID as declared.</param>
+    /// <param name="ResourceId">That resource's ID as declared, or <c>&lt;invalid&gt;</c> for a string ID that is not a GUID (NFR-206).</param>
     /// <param name="OwningBoardId">The resolved owning board, when the primary resource is a board or board item.</param>
     /// <param name="CallerLevel">
     /// The caller's access level on the owning board (for a retrospective board, on its parent), when the request is

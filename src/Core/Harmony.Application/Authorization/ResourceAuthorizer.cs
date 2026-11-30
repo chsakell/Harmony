@@ -26,7 +26,7 @@ namespace Harmony.Application.Authorization
             var primary = declaration.PrimaryResource
                 ?? throw new InvalidOperationException($"{request.GetType().Name} declares no primary resource.");
 
-            if (primary.IsOptional && primary.RawId is null)
+            if (primary.IsOptional && primary.RecordedId is null)
             {
                 return AccessDecision.Allowed(null, null, null);
             }
@@ -50,14 +50,14 @@ namespace Harmony.Application.Authorization
 
             if (primary.Id is not { } primaryId || string.IsNullOrEmpty(userId))
             {
-                return AccessDecision.Hidden(primary.Kind, primary.RawId);
+                return AccessDecision.Hidden(primary.Kind, primary.RecordedId);
             }
 
             var owningBoardId = await access.GetOwningBoardAsync(primary.Kind, primaryId);
             var level = owningBoardId is { } boardId ? await LevelAsync(boardId, userId) : AccessLevel.None;
             if (owningBoardId is null || level < AccessLevel.PublicReader)
             {
-                return AccessDecision.Hidden(primary.Kind, primary.RawId);
+                return AccessDecision.Hidden(primary.Kind, primary.RecordedId);
             }
 
             foreach (var (kind, ids) in declaration.SameBoardResources)
@@ -74,7 +74,7 @@ namespace Harmony.Application.Authorization
 
             if (!Allows(required, level))
             {
-                return AccessDecision.Forbidden(primary.Kind, primary.RawId, owningBoardId);
+                return AccessDecision.Forbidden(primary.Kind, primary.RecordedId, owningBoardId);
             }
 
             foreach (var (kind, id) in declaration.VisibleOnlyResources)
@@ -91,7 +91,7 @@ namespace Harmony.Application.Authorization
                 write(owningBoardId.Value);
             }
 
-            return AccessDecision.Allowed(primary.Kind, primary.RawId, owningBoardId, level);
+            return AccessDecision.Allowed(primary.Kind, primary.RecordedId, owningBoardId, level);
         }
 
         private async Task<AccessDecision> AuthorizeWorkspaceAsync(IResourceRequest request, PrimaryDeclaration primary,
@@ -105,18 +105,18 @@ namespace Harmony.Application.Authorization
 
             if (primary.Id is not { } workspaceId || string.IsNullOrEmpty(userId))
             {
-                return AccessDecision.Hidden(primary.Kind, primary.RawId);
+                return AccessDecision.Hidden(primary.Kind, primary.RecordedId);
             }
 
             var facts = await access.GetWorkspaceAccessAsync(workspaceId, userId);
             if (facts is null || !(facts.IsMember || facts.IsCreator))
             {
-                return AccessDecision.Hidden(primary.Kind, primary.RawId);
+                return AccessDecision.Hidden(primary.Kind, primary.RecordedId);
             }
 
             return required == RequiredAccess.WorkspaceCreator && !facts.IsCreator
-                ? AccessDecision.Forbidden(primary.Kind, primary.RawId, null)
-                : AccessDecision.Allowed(primary.Kind, primary.RawId, null);
+                ? AccessDecision.Forbidden(primary.Kind, primary.RecordedId, null)
+                : AccessDecision.Allowed(primary.Kind, primary.RecordedId, null);
         }
 
         /// <summary>The caller's access level on a board; for a retrospective board, on its parent board.</summary>
@@ -139,7 +139,10 @@ namespace Harmony.Application.Authorization
             _ => throw new ArgumentOutOfRangeException(nameof(required), required, "Not a board access."),
         };
 
-        private sealed record PrimaryDeclaration(ResourceKind Kind, Guid? Id, string RawId, bool IsOptional);
+        /// <summary>The ID recorded for a declared string ID that does not parse as a GUID.</summary>
+        private const string InvalidId = "<invalid>";
+
+        private sealed record PrimaryDeclaration(ResourceKind Kind, Guid? Id, string RecordedId, bool IsOptional);
 
         /// <summary>Records what a request declares.</summary>
         private sealed class Declaration : IResourceDeclaration
@@ -154,8 +157,11 @@ namespace Harmony.Application.Authorization
 
             public void Primary(ResourceKind kind, Guid id) => SetPrimary(new PrimaryDeclaration(kind, id, id.ToString(), false));
 
+            // NFR-206: the recorded ID reaches the refusal log, so caller text that is not a GUID is never recorded.
             public void Primary(ResourceKind kind, string id) =>
-                SetPrimary(new PrimaryDeclaration(kind, Guid.TryParse(id, out var parsed) ? parsed : null, id ?? string.Empty, false));
+                SetPrimary(Guid.TryParse(id, out var parsed)
+                    ? new PrimaryDeclaration(kind, parsed, parsed.ToString(), false)
+                    : new PrimaryDeclaration(kind, null, InvalidId, false));
 
             public void OptionalPrimary(ResourceKind kind, Guid? id) =>
                 SetPrimary(new PrimaryDeclaration(kind, id, id?.ToString(), true));

@@ -118,6 +118,30 @@ namespace Harmony.Application.UnitTests.Authorization
             await _access.DidNotReceiveWithAnyArgs().GetWorkspaceAccessAsync(default, default);
         }
 
+        [Theory]
+        [Trait("Requirement", "NFR-206")]
+        [InlineData("not-a-guid")]
+        [InlineData("someone@example.com\nAccess allowed: forged entry")]
+        [InlineData("")]
+        [InlineData(null)]
+        public async Task Authorize_UnparsableStringId_RecordsPlaceholderNotTheText(string? id)
+        {
+            var decision = await _authorizer.AuthorizeAsync(
+                Request(RequiredAccess.WorkspaceMember, d => d.Primary(ResourceKind.Workspace, id)), UserId);
+
+            decision.ResourceId.ShouldBe("<invalid>");
+        }
+
+        [Fact]
+        [Trait("Requirement", "NFR-206")]
+        public async Task Authorize_StringIdThatParses_RecordsTheGuid()
+        {
+            var decision = await _authorizer.AuthorizeAsync(
+                Request(RequiredAccess.WorkspaceMember, d => d.Primary(ResourceKind.Workspace, $" {_workspaceId:B} ")), UserId);
+
+            decision.ResourceId.ShouldBe(_workspaceId.ToString());
+        }
+
         [Fact]
         [Trait("Requirement", "FR-206")]
         public async Task Authorize_StringId_ResolvesLikeGuid()
