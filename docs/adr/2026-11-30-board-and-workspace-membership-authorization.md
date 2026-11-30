@@ -1,6 +1,6 @@
 ---
 title: Board and workspace access is checked in one request-pipeline step, on resources the server resolves, with 404 for what the caller cannot see
-status: proposed         # proposed | accepted | rejected | superseded | deprecated
+status: accepted         # proposed | accepted | rejected | superseded | deprecated
 date: 2026-11-30
 deciders: chsakell
 work-item: "#27"
