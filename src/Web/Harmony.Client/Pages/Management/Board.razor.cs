@@ -116,7 +116,7 @@ namespace Harmony.Client.Pages.Management
 
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
-            if(firstRender)
+            if (firstRender)
             {
                 await LoadBoardUsers();
             }
@@ -163,10 +163,11 @@ namespace Harmony.Client.Pages.Management
             {
                 KanbanStore.SetLoading(false);
 
-                _unauthorisedAccess = result.Code == ResultCode.UnauthorisedAccess;
+                // A board the user cannot see (404) or may not open (403) shows the locked-board view (spec #27, FR-250).
+                _unauthorisedAccess = result.Code is ResultCode.UnauthorisedAccess or ResultCode.NotFound;
                 _inactiveWorkspace = result.Code == ResultCode.InactiveWorkspace;
 
-                _errorText = result.Messages[0];
+                _errorText = result.Messages?.FirstOrDefault() ?? string.Empty;
 
                 DisplayMessage(result);
 
@@ -482,7 +483,8 @@ namespace Harmony.Client.Pages.Management
             if (info?.Item == null)
             {
                 return;
-            };
+            }
+            ;
 
             var currentPosition = info.Item.Position;
             var currentListId = info.Item.BoardListId;
