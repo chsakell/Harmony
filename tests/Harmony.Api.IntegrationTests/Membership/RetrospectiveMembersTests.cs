@@ -106,6 +106,26 @@ namespace Harmony.Api.IntegrationTests.Membership
             members.ShouldBe(new[] { (api.Owner.Id, UserBoardAccess.Admin), (member.Id, UserBoardAccess.Member) }.OrderBy(item => item.Item1).ToList(), text);
         }
 
+        [Fact]
+        [Trait("Bug", "30")]
+        public async Task SearchMembers_RetrospectiveBoard_MarksTheParentBoardsMembers()
+        {
+            var api = await host.GetAsync();
+            var member = await TestUsers.CreateAsync(api.Services, "member");
+            var stray = await TestUsers.CreateAsync(api.Services, "stray");
+            var fixture = await FixtureFactory.CreateAsync(api.Services, api.Owner, new FixtureOptions(RetrospectiveBoard: true,
+                BoardMembers: [(member.Id, UserBoardAccess.Member)], WorkspaceMembers: [member.Id, stray.Id]));
+            var retrospectiveBoardId = fixture.RetrospectiveBoardId.ShouldNotBeNull();
+            await AddUserBoardAsync(api, retrospectiveBoardId, stray.Id, UserBoardAccess.Member);
+            using var client = api.CreateClient(api.Tokens.For(api.Owner));
+
+            var found = await SearchAsync(client, retrospectiveBoardId, member.UserName);
+            var strayFound = await SearchAsync(client, retrospectiveBoardId, stray.UserName);
+
+            found.ShouldBe((true, (UserBoardAccess?)UserBoardAccess.Member));
+            strayFound.ShouldBe((false, (UserBoardAccess?)null));
+        }
+
         /// <summary>
         /// An Admin row on a retrospective board, as the defect wrote them, can no longer be changed through the API, so it
         /// must not block removing that member from the workspace (FR-234); the cascade (FR-233) deletes it.
@@ -152,6 +172,17 @@ namespace Harmony.Api.IntegrationTests.Membership
             context.AddRange(list, issueType, card);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
             return card.Id;
+        }
+
+        /// <summary>The single search result for a unique user name: whether it is a member, and its role (null for a non-member).</summary>
+        private static async Task<(bool IsMember, UserBoardAccess? Access)> SearchAsync(HttpClient client, Guid boardId, string userName)
+        {
+            using var response = await client.GetAsync($"api/Board/{boardId}/members/search?term={Uri.EscapeDataString(userName)}",
+                TestContext.Current.CancellationToken);
+            await BoardMembersTests.ShouldSucceedAsync(response);
+            var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            var item = JsonNode.Parse(text)!["data"]!.AsArray().ShouldHaveSingleItem(text)!;
+            return (item["isMember"]!.GetValue<bool>(), (UserBoardAccess?)item["access"]?.GetValue<int>());
         }
 
         private static async Task AddUserBoardAsync(ApiTestHost api, Guid boardId, string userId, UserBoardAccess access)
