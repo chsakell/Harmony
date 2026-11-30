@@ -35,7 +35,7 @@
 | [R-06](#r-06-architecture-tests) | Architecture tests | test | S | | R-01 | | todo |
 | **Phase 1: Security** | | | | | | | |
 | [R-07](#r-07-authenticated-by-default-api) | Authenticated-by-default API | security | M | high | R-04 | [#25](https://github.com/chsakell/Harmony/issues/25) | done |
-| [R-08](#r-08-board-card-and-workspace-authorization) | Board, card and workspace authorization | security | M | high | R-04, R-07 | | todo |
+| [R-08](#r-08-board-card-and-workspace-authorization) | Board, card and workspace authorization | security | M | high | R-04, R-07 | [#27](https://github.com/chsakell/Harmony/issues/27) | in progress |
 | [R-09](#r-09-service-to-service-authentication) | Service-to-service authentication | security | M +ADR | high | R-07 | | todo |
 | [R-10](#r-10-authenticate-automations-sourcecontrol-and-signalr) | Authenticate Automations, SourceControl and SignalR | security | M | high | R-07 | | todo |
 | [R-11](#r-11-identity-and-token-hardening) | Identity and token hardening | security | M | high | R-04 | | todo |
