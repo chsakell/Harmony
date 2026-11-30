@@ -57,6 +57,12 @@ namespace Harmony.Application.Features.Boards.Commands.AddUserBoard
                 return await Result<UserBoardResponse>.FailAsync(_localizer["Login required to complete this operator"]);
             }
 
+            // #30: a retrospective board's access comes from its parent board (FR-209), so it has no members of its own.
+            if ((await _resourceAccessService.GetBoardAccessAsync(request.BoardId, userId))?.ParentBoardId is not null)
+            {
+                return await Result<UserBoardResponse>.FailAsync(_localizer[AccessMessages.MembersOnParentBoard], ResultCode.UnauthorisedAccess);
+            }
+
             var userBoard = await _userBoardRepository.GetUserBoard(request.BoardId, request.UserId);
 
             if (userBoard != null)

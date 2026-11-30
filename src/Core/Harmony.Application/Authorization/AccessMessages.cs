@@ -19,6 +19,9 @@ namespace Harmony.Application.Authorization
         /// <summary>FR-225.</summary>
         public const string LastBoardAdmin = "A board must keep at least one Admin.";
 
+        /// <summary>#30: a retrospective board's access comes from its parent board (FR-209), so it has no members of its own.</summary>
+        public const string MembersOnParentBoard = "Members of a retrospective board are managed on its parent board.";
+
         /// <summary>FR-232.</summary>
         public const string WorkspaceCreatorStays = "The workspace creator cannot be removed from the workspace.";
 

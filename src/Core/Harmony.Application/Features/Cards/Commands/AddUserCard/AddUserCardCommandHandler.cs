@@ -87,9 +87,16 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
             }
             else
             {
+                // #30: a retrospective board's access comes from its parent board (FR-209), so it has no members of its own.
+                var caller = await _resourceAccessService.GetBoardAccessAsync(request.BoardId, userId);
+                if (caller?.ParentBoardId is not null)
+                {
+                    return await Result<AddUserCardResponse>.FailAsync(_localizer[AccessMessages.MembersOnParentBoard], ResultCode.UnauthorisedAccess);
+                }
+
                 // Spec #27, FR-226: a user with an access level joins the card only; a workspace member without one joins
                 // the board as Member too, but only when a board Admin adds them; nobody else is added.
-                var added = await AccessFactsAsync(request.BoardId, request.UserId);
+                var added = await _resourceAccessService.GetBoardAccessAsync(request.BoardId, request.UserId);
                 var addedLevel = added is null ? AccessLevel.None : AccessLevels.Decide(added);
                 if (addedLevel is AccessLevel.Admin or AccessLevel.Member or AccessLevel.Observer)
                 {
@@ -97,7 +104,6 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
                 }
                 else if (added is not null && (added.IsWorkspaceMember || added.IsWorkspaceCreator))
                 {
-                    var caller = await AccessFactsAsync(request.BoardId, userId);
                     if (caller is null || AccessLevels.Decide(caller) != AccessLevel.Admin)
                     {
                         return await Result<AddUserCardResponse>.FailAsync(_localizer[AccessMessages.AskBoardAdmin], ResultCode.UnauthorisedAccess);
@@ -190,16 +196,6 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
             }
 
             return await Result<AddUserCardResponse>.FailAsync(_localizer["User is already a card's member"]);
-        }
-
-        /// <summary>The user's access facts for the board; for a retrospective board, for its parent board (FR-209).</summary>
-        private async Task<BoardAccessFacts> AccessFactsAsync(Guid boardId, string userId)
-        {
-            var facts = await _resourceAccessService.GetBoardAccessAsync(boardId, userId);
-
-            return facts?.ParentBoardId is { } parentBoardId
-                ? await _resourceAccessService.GetBoardAccessAsync(parentBoardId, userId)
-                : facts;
         }
     }
 }

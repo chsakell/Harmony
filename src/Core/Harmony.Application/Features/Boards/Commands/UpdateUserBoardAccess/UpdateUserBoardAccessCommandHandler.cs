@@ -1,5 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Authorization;
+using Harmony.Application.Contracts.Services.Authorization;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
 using MediatR;
@@ -18,15 +19,18 @@ namespace Harmony.Application.Features.Boards.Commands.SetUserBoardAccess
         private readonly IUserBoardRepository _userBoardRepository;
         private readonly ICurrentUserService _currentUserService;
         private readonly ICacheService _cacheService;
+        private readonly IResourceAccessService _resourceAccessService;
         private readonly IStringLocalizer<UpdateUserBoardAccessCommandHandler> _localizer;
 
         public UpdateUserBoardAccessCommandHandler(
             IUserBoardRepository userBoardRepository,
             ICurrentUserService currentUserService,
             ICacheService cacheService,
+            IResourceAccessService resourceAccessService,
             IStringLocalizer<UpdateUserBoardAccessCommandHandler> localizer)
         {
             _cacheService = cacheService;
+            _resourceAccessService = resourceAccessService;
             _userBoardRepository = userBoardRepository;
             _currentUserService = currentUserService;
             _localizer = localizer;
@@ -39,6 +43,12 @@ namespace Harmony.Application.Features.Boards.Commands.SetUserBoardAccess
             if (string.IsNullOrEmpty(userId))
             {
                 return await Result<UpdateUserBoardAccessResponse>.FailAsync(_localizer["Login required to complete this operator"]);
+            }
+
+            // #30: a retrospective board's access comes from its parent board (FR-209), so it has no members of its own.
+            if ((await _resourceAccessService.GetBoardAccessAsync(request.BoardId, userId))?.ParentBoardId is not null)
+            {
+                return await Result<UpdateUserBoardAccessResponse>.FailAsync(_localizer[AccessMessages.MembersOnParentBoard], ResultCode.UnauthorisedAccess);
             }
 
             var userBoard = await _userBoardRepository.GetUserBoard(request.BoardId, request.UserId);

@@ -1,5 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Authorization;
+using Harmony.Application.Contracts.Services.Authorization;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
 using MediatR;
@@ -25,6 +26,7 @@ namespace Harmony.Application.Features.Boards.Commands.RemoveUserBoard
         private readonly IBoardRepository _boardRepository;
         private readonly IOptions<AppEndpointConfiguration> _endpointsConfiguration;
         private readonly ICacheService _cacheService;
+        private readonly IResourceAccessService _resourceAccessService;
         private readonly IStringLocalizer<RemoveUserBoardCommandHandler> _localizer;
 
         public RemoveUserBoardCommandHandler(IUserBoardRepository userBoardRepository,
@@ -33,9 +35,11 @@ namespace Harmony.Application.Features.Boards.Commands.RemoveUserBoard
             IBoardRepository boardRepository,
             IOptions<AppEndpointConfiguration> endpointsConfiguration,
             ICacheService cacheService,
+            IResourceAccessService resourceAccessService,
             IStringLocalizer<RemoveUserBoardCommandHandler> localizer)
         {
             _cacheService = cacheService;
+            _resourceAccessService = resourceAccessService;
             _userBoardRepository = userBoardRepository;
             _currentUserService = currentUserService;
             _notificationsPublisher = notificationsPublisher;
@@ -50,6 +54,12 @@ namespace Harmony.Application.Features.Boards.Commands.RemoveUserBoard
             if (string.IsNullOrEmpty(userId))
             {
                 return await Result<RemoveUserBoardResponse>.FailAsync(_localizer["Login required to complete this operator"]);
+            }
+
+            // #30: a retrospective board's access comes from its parent board (FR-209), so it has no members of its own.
+            if ((await _resourceAccessService.GetBoardAccessAsync(request.BoardId, userId))?.ParentBoardId is not null)
+            {
+                return await Result<RemoveUserBoardResponse>.FailAsync(_localizer[AccessMessages.MembersOnParentBoard], ResultCode.UnauthorisedAccess);
             }
 
             var userBoard = await _userBoardRepository.GetUserBoard(request.BoardId, request.UserId);
