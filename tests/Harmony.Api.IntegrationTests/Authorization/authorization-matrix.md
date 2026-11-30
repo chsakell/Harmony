@@ -24,7 +24,7 @@ A new endpoint fails the tests until it has a line here. Keep the lines sorted b
 -->
 
 - Anonymous known gaps: 0
-- Non-member known gaps: 2
+- Non-member known gaps: 0
 
 ## Endpoints
 
@@ -57,7 +57,7 @@ A new endpoint fails the tests until it has a line here. Keep the lines sorted b
 | api/Cards | POST | resource | refused | refused | - | access=change; IssueType.Id=issuetype |
 | api/Cards/backlog | POST | resource | refused | refused | - | access=change; IssueType.Id=issuetype |
 | api/Cards/backlog/{id:guid} | PUT | resource | refused | refused | - | access=change; id=card; IssueType.Id=issuetype |
-| api/Cards/search | GET | resource | refused | gap R-08 | - | access=read; skipCardId=card2 |
+| api/Cards/search | GET | resource | refused | refused | - | access=read; skipCardId=card2 |
 | api/Cards/{id:guid} | GET | resource | refused | refused | - | access=read; id=card |
 | api/Cards/{id:guid}/activity | GET | resource | refused | refused | - | access=read; id=card |
 | api/Cards/{id:guid}/attachments/{attachmentId:guid} | DELETE | resource | refused | refused | - | access=change; id=card |
@@ -97,7 +97,7 @@ A new endpoint fails the tests until it has a line here. Keep the lines sorted b
 | api/Retrospectives | POST | resource | refused | refused | - | access=change |
 | api/Search | GET | self | refused | - | - |  |
 | api/Search/advanced | GET | self | refused | - | - |  |
-| api/Search/advanced | POST | resource | refused | gap R-08 | - | access=read |
+| api/Search/advanced | POST | resource | refused | refused | - | access=read |
 | api/Sprints/{id:guid} | GET | resource | refused | refused | - | access=read; id=sprint |
 | api/Sprints/{id:guid}/cards | GET | resource | refused | refused | - | access=read; id=sprint |
 | api/Sprints/{id:guid}/cards | POST | resource | refused | refused | - | access=change; id=sprint; IssueType.Id=issuetype |

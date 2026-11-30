@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using Harmony.Application.Authorization;
+using MediatR;
 using Shouldly;
 using Xunit;
 
@@ -15,6 +17,48 @@ namespace Harmony.Application.UnitTests.Authorization
     [Trait("Requirement", "NFR-202")]
     public class RequestDeclarationTests
     {
+        [Fact]
+        public void EveryRequestType_DeclaresAccessOrIsListed()
+        {
+            var requestTypes = typeof(IResourceRequest).Assembly.GetTypes()
+                .Where(type => type.IsClass && !type.IsAbstract && !type.IsGenericTypeDefinition && typeof(IBaseRequest).IsAssignableFrom(type))
+                .ToList();
+
+            var undeclared = requestTypes
+                .Where(type => !typeof(IResourceRequest).IsAssignableFrom(type) && !UndeclaredRequests.All.ContainsKey(type))
+                .Select(type => type.FullName)
+                .Order(StringComparer.Ordinal)
+                .ToList();
+            var stale = UndeclaredRequests.All.Keys
+                .Where(type => typeof(IResourceRequest).IsAssignableFrom(type) || !requestTypes.Contains(type))
+                .Select(type => type.FullName)
+                .ToList();
+
+            undeclared.ShouldBeEmpty("Declare access on these request types (IResourceRequest), or list them in UndeclaredRequests "
+                + "with a category and reason: " + string.Join(", ", undeclared));
+            stale.ShouldBeEmpty("UndeclaredRequests lists types that now declare access or no longer exist: " + string.Join(", ", stale));
+        }
+
+        [Fact]
+        public void ListedInternalOrSelf_NotSentAsResourceByControllers()
+        {
+            var controllers = Directory.GetFiles(Path.Combine(RepositoryRoot(), "src", "Services", "Harmony.Api", "Controllers"), "*.cs",
+                    SearchOption.AllDirectories)
+                .Select(File.ReadAllText)
+                .ToList();
+            controllers.ShouldNotBeEmpty();
+
+            var sent = UndeclaredRequests.All
+                .Where(entry => entry.Value.Category == UndeclaredCategory.Internal)
+                .Select(entry => entry.Key.Name)
+                .Where(name => controllers.Any(source => Regex.IsMatch(source, $@"{Regex.Escape(name)}")))
+                .Order(StringComparer.Ordinal)
+                .ToList();
+
+            sent.ShouldBeEmpty("A controller sends these request types, so they are not internal: declare their access or list them "
+                + "with the scope of their endpoint: " + string.Join(", ", sent));
+        }
+
         [Fact]
         public void EveryIdProperty_IsDeclaredOrExempt()
         {
@@ -87,6 +131,17 @@ namespace Harmony.Application.UnitTests.Authorization
         public void FindViolations_DeclareThrows_NamesTheType()
         {
             Find(typeof(ThrowingFixture)).ShouldHaveSingleItem().ShouldStartWith($"{nameof(ThrowingFixture)}: Declare threw");
+        }
+
+        private static string RepositoryRoot()
+        {
+            var directory = new DirectoryInfo(AppContext.BaseDirectory);
+            while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Harmony.slnx")))
+            {
+                directory = directory.Parent;
+            }
+
+            return directory?.FullName ?? throw new InvalidOperationException("Harmony.slnx not found above " + AppContext.BaseDirectory);
         }
 
         private static IReadOnlyList<string> Find(Type type) =>

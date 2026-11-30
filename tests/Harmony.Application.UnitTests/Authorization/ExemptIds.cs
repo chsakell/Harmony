@@ -1,5 +1,7 @@
+using Harmony.Application.Features.Cards.Queries.SearchCards;
 using Harmony.Application.Features.Boards.Queries.Get;
 using Harmony.Application.Features.Lists.Queries.LoadBoardList;
+using Harmony.Application.Features.Search.Commands.AdvancedSearch;
 
 namespace Harmony.Application.UnitTests.Authorization
 {
@@ -26,6 +28,9 @@ namespace Harmony.Application.UnitTests.Authorization
                 [(typeof(GetBoardQuery), nameof(GetBoardQuery.ListIds))] = BoardFilter,
                 [(typeof(LoadBoardListQuery), nameof(LoadBoardListQuery.BoardListId))] = BoardFilter,
                 [(typeof(LoadBoardListQuery), nameof(LoadBoardListQuery.SprintId))] = BoardFilter,
+                [(typeof(SearchCardsQuery), nameof(SearchCardsQuery.SkipCardId))] = "only excludes a card from the results",
+                [(typeof(AdvancedSearchCommand), nameof(AdvancedSearchCommand.ListId))] =
+                    "a filter; results are limited to visible boards (FR-210), and the client keeps a stale list when the board changes",
             };
 
         /// <summary>
