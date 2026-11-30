@@ -12,6 +12,103 @@ namespace Harmony.Api.IntegrationTests.Authorization
 
         private static RowResponse Reached(int status, string body = "") => new(status, ReachedEndpoint: true, "DELETE api/identity/role/{id}", body);
 
+        [Theory]
+        [Trait("Requirement", "FR-223")]
+        [InlineData(200)]
+        [InlineData(400)]
+        [InlineData(409)]
+        [InlineData(500)]
+        public void Role_AllowedOtherThanRefusal_Passes(int status)
+        {
+            RowVerdict.JudgeRole(RoleExpectation.Allowed, Reached(status), Row).Passed.ShouldBeTrue();
+        }
+
+        [Theory]
+        [Trait("Requirement", "FR-223")]
+        [InlineData(401)]
+        [InlineData(403)]
+        [InlineData(404)]
+        public void Role_AllowedRefused_Fails(int status)
+        {
+            var verdict = RowVerdict.JudgeRole(RoleExpectation.Allowed, Reached(status), Row);
+
+            verdict.Passed.ShouldBeFalse();
+            verdict.Message.ShouldContain("refused");
+            verdict.Message.ShouldContain(Row);
+        }
+
+        [Theory]
+        [Trait("Requirement", "FR-223")]
+        [InlineData(RoleExpectation.Allowed, 200, false)]
+        [InlineData(RoleExpectation.Forbidden, 403, false)]
+        [InlineData(RoleExpectation.Allowed, 405, true)]
+        [InlineData(RoleExpectation.Forbidden, 405, true)]
+        public void Role_405OrNotReached_IsInconclusive(RoleExpectation expected, int status, bool reached)
+        {
+            var response = new RowResponse(status, reached, "/{*path:nonfile} (fallback)", string.Empty);
+
+            var verdict = RowVerdict.JudgeRole(expected, response, Row, owner: Reached(200));
+
+            verdict.Passed.ShouldBeFalse();
+            verdict.Message.ShouldContain("inconclusive");
+        }
+
+        [Theory]
+        [Trait("Requirement", "FR-223")]
+        [InlineData(200)]
+        [InlineData(409)]
+        [InlineData(500)]
+        public void Role_Forbidden403WithOwnerNotRefused_Passes(int ownerStatus)
+        {
+            RowVerdict.JudgeRole(RoleExpectation.Forbidden, Reached(403), Row, owner: Reached(ownerStatus)).Passed.ShouldBeTrue();
+        }
+
+        [Theory]
+        [Trait("Requirement", "FR-223")]
+        [InlineData(404, "hidden")]
+        [InlineData(200, "let in")]
+        [InlineData(400, "let in")]
+        public void Role_ForbiddenOtherStatus_Fails(int status, string says)
+        {
+            var verdict = RowVerdict.JudgeRole(RoleExpectation.Forbidden, Reached(status), Row, owner: Reached(200));
+
+            verdict.Passed.ShouldBeFalse();
+            verdict.Message.ShouldContain(says);
+            verdict.Message.ShouldContain("expected 403");
+        }
+
+        [Theory]
+        [Trait("Requirement", "FR-223")]
+        [InlineData(401)]
+        [InlineData(403)]
+        [InlineData(404)]
+        public void Role_ForbiddenOwnerRefused_IsInconclusive(int ownerStatus)
+        {
+            var verdict = RowVerdict.JudgeRole(RoleExpectation.Forbidden, Reached(403), Row, owner: Reached(ownerStatus));
+
+            verdict.Passed.ShouldBeFalse();
+            verdict.Message.ShouldContain("inconclusive");
+            verdict.Message.ShouldContain("owner");
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-223")]
+        public void Role_ExpectationsFollowTheSpecTable()
+        {
+            RowVerdict.Expect(Rule.Observer, RequiredAccess.Read).ShouldBe(RoleExpectation.Allowed);
+            RowVerdict.Expect(Rule.Observer, RequiredAccess.Change).ShouldBe(RoleExpectation.Forbidden);
+            RowVerdict.Expect(Rule.PublicReader, RequiredAccess.BoardAdmin).ShouldBe(RoleExpectation.Forbidden);
+            RowVerdict.Expect(Rule.WorkspaceInsider, RequiredAccess.Change).ShouldBe(RoleExpectation.Allowed);
+            RowVerdict.Expect(Rule.WorkspaceInsider, RequiredAccess.BoardAdmin).ShouldBe(RoleExpectation.Forbidden);
+            RowVerdict.Expect(Rule.BoardMember, RequiredAccess.Read).ShouldBeNull();
+            RowVerdict.Expect(Rule.BoardMember, RequiredAccess.Change).ShouldBe(RoleExpectation.Allowed);
+            RowVerdict.Expect(Rule.BoardMember, RequiredAccess.BoardAdmin).ShouldBe(RoleExpectation.Forbidden);
+            RowVerdict.Expect(Rule.WorkspaceMember, RequiredAccess.WorkspaceMember).ShouldBe(RoleExpectation.Allowed);
+            RowVerdict.Expect(Rule.WorkspaceMember, RequiredAccess.WorkspaceCreator).ShouldBe(RoleExpectation.Forbidden);
+            RowVerdict.Expect(Rule.WorkspaceMember, RequiredAccess.Change).ShouldBeNull();
+            Should.Throw<ArgumentOutOfRangeException>(() => RowVerdict.Expect(Rule.NonMember, RequiredAccess.Read));
+        }
+
         [Fact]
         [Trait("Requirement", "FR-041")]
         public void KnownGap_Refused_FailsSayingRemoveMark()

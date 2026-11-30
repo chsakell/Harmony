@@ -29,6 +29,10 @@ namespace Harmony.Api.IntegrationTests.Harness
         private string? secret;
         private TestUser? owner;
         private TestUser? nonMember;
+        private TestUser? observer;
+        private TestUser? boardMember;
+        private TestUser? workspaceInsider;
+        private TestUser? publicReader;
         private TestTokens? tokens;
 
         public ApiTestHost()
@@ -54,6 +58,18 @@ namespace Harmony.Api.IntegrationTests.Harness
 
         /// <summary>The user no fixture gives any membership.</summary>
         public TestUser NonMember => Started(nonMember);
+
+        /// <summary>The role rules' Observer: each role fixture makes them a workspace member and a board Observer (spec #27).</summary>
+        public TestUser Observer => Started(observer);
+
+        /// <summary>The role rules' Board Member: each role fixture makes them a workspace member and a board Member (spec #27).</summary>
+        public TestUser BoardMember => Started(boardMember);
+
+        /// <summary>The role rules' workspace insider: each role fixture makes them a workspace member only (spec #27).</summary>
+        public TestUser WorkspaceInsider => Started(workspaceInsider);
+
+        /// <summary>The role rules' public reader: no fixture gives them any membership (spec #27).</summary>
+        public TestUser PublicReader => Started(publicReader);
 
         /// <summary>Issues tokens signed with the run's key.</summary>
         public TestTokens Tokens => Started(tokens);
@@ -200,6 +216,10 @@ namespace Harmony.Api.IntegrationTests.Harness
             tokens = new TestTokens(secret);
             owner = await TestUsers.CreateAsync(factory.Services, "owner");
             nonMember = await TestUsers.CreateAsync(factory.Services, "nonmember");
+            observer = await TestUsers.CreateAsync(factory.Services, "observer");
+            boardMember = await TestUsers.CreateAsync(factory.Services, "boardmember");
+            workspaceInsider = await TestUsers.CreateAsync(factory.Services, "insider");
+            publicReader = await TestUsers.CreateAsync(factory.Services, "publicreader");
         }
 
         private T Started<T>(T? value)

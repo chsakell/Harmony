@@ -47,6 +47,33 @@ namespace Harmony.Api.IntegrationTests.Authorization
             }
         }
 
+        /// <summary>The spec's <i>Matrix rules</i> table: 69, 69, 69, 46 and 11 rows, 264 in all (spec #27).</summary>
+        [Fact]
+        [Trait("Requirement", "FR-260")]
+        [Trait("Requirement", "FR-223")]
+        [Trait("Requirement", "FR-230")]
+        public void RoleRows_PerRuleCountsMatchSpec()
+        {
+            (string Name, List<TheoryDataRow<string, string>> Rows, int Expected, string Example)[] rules =
+            [
+                ("Observer", MatrixRows.ObserverRows().ToList(), 69, "Observer PUT api/Cards/{id:guid}/title"),
+                ("Public reader", MatrixRows.PublicReaderRows().ToList(), 69, "Public reader GET api/Cards/{id:guid}"),
+                ("Workspace insider", MatrixRows.WorkspaceInsiderRows().ToList(), 69, "Workspace insider POST api/Board/{id:guid}/members"),
+                ("Board Member", MatrixRows.BoardMemberRows().ToList(), 46, "Board Member PUT api/Board/{id:guid}/members/{userId}/status"),
+                ("Workspace member", MatrixRows.WorkspaceMemberRows().ToList(), 11, "Workspace member POST api/Workspace"),
+            ];
+
+            foreach (var (name, rows, expected, example) in rules)
+            {
+                rows.Count.ShouldBe(expected, name);
+                rows.ShouldNotContain(row => MatrixRows.IsPlaceholder(row.Data.Item1), name);
+                rows.Select(row => row.TestDisplayName).ShouldBeUnique(name);
+                rows.ShouldContain(row => row.TestDisplayName == example, name);
+            }
+
+            rules.Sum(rule => rule.Rows.Count).ShouldBe(264);
+        }
+
         [Fact]
         [Trait("Requirement", "FR-040")]
         public void Rows_FilterWithNoLine_YieldsOnePlaceholder()

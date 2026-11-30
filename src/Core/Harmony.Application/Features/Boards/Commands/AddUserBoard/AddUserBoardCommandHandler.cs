@@ -5,7 +5,8 @@ using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Features.Boards.Queries.GetBoardUsers;
-using Harmony.Application.Features.Workspaces.Commands.AddMember;
+using Harmony.Application.Authorization;
+using Harmony.Application.Contracts.Services.Authorization;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Shared.Utilities;
 using Harmony.Application.Notifications.Email;
@@ -20,29 +21,26 @@ namespace Harmony.Application.Features.Boards.Commands.AddUserBoard
     public class AddUserBoardCommandHandler : IRequestHandler<AddUserBoardCommand, Result<UserBoardResponse>>
     {
         private readonly IUserBoardRepository _userBoardRepository;
-        private readonly IUserWorkspaceRepository _userWorkspaceRepository;
+        private readonly IResourceAccessService _resourceAccessService;
         private readonly ICurrentUserService _currentUserService;
         private readonly IBoardRepository _boardRepository;
         private readonly IOptions<AppEndpointConfiguration> _endpointsConfiguration;
-        private readonly ISender _sender;
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly IStringLocalizer<AddUserBoardCommandHandler> _localizer;
 
         public AddUserBoardCommandHandler(IUserBoardRepository userBoardRepository,
-            IUserWorkspaceRepository userWorkspaceRepository,
+            IResourceAccessService resourceAccessService,
             ICurrentUserService currentUserService,
             IBoardRepository boardRepository,
             IOptions<AppEndpointConfiguration> endpointsConfiguration,
-            ISender sender,
             INotificationsPublisher notificationsPublisher,
             IStringLocalizer<AddUserBoardCommandHandler> localizer)
         {
             _userBoardRepository = userBoardRepository;
-            _userWorkspaceRepository = userWorkspaceRepository;
+            _resourceAccessService = resourceAccessService;
             _currentUserService = currentUserService;
             _boardRepository = boardRepository;
             _endpointsConfiguration = endpointsConfiguration;
-            _sender = sender;
             _notificationsPublisher = notificationsPublisher;
             _localizer = localizer;
         }
@@ -57,23 +55,18 @@ namespace Harmony.Application.Features.Boards.Commands.AddUserBoard
 
             var userBoard = await _userBoardRepository.GetUserBoard(request.BoardId, request.UserId);
 
-            if(userBoard != null)
+            if (userBoard != null)
             {
                 return await Result<UserBoardResponse>.FailAsync(_localizer["User has already access to the board"]);
             }
 
-            var boardWorkSpace = await _userBoardRepository.GetWorkspace(request.BoardId);
+            // Only the workspace's members can be added; only its creator brings new people in (spec #27, FR-224).
+            var board = await _boardRepository.GetAsync(request.BoardId);
+            var workspaceAccess = await _resourceAccessService.GetWorkspaceAccessAsync(board.WorkspaceId, request.UserId);
 
-            var userWorkspace = await _userWorkspaceRepository.GetUserWorkspace(boardWorkSpace.Id, request.UserId);
-
-            if (userWorkspace == null)
+            if (workspaceAccess is null || !(workspaceAccess.IsMember || workspaceAccess.IsCreator))
             {
-                var addWorkspaceMemberResult = await _sender.Send(new AddWorkspaceMemberCommand(request.UserId, boardWorkSpace.Id));
-
-                if (!addWorkspaceMemberResult.Succeeded)
-                {
-                    return await Result<UserBoardResponse>.FailAsync(_localizer["Operation failed during adding user to workspace"]);
-                }
+                return await Result<UserBoardResponse>.FailAsync(_localizer[AccessMessages.AskWorkspaceCreator], ResultCode.UnauthorisedAccess);
             }
 
             userBoard = new UserBoard()
@@ -87,8 +80,6 @@ namespace Harmony.Application.Features.Boards.Commands.AddUserBoard
 
             if (dbResult > 0)
             {
-                var board = await _boardRepository.GetAsync(request.BoardId);
-
                 var slug = StringUtilities.SlugifyString(board.Title.ToString());
 
                 var boardUrl = $"{_endpointsConfiguration.Value.FrontendUrl}/boards/{board.Id}/{slug}/";

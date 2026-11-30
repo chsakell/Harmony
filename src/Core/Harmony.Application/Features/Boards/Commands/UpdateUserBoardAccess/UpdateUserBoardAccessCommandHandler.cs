@@ -1,4 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
+using Harmony.Application.Authorization;
+using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
@@ -37,9 +39,16 @@ namespace Harmony.Application.Features.Boards.Commands.SetUserBoardAccess
 
             var userBoard = await _userBoardRepository.GetUserBoard(request.BoardId, request.UserId);
 
-            if(userBoard == null)
+            if (userBoard == null)
             {
                 return await Result<UpdateUserBoardAccessResponse>.FailAsync(_localizer["User isn't member of the board"]);
+            }
+
+            // A board keeps at least one Admin (spec #27, FR-225).
+            if (userBoard.Access == UserBoardAccess.Admin && request.Access != UserBoardAccess.Admin
+                && await _userBoardRepository.CountAdminsAsync(request.BoardId) <= 1)
+            {
+                return await Result<UpdateUserBoardAccessResponse>.FailAsync(_localizer[AccessMessages.LastBoardAdmin], ResultCode.Conflict);
             }
 
             userBoard.Access = request.Access;

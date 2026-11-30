@@ -68,22 +68,22 @@ namespace Harmony.Infrastructure.Repositories
         public async Task<UserBoardResponse?> GetBoardAccessMember(Guid boardId, string userId)
         {
             var boardUser = await (from userBoard in _context.UserBoards
-                                    join user in _context.Users
-                                    on userBoard.UserId equals user.Id
-                                    where userBoard.BoardId == boardId && user.Id == userId
-                                    select new UserBoardResponse
-                                    {
-                                        Id = user.Id,
-                                        UserName = user.UserName,
-                                        FirstName = user.FirstName,
-                                        LastName = user.LastName,
-                                        Email = user.Email,
-                                        EmailConfirmed = user.EmailConfirmed,
-                                        IsActive = user.IsActive,
-                                        IsMember = true,
-                                        PhoneNumber = user.PhoneNumber,
-                                        Access = userBoard.Access
-                                    })
+                                   join user in _context.Users
+                                   on userBoard.UserId equals user.Id
+                                   where userBoard.BoardId == boardId && user.Id == userId
+                                   select new UserBoardResponse
+                                   {
+                                       Id = user.Id,
+                                       UserName = user.UserName,
+                                       FirstName = user.FirstName,
+                                       LastName = user.LastName,
+                                       Email = user.Email,
+                                       EmailConfirmed = user.EmailConfirmed,
+                                       IsActive = user.IsActive,
+                                       IsMember = true,
+                                       PhoneNumber = user.PhoneNumber,
+                                       Access = userBoard.Access
+                                   })
                           .FirstOrDefaultAsync();
 
             return boardUser;
@@ -118,8 +118,8 @@ namespace Harmony.Infrastructure.Repositories
             var query = from UserBoard userBoard in _context.UserBoards
                         join board in _context.Boards on userBoard.BoardId equals board.Id
                         join workspace in _context.Workspaces on board.WorkspaceId equals workspace.Id
-                        where userBoard.UserId == userId && 
-                        workspace.Id == (workspaceId ?? workspace.Id) 
+                        where userBoard.UserId == userId &&
+                        workspace.Id == (workspaceId ?? workspace.Id)
                             && (board.Visibility == Domain.Enums.BoardVisibility.Private || board.Visibility == Domain.Enums.BoardVisibility.Public)
                         select board;
 
@@ -129,6 +129,12 @@ namespace Harmony.Infrastructure.Repositories
         public async Task LoadBoardEntryAsync(UserBoard userBoard)
         {
             await _context.Entry(userBoard).Reference(ub => ub.Board).LoadAsync();
+        }
+
+        public async Task<int> CountAdminsAsync(Guid boardId)
+        {
+            return await _context.UserBoards
+                .CountAsync(userBoard => userBoard.BoardId == boardId && userBoard.Access == Domain.Enums.UserBoardAccess.Admin);
         }
     }
 }
