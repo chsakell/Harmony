@@ -194,7 +194,7 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
     - Searches and board lists show only visible boards. The 5-minute access cache is gone; the board member list cache is cleared on every change.
     - The matrix: all 80 non-member rows refused with 404 (baseline 0), each `resource` line states its required access (`access=`), and five role rules add 264 rows.
     - The unknown-board defect above is fixed (FR-252): the test is now `HasUserAccessToBoard_UnknownBoard_ReturnsFalse`.
-    - Internal gRPC calls are still not checked (R-09). Found while building it and filed separately: #29 (creating a link answers 500 when the board's card summaries are not cached).
+    - Internal gRPC calls are still not checked (R-09). Found while building it and filed separately: #29 (creating a link answers 500 when the board's card summaries are not cached) and #30 (a workspace member added to a retrospective card still cannot open the retrospective).
 
 ### R-09 Service-to-service authentication
 
