@@ -1,11 +1,12 @@
-﻿using Harmony.Application.Requests;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Requests;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Boards.Queries.GetSprintsSummary
 {
-    public class GetSprintsSummaryQuery : PagedRequest, IRequest<PaginatedResult<SprintSummary>>
+    public class GetSprintsSummaryQuery : PagedRequest, IRequest<PaginatedResult<SprintSummary>>, IResourceRequest
     {
         public GetSprintsSummaryQuery(Guid boardId, int pageNumber, int pageSize,
             string searchTerm, string orderBy)
@@ -29,5 +30,9 @@ namespace Harmony.Application.Features.Boards.Queries.GetSprintsSummary
         public string SearchTerm { get; set; }
         public Guid BoardId { get; set; }
         public SprintStatus? Status { get; set; }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Read;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Board, BoardId);
     }
 }

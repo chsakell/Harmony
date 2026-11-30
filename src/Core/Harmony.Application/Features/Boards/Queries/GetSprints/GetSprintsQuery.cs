@@ -1,4 +1,5 @@
-﻿using Harmony.Application.DTO;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO;
 using Harmony.Application.Requests;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
@@ -6,7 +7,7 @@ using MediatR;
 
 namespace Harmony.Application.Features.Boards.Queries.GetSprints
 {
-    public class GetSprintsQuery : PagedRequest, IRequest<PaginatedResult<SprintDto>>
+    public class GetSprintsQuery : PagedRequest, IRequest<PaginatedResult<SprintDto>>, IResourceRequest
     {
         public Guid BoardId { get; set; }
 
@@ -31,5 +32,9 @@ namespace Harmony.Application.Features.Boards.Queries.GetSprints
                 OrderBy = orderBy.Split(',');
             }
         }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Read;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Board, BoardId);
     }
 }

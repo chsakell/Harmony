@@ -71,7 +71,7 @@ namespace Harmony.Application.Features.Lists.Queries.LoadBoardList
             }
 
             var cards = await _boardService
-                    .LoadBoardListCards(board, request.BoardListId, 
+                    .LoadBoardListCards(board, request.BoardListId,
                     request.Page, request.PageSize, request.SprintId);
 
             var result = _mapper.Map<List<CardDto>>(cards);
@@ -102,14 +102,6 @@ namespace Harmony.Application.Features.Lists.Queries.LoadBoardList
                 var cardUsers = (await _userService.GetAllAsync(cardUserIds)).Data;
 
                 return cardUsers;
-            }, TimeSpan.FromMinutes(5));
-        }
-
-        private async Task<bool> HasUserBoardAccess(Guid boardId, string userId)
-        {
-            return await _cacheService.GetOrCreateAsync(CacheKeys.BoardMemberAccess(boardId, userId), async () =>
-            {
-                return await _boardService.HasUserAccessToBoard(userId, boardId);
             }, TimeSpan.FromMinutes(5));
         }
     }

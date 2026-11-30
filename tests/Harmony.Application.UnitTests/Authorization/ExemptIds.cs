@@ -1,3 +1,6 @@
+using Harmony.Application.Features.Boards.Queries.Get;
+using Harmony.Application.Features.Lists.Queries.LoadBoardList;
+
 namespace Harmony.Application.UnitTests.Authorization
 {
     /// <summary>
@@ -16,6 +19,20 @@ namespace Harmony.Application.UnitTests.Authorization
 
         /// <summary>One request type's members, by the path that violations name (for example <c>IssueType.Id</c>).</summary>
         public static readonly IReadOnlyDictionary<(Type Type, string Member), string> PerRequest =
-            new Dictionary<(Type Type, string Member), string>();
+            new Dictionary<(Type Type, string Member), string>
+            {
+                [(typeof(GetBoardQuery), nameof(GetBoardQuery.SprintId))] = BoardFilter,
+                [(typeof(GetBoardQuery), nameof(GetBoardQuery.IssueTypeIds))] = BoardFilter,
+                [(typeof(GetBoardQuery), nameof(GetBoardQuery.ListIds))] = BoardFilter,
+                [(typeof(LoadBoardListQuery), nameof(LoadBoardListQuery.BoardListId))] = BoardFilter,
+                [(typeof(LoadBoardListQuery), nameof(LoadBoardListQuery.SprintId))] = BoardFilter,
+            };
+
+        /// <summary>
+        /// A filter that the query already limits to the declared board (CardItemFilterSpecification). The client keeps the
+        /// previous board's filters when the board page is reused for another board (Board.razor.cs), so declaring them
+        /// would lock users out.
+        /// </summary>
+        private const string BoardFilter = "a filter that the query limits to the declared board; the client may keep another board's filter";
     }
 }

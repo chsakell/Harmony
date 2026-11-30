@@ -1,11 +1,12 @@
-﻿using Harmony.Application.Features.Boards.Queries.GetBacklog;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Features.Boards.Queries.GetBacklog;
 using Harmony.Application.Requests;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Workspaces.Queries.GetBacklog
 {
-    public class GetBacklogQuery : PagedRequest, IRequest<PaginatedResult<GetBacklogItemResponse>>
+    public class GetBacklogQuery : PagedRequest, IRequest<PaginatedResult<GetBacklogItemResponse>>, IResourceRequest
     {
         public Guid BoardId { get; set; }
 
@@ -16,7 +17,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetBacklog
 
         public string SearchTerm { get; set; }
 
-        public GetBacklogQuery(Guid boardId, int pageNumber, int pageSize, 
+        public GetBacklogQuery(Guid boardId, int pageNumber, int pageSize,
             string searchTerm, string orderBy)
         {
             BoardId = boardId;
@@ -29,5 +30,9 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetBacklog
                 OrderBy = orderBy.Split(',');
             }
         }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Read;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Board, BoardId);
     }
 }

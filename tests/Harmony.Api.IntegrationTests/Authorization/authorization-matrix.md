@@ -24,7 +24,7 @@ A new endpoint fails the tests until it has a line here. Keep the lines sorted b
 -->
 
 - Anonymous known gaps: 0
-- Non-member known gaps: 68
+- Non-member known gaps: 36
 
 ## Endpoints
 
@@ -32,36 +32,36 @@ A new endpoint fails the tests until it has a line here. Keep the lines sorted b
 |---|---|---|---|---|---|---|
 | api/Board | POST | resource | refused | refused | - | access=workspace-member; body={"Title":"Matrix","Description":"Matrix","WorkspaceId":"","Visibility":0,"BoardType":0,"Key":"MTRX"} |
 | api/Board/userboards | GET | self | refused | - | - |  |
-| api/Board/{boardId:guid}/work-items | GET | resource | refused | gap R-08 | - | access=read |
-| api/Board/{id:guid}/archived-items | GET | resource | refused | gap R-08 | - | access=read; id=board |
-| api/Board/{id:guid}/backlog | GET | resource | refused | gap R-08 | - | access=read; id=board |
-| api/Board/{id:guid}/boardlists | GET | resource | refused | gap R-08 | - | access=read; id=board |
-| api/Board/{id:guid}/info | GET | resource | refused | gap R-08 | - | access=read; id=board |
-| api/Board/{id:guid}/issuetypes | GET | resource | refused | gap R-08 | - | access=read; id=board |
-| api/Board/{id:guid}/lists/{listId:guid} | GET | resource | refused | gap R-08 | - | access=read; id=board |
-| api/Board/{id:guid}/load | POST | resource | refused | gap R-08 | - | access=read; id=board |
-| api/Board/{id:guid}/members | GET | resource | refused | gap R-08 | - | access=read; id=board |
+| api/Board/{boardId:guid}/work-items | GET | resource | refused | refused | - | access=read |
+| api/Board/{id:guid}/archived-items | GET | resource | refused | refused | - | access=read; id=board |
+| api/Board/{id:guid}/backlog | GET | resource | refused | refused | - | access=read; id=board |
+| api/Board/{id:guid}/boardlists | GET | resource | refused | refused | - | access=read; id=board |
+| api/Board/{id:guid}/info | GET | resource | refused | refused | - | access=read; id=board |
+| api/Board/{id:guid}/issuetypes | GET | resource | refused | refused | - | access=read; id=board |
+| api/Board/{id:guid}/lists/{listId:guid} | GET | resource | refused | refused | - | access=read; id=board |
+| api/Board/{id:guid}/load | POST | resource | refused | refused | - | access=read; id=board |
+| api/Board/{id:guid}/members | GET | resource | refused | refused | - | access=read; id=board |
 | api/Board/{id:guid}/members | POST | resource | refused | refused | - | access=board-admin; id=board |
-| api/Board/{id:guid}/members/search | GET | resource | refused | gap R-08 | - | access=read; id=board |
-| api/Board/{id:guid}/members/{userId} | DELETE | resource | refused | gap R-08 | - | access=board-admin; id=board |
-| api/Board/{id:guid}/members/{userId}/status | PUT | resource | refused | gap R-08 | - | access=board-admin; id=board |
-| api/Board/{id:guid}/movecardstobacklog | PUT | resource | refused | gap R-08 | - | access=change; id=board |
-| api/Board/{id:guid}/movecardstosprint | PUT | resource | refused | gap R-08 | - | access=change; id=board |
-| api/Board/{id:guid}/positions | PUT | resource | refused | gap R-08 | - | access=change; id=board |
-| api/Board/{id:guid}/reactivatecards | PUT | resource | refused | gap R-08 | - | access=change; id=board |
-| api/Board/{id:guid}/sprints | GET | resource | refused | gap R-08 | - | access=read; id=board |
-| api/Board/{id:guid}/sprints | POST | resource | refused | gap R-08 | - | access=change; id=board; body={"BoardId":"","SprintId":null,"Name":"Matrix","Goal":"Matrix","StartDate":"2026-01-01T00:00:00","EndDate":"2026-01-15T00:00:00"} |
-| api/Board/{id:guid}/sprints/details | GET | resource | refused | gap R-08 | - | access=read; id=board |
-| api/Board/{id:guid}/sprints/{sprintId:guid}/cards/pending | GET | resource | refused | gap R-08 | - | access=read; id=board |
-| api/BoardLists/{id:guid}/title | PUT | resource | refused | gap R-08 | - | access=change; id=list |
+| api/Board/{id:guid}/members/search | GET | resource | refused | refused | - | access=read; id=board |
+| api/Board/{id:guid}/members/{userId} | DELETE | resource | refused | refused | - | access=board-admin; id=board |
+| api/Board/{id:guid}/members/{userId}/status | PUT | resource | refused | refused | - | access=board-admin; id=board |
+| api/Board/{id:guid}/movecardstobacklog | PUT | resource | refused | refused | - | access=change; id=board |
+| api/Board/{id:guid}/movecardstosprint | PUT | resource | refused | refused | - | access=change; id=board |
+| api/Board/{id:guid}/positions | PUT | resource | refused | refused | - | access=change; id=board |
+| api/Board/{id:guid}/reactivatecards | PUT | resource | refused | refused | - | access=change; id=board |
+| api/Board/{id:guid}/sprints | GET | resource | refused | refused | - | access=read; id=board |
+| api/Board/{id:guid}/sprints | POST | resource | refused | refused | - | access=change; id=board; body={"BoardId":"","SprintId":null,"Name":"Matrix","Goal":"Matrix","StartDate":"2026-01-01T00:00:00","EndDate":"2026-01-15T00:00:00"} |
+| api/Board/{id:guid}/sprints/details | GET | resource | refused | refused | - | access=read; id=board |
+| api/Board/{id:guid}/sprints/{sprintId:guid}/cards/pending | GET | resource | refused | refused | - | access=read; id=board |
+| api/BoardLists/{id:guid}/title | PUT | resource | refused | refused | - | access=change; id=list |
 | api/Cards | POST | resource | refused | gap R-08 | - | access=change; IssueType.Id=issuetype |
 | api/Cards/backlog | POST | resource | refused | gap R-08 | - | access=change; IssueType.Id=issuetype |
 | api/Cards/backlog/{id:guid} | PUT | resource | refused | gap R-08 | - | access=change; id=card; IssueType.Id=issuetype |
 | api/Cards/search | GET | resource | refused | gap R-08 | - | access=read; skipCardId=card2 |
-| api/Cards/{id:guid} | GET | resource | refused | gap R-08 | - | access=read; id=card |
+| api/Cards/{id:guid} | GET | resource | refused | refused | - | access=read; id=card |
 | api/Cards/{id:guid}/activity | GET | resource | refused | gap R-08 | - | access=read; id=card |
 | api/Cards/{id:guid}/attachments/{attachmentId:guid} | DELETE | resource | refused | gap R-08 | - | access=change; id=card |
-| api/Cards/{id:guid}/childissue | POST | resource | refused | gap R-08 | - | access=change; id=card |
+| api/Cards/{id:guid}/childissue | POST | resource | refused | refused | - | access=change; id=card |
 | api/Cards/{id:guid}/dates | PUT | resource | refused | gap R-08 | - | access=change; id=card |
 | api/Cards/{id:guid}/description | PUT | resource | refused | gap R-08 | - | access=change; id=card |
 | api/Cards/{id:guid}/issuetype | PUT | resource | refused | gap R-08 | - | access=change; id=card |
@@ -92,18 +92,18 @@ A new endpoint fails the tests until it has a line here. Keep the lines sorted b
 | api/Labels/{id:guid} | DELETE | resource | refused | gap R-08 | - | access=change; id=label |
 | api/Labels/{id:guid}/title | PUT | resource | refused | gap R-08 | - | access=change; id=label |
 | api/Links/{id:guid} | DELETE | resource | refused | gap R-08 | - | access=change; id=link |
-| api/Lists | POST | resource | refused | gap R-08 | - | access=change |
-| api/Lists/{id:guid}/status | PUT | resource | refused | gap R-08 | - | access=change; id=list |
-| api/Retrospectives | POST | resource | refused | gap R-08 | - | access=change |
+| api/Lists | POST | resource | refused | refused | - | access=change |
+| api/Lists/{id:guid}/status | PUT | resource | refused | refused | - | access=change; id=list |
+| api/Retrospectives | POST | resource | refused | refused | - | access=change |
 | api/Search | GET | self | refused | - | - |  |
 | api/Search/advanced | GET | self | refused | - | - |  |
 | api/Search/advanced | POST | resource | refused | gap R-08 | - | access=read |
-| api/Sprints/{id:guid} | GET | resource | refused | gap R-08 | - | access=read; id=sprint |
-| api/Sprints/{id:guid}/cards | GET | resource | refused | gap R-08 | - | access=read; id=sprint |
-| api/Sprints/{id:guid}/cards | POST | resource | refused | gap R-08 | - | access=change; id=sprint; IssueType.Id=issuetype |
-| api/Sprints/{id:guid}/complete | POST | resource | refused | gap R-08 | - | access=change; id=sprint |
-| api/Sprints/{id:guid}/reports | GET | resource | refused | gap R-08 | - | access=read; id=sprint |
-| api/Sprints/{id:guid}/start | PUT | resource | refused | gap R-08 | - | access=change; id=sprint |
+| api/Sprints/{id:guid} | GET | resource | refused | refused | - | access=read; id=sprint |
+| api/Sprints/{id:guid}/cards | GET | resource | refused | refused | - | access=read; id=sprint |
+| api/Sprints/{id:guid}/cards | POST | resource | refused | refused | - | access=change; id=sprint; IssueType.Id=issuetype |
+| api/Sprints/{id:guid}/complete | POST | resource | refused | refused | - | access=change; id=sprint |
+| api/Sprints/{id:guid}/reports | GET | resource | refused | refused | - | access=read; id=sprint |
+| api/Sprints/{id:guid}/start | PUT | resource | refused | refused | - | access=change; id=sprint |
 | api/UserNotifications | GET | self | refused | - | - |  |
 | api/UserNotifications | POST | self | refused | - | - |  |
 | api/Workspace | GET | self | refused | - | - |  |

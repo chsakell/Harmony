@@ -99,6 +99,40 @@ namespace Harmony.Api.IntegrationTests.Membership
                 .ShouldBeFalse();
         }
 
+        [Fact]
+        [Trait("Requirement", "FR-213")]
+        public async Task CreateWorkspace_ArchivedWorkspaceId_Returns404AndCreatesNothing()
+        {
+            var api = await host.GetAsync();
+            var archivedId = Guid.NewGuid();
+            using (var setup = api.Services.CreateScope())
+            {
+                var setupContext = setup.ServiceProvider.GetRequiredService<HarmonyContext>();
+                setupContext.Workspaces.Add(new Workspace
+                {
+                    Id = archivedId,
+                    Name = $"Archived {Guid.NewGuid():N}"[..30],
+                    Description = "Archived",
+                    UserId = api.Owner.Id,
+                    Status = WorkspaceStatus.Archived,
+                });
+                setupContext.UserWorkspaces.Add(new UserWorkspace { WorkspaceId = archivedId, UserId = api.Owner.Id });
+                await setupContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+            }
+
+            using var client = api.CreateClient(api.Tokens.For(api.Owner));
+            var name = $"W {Guid.NewGuid():N}"[..30];
+
+            using var response = await client.PostAsJsonAsync("api/Workspace",
+                new { WorkspaceId = archivedId, Name = name, Description = "Edit", IsPublic = false }, TestContext.Current.CancellationToken);
+
+            await ResponseBodies.ShouldBeNotFoundAsync(response);
+            using var scope = api.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<HarmonyContext>();
+            (await context.Workspaces.IgnoreQueryFilters().AnyAsync(workspace => workspace.Name == name, TestContext.Current.CancellationToken))
+                .ShouldBeFalse();
+        }
+
         private static object Board(string title, Guid workspaceId) => new
         {
             Title = title,

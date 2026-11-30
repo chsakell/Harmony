@@ -1,4 +1,5 @@
-﻿using Harmony.Shared.Wrapper;
+﻿using Harmony.Application.Authorization;
+using Harmony.Shared.Wrapper;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
 
@@ -7,7 +8,7 @@ namespace Harmony.Application.Features.Sprints.Commands.CompleteSprint
     /// <summary>
     /// Command to Complete a sprint
     /// </summary>
-    public class CompleteSprintCommand : IRequest<Result<bool>>
+    public class CompleteSprintCommand : IRequest<Result<bool>>, IResourceRequest
     {
         [Required]
         public Guid BoardId { get; set; }
@@ -20,6 +21,15 @@ namespace Harmony.Application.Features.Sprints.Commands.CompleteSprint
         {
             BoardId = boardId;
             SprintId = sprintId;
+        }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration)
+        {
+            declaration.Primary(ResourceKind.Sprint, SprintId);
+            declaration.SameBoard(ResourceKind.Sprint, MoveToSprintId);
+            declaration.WritesOwningBoardTo(boardId => BoardId = boardId);
         }
     }
 }

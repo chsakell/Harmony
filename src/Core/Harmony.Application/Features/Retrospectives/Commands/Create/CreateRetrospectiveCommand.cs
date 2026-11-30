@@ -1,4 +1,5 @@
-﻿using Harmony.Application.DTO;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO;
 using Harmony.Application.Models;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
@@ -10,7 +11,7 @@ namespace Harmony.Application.Features.Retrospectives.Commands.Create
     /// <summary>
     /// Command to create a retrospective
     /// </summary>
-    public class CreateRetrospectiveCommand : BaseBoardCommand, IRequest<Result<RetrospectiveDto>>
+    public class CreateRetrospectiveCommand : BaseBoardCommand, IRequest<Result<RetrospectiveDto>>, IResourceRequest
     {
         [Required]
         [MaxLength(300)]
@@ -29,6 +30,14 @@ namespace Harmony.Application.Features.Retrospectives.Commands.Create
         public CreateRetrospectiveCommand(Guid boardId)
         {
             BoardId = boardId;
+        }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration)
+        {
+            declaration.Primary(ResourceKind.Board, BoardId);
+            declaration.SameBoard(ResourceKind.Sprint, SprintId);
         }
     }
 }
