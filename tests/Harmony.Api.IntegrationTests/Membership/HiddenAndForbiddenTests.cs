@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Harmony.Api.Filters;
 using Harmony.Api.IntegrationTests.Harness;
 using Harmony.Application.Constants;
+using Harmony.Domain.Enums;
 using Harmony.Persistence.DbContext;
 using Harmony.Shared.Wrapper;
 using Microsoft.EntityFrameworkCore;
@@ -127,6 +128,44 @@ namespace Harmony.Api.IntegrationTests.Membership
                 new { CardId = randomCardId, Title = "Nothing", BoardId = fixture.BoardId }, TestContext.Current.CancellationToken);
 
             await ResponseBodies.ShouldBeNotFoundAsync(response);
+        }
+
+        /// <summary>A board role comes before workspace membership: a workspace member made Observer only reads (FR-205).</summary>
+        [Fact]
+        [Trait("Requirement", "FR-205")]
+        public async Task WorkspaceBoard_ExplicitObserverRole_Returns403OnTitle()
+        {
+            var api = await host.GetAsync();
+            var observer = await TestUsers.CreateAsync(api.Services, "observer");
+            var fixture = await FixtureFactory.CreateAsync(api.Services, api.Owner, new FixtureOptions(Visibility: BoardVisibility.Workspace,
+                BoardMembers: [(observer.Id, UserBoardAccess.Observer)], WorkspaceMembers: [observer.Id]));
+            var titleBefore = await CardTitleAsync(api, fixture.CardId);
+            using var client = api.CreateClient(api.Tokens.For(observer));
+
+            using var response = await client.PutAsJsonAsync($"api/Cards/{fixture.CardId}/title",
+                new { CardId = fixture.CardId, Title = "Changed by an Observer", BoardId = fixture.BoardId }, TestContext.Current.CancellationToken);
+
+            await ResponseBodies.ShouldBeForbiddenAsync(response);
+            (await CardTitleAsync(api, fixture.CardId)).ShouldBe(titleBefore);
+        }
+
+        /// <summary>On a Public board of their own workspace, a workspace member is a Member, not a public reader (FR-205).</summary>
+        [Fact]
+        [Trait("Requirement", "FR-205")]
+        public async Task PublicBoardInOwnWorkspace_Insider_ChangesTitle()
+        {
+            var api = await host.GetAsync();
+            var insider = await TestUsers.CreateAsync(api.Services, "insider");
+            var fixture = await FixtureFactory.CreateAsync(api.Services, api.Owner,
+                new FixtureOptions(Visibility: BoardVisibility.Public, WorkspaceMembers: [insider.Id]));
+            using var client = api.CreateClient(api.Tokens.For(insider));
+
+            using var response = await client.PutAsJsonAsync($"api/Cards/{fixture.CardId}/title",
+                new { CardId = fixture.CardId, Title = "Changed by an insider", BoardId = fixture.BoardId }, TestContext.Current.CancellationToken);
+
+            var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, text);
+            (await CardTitleAsync(api, fixture.CardId)).ShouldBe("Changed by an insider");
         }
 
         [Fact]

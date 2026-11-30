@@ -135,6 +135,42 @@ namespace Harmony.Api.IntegrationTests.Membership
             await ResponseBodies.ShouldBeNotFoundAsync(response);
         }
 
+        /// <summary>
+        /// The Observer of the parent board is an Observer of its retrospective board too, so creating a card there is
+        /// forbidden, not hidden (FR-209). The retrospective board gets a list and an issue type, so only the access level
+        /// can refuse the request.
+        /// </summary>
+        [Fact]
+        [Trait("Requirement", "FR-209")]
+        [Trait("Requirement", "FR-220")]
+        public async Task Retrospective_ObserverOnParent_CreateCard_Returns403()
+        {
+            var api = await host.GetAsync();
+            var observer = await TestUsers.CreateAsync(api.Services, "observer");
+            var fixture = await FixtureFactory.CreateAsync(api.Services, api.Owner, new FixtureOptions(RetrospectiveBoard: true,
+                BoardMembers: [(observer.Id, UserBoardAccess.Observer)], WorkspaceMembers: [observer.Id]));
+            var retrospectiveBoardId = fixture.RetrospectiveBoardId.ShouldNotBeNull();
+            var list = new BoardList { Id = Guid.NewGuid(), Title = "Went well", BoardId = retrospectiveBoardId, UserId = api.Owner.Id, Status = BoardListStatus.Active };
+            var issueType = new IssueType { Id = Guid.NewGuid(), Summary = "Retrospective item", Description = "Retrospective item", BoardId = retrospectiveBoardId };
+            var title = $"Observer card {Guid.NewGuid():N}";
+            var ct = TestContext.Current.CancellationToken;
+            using (var scope = api.Services.CreateScope())
+            {
+                var context = scope.ServiceProvider.GetRequiredService<HarmonyContext>();
+                context.AddRange(list, issueType);
+                await context.SaveChangesAsync(ct);
+            }
+
+            using var client = api.CreateClient(api.Tokens.For(observer));
+            using var response = await client.PostAsJsonAsync("api/Cards",
+                new { Title = title, BoardId = retrospectiveBoardId, ListId = list.Id, IssueType = new { Id = issueType.Id } }, ct);
+
+            await ResponseBodies.ShouldBeForbiddenAsync(response);
+            using var check = api.Services.CreateScope();
+            (await check.ServiceProvider.GetRequiredService<HarmonyContext>().Cards.IgnoreQueryFilters().AnyAsync(card => card.Title == title, ct))
+                .ShouldBeFalse();
+        }
+
         [Fact]
         [Trait("Requirement", "FR-209")]
         public async Task Retrospective_ParentAdmin_ReadsMembers()

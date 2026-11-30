@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json.Nodes;
 using Harmony.Api.IntegrationTests.Harness;
 using Harmony.Domain.Enums;
 using Shouldly;
@@ -35,6 +37,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
             var fixture = await FixtureFactory.CreateAsync(api.Services, api.Owner, OptionsFor(api, rule, user));
             var before = expected == RoleExpectation.Forbidden ? await FixtureSnapshot.TakeAsync(api.Services, fixture, user.Id) : null;
             using var request = RequestBuilder.ForCaller(endpoint, line, fixture, user);
+            var probe = expected == RoleExpectation.Forbidden ? await AddFileProbeAsync(request, line) : null;
             var response = await RowRunner.SendAsync(api, endpoint, request, api.Tokens.For(user), ct);
 
             if (expected == RoleExpectation.Allowed)
@@ -49,13 +52,43 @@ namespace Harmony.Api.IntegrationTests.Authorization
 
             var ownerFixture = await FixtureFactory.CreateAsync(api.Services, api.Owner, OptionsFor(api, rule, user) with { CommentAuthorId = null });
             using var ownerRequest = RequestBuilder.ForCaller(endpoint, line, ownerFixture, api.Owner);
+            var ownerProbe = await AddFileProbeAsync(ownerRequest, line);
             var owner = await RowRunner.SendAsync(api, endpoint, ownerRequest, api.Tokens.For(api.Owner), ct);
 
             var verdict = RowVerdict.JudgeRole(expected, response, row, owner);
             verdict.Passed.ShouldBeTrue(verdict.Message);
             after.ShouldBe(before, $"{row} was refused but changed the fixture's stored data (FR-214)");
             published.ShouldBeEmpty($"{row} was refused but published a message naming the fixture (FR-214)");
+            if (probe is not null && ownerProbe is not null)
+            {
+                FileWritten(api, ownerProbe).ShouldBeTrue($"{row}: the owner's upload wrote no file, so the file check would prove nothing");
+                FileWritten(api, probe).ShouldBeFalse($"{row} was refused but wrote a file under the Api's Files folder (FR-214)");
+            }
         }
+
+        /// <summary>
+        /// For <c>POST api/Files</c>, gives the request's upload some bytes and a file name with an extension used by no
+        /// other request, so that whether this request wrote a file can be told apart from parallel rows (FR-214). The
+        /// Api names the stored file with a new GUID and keeps only the extension. Returns the extension, or null for other
+        /// lines.
+        /// </summary>
+        private static async Task<string?> AddFileProbeAsync(HttpRequestMessage request, MatrixLine line)
+        {
+            if (line.Method != "POST" || line.Route != "api/Files" || request.Content is null)
+            {
+                return null;
+            }
+
+            var body = JsonNode.Parse(await request.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken))!.AsObject();
+            var extension = ".x" + Guid.NewGuid().ToString("N")[..8];
+            body["Data"] = Convert.ToBase64String([0x48, 0x61, 0x72, 0x6d]);
+            body["FileName"] = "matrix" + extension;
+            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+            return extension;
+        }
+
+        private static bool FileWritten(ApiTestHost api, string extension) =>
+            Directory.EnumerateFiles(Path.Combine(api.Folder, "Files"), "*" + extension, SearchOption.AllDirectories).Any();
 
         public static TestUser UserFor(ApiTestHost api, Rule rule) => rule switch
         {
