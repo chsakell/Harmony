@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Primitives;
+﻿using Grpc.AspNetCore.Server;
+using Microsoft.Extensions.Primitives;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Services;
 using Microsoft.IdentityModel.Tokens;
@@ -9,10 +10,10 @@ namespace Harmony.Api.Services
     public class CurrentUserService : ICurrentUserService
     {
         private readonly IHttpContextAccessor _httpContextAccessor;
-        private static readonly List<string> TRUSTED_CLIENTS = new List<string>() 
+        private static readonly List<string> TRUSTED_CLIENTS = new List<string>()
         {
             ServiceConstants.HarmonyAutomations,
-            ServiceConstants.HarmonyNotifications 
+            ServiceConstants.HarmonyNotifications
         };
 
         public CurrentUserService(IHttpContextAccessor httpContextAccessor)
@@ -36,7 +37,7 @@ namespace Harmony.Api.Services
                 var trustedClientHeader = _httpContextAccessor.HttpContext.Request
                     .Headers[ServiceConstants.TrustedClientHeader];
 
-                if (!StringValues.IsNullOrEmpty(trustedClientHeader) && 
+                if (!StringValues.IsNullOrEmpty(trustedClientHeader) &&
                     TRUSTED_CLIENTS.Contains(trustedClientHeader.ToString()))
                 {
                     return true;
@@ -45,6 +46,13 @@ namespace Harmony.Api.Services
                 return false;
             }
         }
+
+        /// <summary>
+        /// The endpoint being served is a gRPC method (spec #27, FR-215). The trusted-client header plays no part
+        /// (FR-216). With no endpoint, it is false, so the request is checked like any other.
+        /// </summary>
+        public bool IsInternalCall =>
+            _httpContextAccessor.HttpContext?.GetEndpoint()?.Metadata.GetMetadata<GrpcMethodMetadata>() is not null;
 
         public string? GetHeader(string name)
         {

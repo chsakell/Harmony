@@ -31,12 +31,19 @@ namespace Harmony.Infrastructure.Services.Authorization
 
             var owners = await Owners(kind, ids.Distinct().ToList()).ToListAsync();
 
-            return owners
-                .Where(owner => owner.BoardId != null)
-                .ToDictionary(owner => owner.Id, owner => owner.BoardId.Value);
+            var boards = new Dictionary<Guid, Guid>();
+            foreach (var owner in owners)
+            {
+                if (owner.BoardId is { } boardId)
+                {
+                    boards[owner.Id] = boardId;
+                }
+            }
+
+            return boards;
         }
 
-        public Task<BoardAccessFacts> GetBoardAccessAsync(Guid boardId, string userId) =>
+        public Task<BoardAccessFacts?> GetBoardAccessAsync(Guid boardId, string userId) =>
             context.Boards
                 .IgnoreQueryFilters()
                 .AsNoTracking()
@@ -54,7 +61,7 @@ namespace Harmony.Infrastructure.Services.Authorization
                     board.Retrospective.ParentBoardId))
                 .FirstOrDefaultAsync();
 
-        public Task<WorkspaceAccessFacts> GetWorkspaceAccessAsync(Guid workspaceId, string userId) =>
+        public Task<WorkspaceAccessFacts?> GetWorkspaceAccessAsync(Guid workspaceId, string userId) =>
             context.Workspaces
                 .IgnoreQueryFilters()
                 .AsNoTracking()

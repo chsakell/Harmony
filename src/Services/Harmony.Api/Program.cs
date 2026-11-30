@@ -3,6 +3,7 @@ using Harmony.Application.Extensions;
 using Harmony.Infrastructure.Extensions;
 using Harmony.Application.Enums;
 using Harmony.Api.Extensions;
+using Harmony.Api.Filters;
 using Harmony.Api.Services.gRPC;
 using Harmony.Application.Configurations;
 using System.Reflection;
@@ -50,7 +51,7 @@ builder.Services.AddCors(
             .AllowAnyHeader()
             .AllowCredentials()));
 
-builder.Services.AddControllersWithViews()
+builder.Services.AddControllersWithViews(options => options.Filters.Add<AccessRefusalFilter>())
     .AddJsonOptions(x => x.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
 builder.Services.AddRazorPages();
 builder.Services.AddDatabase(builder.Configuration);
