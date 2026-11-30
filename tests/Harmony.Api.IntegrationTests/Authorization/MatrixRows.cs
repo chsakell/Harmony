@@ -46,6 +46,32 @@ namespace Harmony.Api.IntegrationTests.Authorization
 
         public static string AdminDisplayName(AdminCaller caller, string method, string route) => $"Admin ({CallerName(caller)}) {method} {route}";
 
+        public static IEnumerable<TheoryDataRow<string, string>> ObserverRows() => Role(Rule.Observer, MatrixFile.Load().Lines);
+
+        public static IEnumerable<TheoryDataRow<string, string>> PublicReaderRows() => Role(Rule.PublicReader, MatrixFile.Load().Lines);
+
+        public static IEnumerable<TheoryDataRow<string, string>> WorkspaceInsiderRows() => Role(Rule.WorkspaceInsider, MatrixFile.Load().Lines);
+
+        public static IEnumerable<TheoryDataRow<string, string>> BoardMemberRows() => Role(Rule.BoardMember, MatrixFile.Load().Lines);
+
+        public static IEnumerable<TheoryDataRow<string, string>> WorkspaceMemberRows() => Role(Rule.WorkspaceMember, MatrixFile.Load().Lines);
+
+        /// <summary>
+        /// One row per resource line whose required access the role rule covers (spec #27, <i>Matrix rules</i>). A role
+        /// rule has no known-gap marks, so its rows come from <c>access=</c> alone.
+        /// </summary>
+        public static IEnumerable<TheoryDataRow<string, string>> Role(Rule rule, IEnumerable<MatrixLine> lines)
+        {
+            var rows = lines
+                .Where(line => line.Scope == Scope.Resource && line.Access is { } access && RowVerdict.Expect(rule, access) is not null)
+                .Select(line => new TheoryDataRow<string, string>(line.Method, line.Route) { TestDisplayName = DisplayName(rule, line.Method, line.Route) })
+                .ToList();
+
+            return rows.Count > 0
+                ? rows
+                : [new TheoryDataRow<string, string>(PlaceholderMethod, string.Empty) { TestDisplayName = $"{RuleName(rule)} (no line with its access)" }];
+        }
+
         public static IEnumerable<TheoryDataRow<string, string>> For(Rule rule, Mark mark, IEnumerable<MatrixLine> lines)
         {
             var rows = lines
@@ -72,6 +98,11 @@ namespace Harmony.Api.IntegrationTests.Authorization
         {
             Rule.Anonymous => "Anonymous",
             Rule.NonMember => "Non-member",
+            Rule.Observer => "Observer",
+            Rule.PublicReader => "Public reader",
+            Rule.WorkspaceInsider => "Workspace insider",
+            Rule.BoardMember => "Board Member",
+            Rule.WorkspaceMember => "Workspace member",
             _ => "Admin",
         };
 

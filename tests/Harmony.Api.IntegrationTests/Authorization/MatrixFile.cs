@@ -23,6 +23,16 @@ namespace Harmony.Api.IntegrationTests.Authorization
         NotApplicable,
     }
 
+    /// <summary>The access a <c>resource</c> line needs (<c>access=</c>; spec #27, FR-260).</summary>
+    public enum RequiredAccess
+    {
+        Read,
+        Change,
+        BoardAdmin,
+        WorkspaceMember,
+        WorkspaceCreator,
+    }
+
     /// <summary>An override that says which resource kind a route value, query parameter or body property names.</summary>
     public sealed record Binding(string Name, string Kind);
 
@@ -31,6 +41,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
 
     /// <summary>One line of the matrix file: one endpoint.</summary>
     /// <param name="Permission">The required permission (<c>permission=</c>) of an administration line; null on other lines.</param>
+    /// <param name="Access">The required access (<c>access=</c>) of a resource line; null on other lines (FR-260).</param>
     public sealed record MatrixLine(
         int LineNumber,
         string Text,
@@ -42,7 +53,8 @@ namespace Harmony.Api.IntegrationTests.Authorization
         Mark NonAdmin,
         IReadOnlyList<Binding> Bindings,
         string? FixedBody,
-        string? Permission)
+        string? Permission,
+        RequiredAccess? Access = null)
     {
         /// <summary><c>METHOD route</c>, as rows and messages name the endpoint.</summary>
         public string Endpoint => $"{Method} {Route}";
@@ -66,6 +78,21 @@ namespace Harmony.Api.IntegrationTests.Authorization
 
         /// <summary>The binding that names an administration line's required permission; it is not a request binding.</summary>
         public const string PermissionBinding = "permission";
+
+        /// <summary>The binding that names a resource line's required access (FR-260); it is not a request binding.</summary>
+        public const string AccessBinding = "access";
+
+        /// <summary>The <c>access=</c> values, as the matrix file spells them.</summary>
+        public static readonly IReadOnlyDictionary<string, RequiredAccess> AccessValues = new Dictionary<string, RequiredAccess>(StringComparer.Ordinal)
+        {
+            ["read"] = RequiredAccess.Read,
+            ["change"] = RequiredAccess.Change,
+            ["board-admin"] = RequiredAccess.BoardAdmin,
+            ["workspace-member"] = RequiredAccess.WorkspaceMember,
+            ["workspace-creator"] = RequiredAccess.WorkspaceCreator,
+        };
+
+        private const string AccessValueList = "read, change, board-admin, workspace-member or workspace-creator";
 
         private static readonly IReadOnlySet<string> RegisteredPermissions =
             new HashSet<string>(Harmony.Shared.Constants.Permission.Permissions.GetRegisteredPermissions(), StringComparer.Ordinal);
@@ -266,7 +293,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
             }
 
             var nonAdmin = ParseNonAdminMark(cells[5], scope, problems);
-            var (bindings, fixedBody, permission) = ParseBindings(cells[6], problems);
+            var (bindings, fixedBody, permission, access, accessStated) = ParseBindings(cells[6], problems);
 
             if (scope == Scope.Administration && permission is null)
             {
@@ -279,6 +306,17 @@ namespace Harmony.Api.IntegrationTests.Authorization
                 problems.Add($"names the permission '{permission}', but only an administration endpoint names a permission");
             }
 
+            if (scope == Scope.Resource && !accessStated)
+            {
+                problems.Add($"states no required access; a resource endpoint states one with {AccessBinding}=<value> ({AccessValueList}), "
+                    + "for example access=read");
+            }
+
+            if (scope is not null && scope != Scope.Resource && accessStated)
+            {
+                problems.Add($"states a required access, but only a resource endpoint states a required access; remove {AccessBinding}=");
+            }
+
             foreach (var problem in problems)
             {
                 errors.Add(At(lineNumber, text, problem));
@@ -287,7 +325,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
             return problems.Count > 0
                 ? null
                 : new MatrixLine(lineNumber, text, route, method, scope!.Value, anonymous!.Value, nonMember!.Value, nonAdmin!.Value, bindings,
-                    fixedBody, permission);
+                    fixedBody, permission, access);
         }
 
         /// <summary>
@@ -360,12 +398,17 @@ namespace Harmony.Api.IntegrationTests.Authorization
             }
         }
 
-        /// <returns>The permission as written, even when it is not a registered one, so that only one problem names it.</returns>
-        private static (IReadOnlyList<Binding> Bindings, string? FixedBody, string? Permission) ParseBindings(string text, List<string> problems)
+        /// <returns>
+        /// The permission as written, even when it is not a registered one, so that only one problem names it; the required
+        /// access, and whether <c>access=</c> was stated at all, so that an unknown value is not also reported as missing.
+        /// </returns>
+        private static (IReadOnlyList<Binding> Bindings, string? FixedBody, string? Permission, RequiredAccess? Access, bool AccessStated) ParseBindings(string text, List<string> problems)
         {
             var bindings = new List<Binding>();
             string? fixedBody = null;
             string? permission = null;
+            RequiredAccess? access = null;
+            var accessStated = false;
             var rest = text.Trim();
             while (rest.Length > 0)
             {
@@ -413,6 +456,25 @@ namespace Harmony.Api.IntegrationTests.Authorization
                     continue;
                 }
 
+                if (name == AccessBinding)
+                {
+                    if (accessStated)
+                    {
+                        problems.Add($"states {AccessBinding}= twice");
+                    }
+                    else if (AccessValues.TryGetValue(kind, out var value))
+                    {
+                        access = value;
+                    }
+                    else
+                    {
+                        problems.Add($"states an unknown required access '{kind}' ({AccessValueList})");
+                    }
+
+                    accessStated = true;
+                    continue;
+                }
+
                 if (!Kinds.Contains(kind))
                 {
                     problems.Add($"has an unknown kind '{kind}' in '{item}' ({string.Join(", ", Kinds)})");
@@ -428,7 +490,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
                 bindings.Add(new Binding(name, kind));
             }
 
-            return (bindings, fixedBody, permission);
+            return (bindings, fixedBody, permission, access, accessStated);
         }
 
         private static string At(int lineNumber, string text, string problem) =>

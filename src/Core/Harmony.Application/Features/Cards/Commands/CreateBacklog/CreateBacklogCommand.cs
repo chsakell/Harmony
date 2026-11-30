@@ -1,11 +1,12 @@
-﻿using Harmony.Application.DTO;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
 
 namespace Harmony.Application.Features.Cards.Commands.CreateBacklog;
 
-public class CreateBacklogCommand : IRequest<Result<CardDto>>
+public class CreateBacklogCommand : IRequest<Result<CardDto>>, IResourceRequest
 {
     [Required]
     public string Title { get; set; }
@@ -18,5 +19,13 @@ public class CreateBacklogCommand : IRequest<Result<CardDto>>
     {
         Title = title;
         BoardId = boardId;
+    }
+
+    RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+    void IResourceRequest.Declare(IResourceDeclaration declaration)
+    {
+        declaration.Primary(ResourceKind.Board, BoardId);
+        declaration.SameBoard(ResourceKind.IssueType, IssueType?.Id);
     }
 }

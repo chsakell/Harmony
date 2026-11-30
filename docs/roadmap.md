@@ -35,7 +35,7 @@
 | [R-06](#r-06-architecture-tests) | Architecture tests | test | S | | R-01 | | todo |
 | **Phase 1: Security** | | | | | | | |
 | [R-07](#r-07-authenticated-by-default-api) | Authenticated-by-default API | security | M | high | R-04 | [#25](https://github.com/chsakell/Harmony/issues/25) | done |
-| [R-08](#r-08-board-card-and-workspace-authorization) | Board, card and workspace authorization | security | M | high | R-04, R-07 | | todo |
+| [R-08](#r-08-board-card-and-workspace-authorization) | Board, card and workspace authorization | security | M | high | R-04, R-07 | [#27](https://github.com/chsakell/Harmony/issues/27) | done |
 | [R-09](#r-09-service-to-service-authentication) | Service-to-service authentication | security | M +ADR | high | R-07 | | todo |
 | [R-10](#r-10-authenticate-automations-sourcecontrol-and-signalr) | Authenticate Automations, SourceControl and SignalR | security | M | high | R-07 | | todo |
 | [R-11](#r-11-identity-and-token-hardening) | Identity and token hardening | security | M | high | R-04 | | todo |
@@ -187,6 +187,14 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
   - [`authorization-matrix.md`](../tests/Harmony.Api.IntegrationTests/Authorization/authorization-matrix.md) marks **80 non-member known gaps** (`gap R-08`), one per resource endpoint. Each fix changes its mark to `refused` and lowers the non-member baseline by one.
   - A refusal must be **HTTP 403 or 404**. A 200 with `Succeeded=false` counts as let in (decided on #22, Flagged concern 4), so `POST api/Board/{id:guid}/load` stays a gap until it returns a real status code. This overlaps R-24.
   - Found by R-03: `BoardService.HasUserAccessToBoard` throws a `NullReferenceException` for a board ID that does not exist, instead of refusing access. Pinned by `BoardServiceAccessTests.HasUserAccessToBoard_UnknownBoard_Throws_KnownIssue` in `Harmony.Infrastructure.IntegrationTests`; the fix changes that test to expect `false`.
+  - Delivered by #27 ([spec](features/27-board-card-workspace-authorization/spec.md), [ADR](adr/2026-11-30-board-and-workspace-membership-authorization.md)):
+    - One MediatR step checks every request that names a workspace, board or board item, on the board the server resolves from the stored data. The client's body board ID is ignored, and a second item from another board is hidden.
+    - The access levels, in order: board role (Admin, Member, Observer); a workspace member on a Workspace or Public board is a Member; anyone else on a Public board is a public reader. What the caller cannot see is 404; what they can see but may not do is 403.
+    - Only board Admins manage board members, only from the workspace's members, and a board keeps at least one Admin (409). Only the workspace creator manages the workspace; removing a member also removes their board memberships there. Comment edits are the author's.
+    - Searches and board lists show only visible boards. The 5-minute access cache is gone; the board member list cache is cleared on every change.
+    - The matrix: all 80 non-member rows refused with 404 (baseline 0), each `resource` line states its required access (`access=`), and five role rules add 264 rows.
+    - The unknown-board defect above is fixed (FR-252): the test is now `HasUserAccessToBoard_UnknownBoard_ReturnsFalse`.
+    - Internal gRPC calls are still not checked (R-09). Found while building it and filed separately: #29 (creating a link answers 500 when the board's card summaries are not cached) and #30 (a workspace member added to a retrospective card still cannot open the retrospective).
 
 ### R-09 Service-to-service authentication
 
@@ -216,6 +224,7 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
   - `src/Integrations/Harmony.Integrations.SourceControl/Controllers/ActivityController.cs`
   - `SetIsOriginAllowed(_ => true)` in the Api, SignalR and the gateway
 - **Notes:** The Blazor client must send the token on the SignalR connection.
+  - Since R-08 (#27), "board access" means the caller's access level on the board (board role, then workspace membership on Workspace and Public boards, then public reader). Reuse its rules, recorded in the [ADR](adr/2026-11-30-board-and-workspace-membership-authorization.md), rather than a membership check of its own: the Automations and SourceControl endpoints and the SignalR board groups should give the same answer as the Api.
 
 ### R-11 Identity and token hardening
 
@@ -436,6 +445,7 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
   - `UpdateCardTitleCommandHandler.cs:54-56` (null card)
 - **Notes:** Changes the HTTP contract. The Blazor client's `ResultExtensions.ToResult` must handle non-2xx responses.
   - #22 (Flagged concern 4): R-08 already needs membership refusals as 403 or 404, because the R-04 matrix treats 200 with `Succeeded=false` as let in. Whichever item lands first sets the status codes, and the other follows them.
+  - R-08 (#27, Flagged concern 4) landed first and set them: 404 with the not-found body for what the caller cannot see or what does not exist, 403 with the forbidden body for what they may not do, and 409 for a membership conflict. `ResultCode` gained `NotFound = 3` and `Conflict = 4`. R-24 must keep these refusals. R-08 ignores a body board ID that differs from the resolved board instead of rejecting it; R-24 may reject such mismatches with 400. `ResultExtensions` already turns a non-2xx response without an envelope into a failed result (FR-251).
 
 ## Phase 3: Agile model done right
 
@@ -503,6 +513,7 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
   - Watchers and mentioned users get in-app and email notifications, according to their notification settings.
 - **Evidence:** Notifications today are a fixed set of email and in-app types (`src/Services/Harmony.Notifications`).
 - **Notes:** Needs R-08 (only board members can be mentioned) and R-23 (notifications must not be lost).
+  - Since R-08 (#27), "board member" for mentions means a user with an access level on the board: a board role, or workspace membership on a Workspace or Public board. Decide whether public readers can be mentioned.
 
 ---
 
@@ -531,7 +542,7 @@ Recorded so they are not lost. Promote one into the list when its turn comes.
 - **Known defects found by R-03:** each behaviour defect is pinned by the `_KnownIssue` test named on its line in `Harmony.Infrastructure.IntegrationTests`, on both providers. The fix changes that test on purpose. See [spec #19](features/19-integration-test-harness/spec.md), Flagged concern 5.
   - Workspace card search is case-sensitive on PostgreSQL: `CardService.SearchWorkspaceCards` matches titles with `Contains`, so each server's default collation applies; on PostgreSQL the term `login` does not find `Fix Login` (FR-042). Needs its own item. Pinned by `CardServiceSearchTests.SearchWorkspaceCards_TermDiffersInCase_CaseInsensitiveOnSqlServerOnly_KnownIssue`, which asserts "found" on SQL Server and "not found" on PostgreSQL.
   - Loading a board ignores the cards-per-list limit (FR-030). Belongs to R-22, where it is noted. Pinned by `BoardServiceLoadBoardTests.LoadBoard_CardsPerListLimit_ReturnsAllCards_KnownIssue`.
-  - A board-access check for an unknown board throws instead of refusing access (FR-031). Belongs to R-08, where it is noted. Pinned by `BoardServiceAccessTests.HasUserAccessToBoard_UnknownBoard_Throws_KnownIssue`.
+  - ~~A board-access check for an unknown board throws instead of refusing access (FR-031).~~ Fixed by R-08 (#27, FR-252): it returns `false`, proven by `BoardServiceAccessTests.HasUserAccessToBoard_UnknownBoard_ReturnsFalse`.
   - The next serial number is a count of the board's cards, so it would repeat if a card were deleted (FR-033). Belongs to R-22, where it is noted. Pinned by `CardRepositoryTests.GetNextSerialNumber_MixedCards_ReturnsCountOfAllBoardCardsPlusOne_KnownIssue`.
   - No context has a pending model change on either provider on 2026-11-26 (FR-011), so nothing is pinned for it.
   - Read from the code while planning R-03 and not pinned, because the spec does not cover them:
@@ -539,6 +550,11 @@ Recorded so they are not lost. Promote one into the list when its turn comes.
     - `SourceControlRepository.FindBranchByCommit` ignores its `repositoryId`.
     - `AutomationRepository.GetAutomations(List<AutomationType>, Guid)` always returns `SyncParentAndChildIssuesAutomationDto`.
     - `BoardService.GetBoard` includes the filtered `Workspace`, so a board in an inactive workspace probably comes back as null.
+- **From R-08 (#27, Flagged concerns 6, 7, 8 and 12):**
+  - **Boards without an Admin.** After the upgrade, nobody can manage the members of a board that has no Admin, for example where an Admin removed themselves before R-08. R-08's pull request gives a query that finds such boards; a fix (for example making the workspace creator Admin) waits until real installations need one.
+  - **Limit the user directory.** `GET api/Board/{id}/members/search` and `GET api/Workspace/{id}/members` with `membersOnly=false` list every user of the server, and a public reader can call the first one on a Public board.
+  - **Define or remove the workspace Public switch.** It is stored and shown in the create dialog, but nothing enforces it and no page documents it.
+  - **Role-aware client.** Observers and public readers still see every edit control; a refusal shows only as a snackbar.
 - **Package moves:** EasyCaching to HybridCache, `Serilog.Sinks.Elasticsearch` to `Elastic.Serilog.Sinks`, Newtonsoft.Json to System.Text.Json in the publisher, MediatR replacement.
 - **Jira features:** components, versions and releases, time tracking, custom fields, configurable workflows and transitions, JQL-like and saved filters, dashboards, cumulative flow and control charts, auto-create subtasks automation.
 - **From the GitBook roadmap:** an Elasticsearch-backed search service, and Gmail and Facebook login.

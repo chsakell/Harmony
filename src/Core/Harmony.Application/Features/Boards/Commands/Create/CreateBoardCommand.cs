@@ -1,4 +1,5 @@
-﻿using Harmony.Application.DTO;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
 using MediatR;
@@ -9,7 +10,7 @@ namespace Harmony.Application.Features.Boards.Commands.Create
     /// <summary>
     /// Command to create board
     /// </summary>
-    public class CreateBoardCommand : IRequest<Result<BoardDto>>
+    public class CreateBoardCommand : IRequest<Result<BoardDto>>, IResourceRequest
     {
         [Required]
         [MaxLength(300)]
@@ -32,5 +33,9 @@ namespace Harmony.Application.Features.Boards.Commands.Create
         [MinLength(3)]
         [RegularExpression("[a-zA-Z]{3,5}")]
         public string Key { get; set; }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.WorkspaceMember;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Workspace, WorkspaceId);
     }
 }

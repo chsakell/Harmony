@@ -1,8 +1,11 @@
 ﻿using Harmony.Application.Contracts.Repositories;
+using Harmony.Application.Authorization;
+using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
+using Harmony.Application.Constants;
 using Harmony.Application.Features.Boards.Commands.UpdateUserBoardAccess;
 
 namespace Harmony.Application.Features.Boards.Commands.SetUserBoardAccess
@@ -14,13 +17,16 @@ namespace Harmony.Application.Features.Boards.Commands.SetUserBoardAccess
     {
         private readonly IUserBoardRepository _userBoardRepository;
         private readonly ICurrentUserService _currentUserService;
+        private readonly ICacheService _cacheService;
         private readonly IStringLocalizer<UpdateUserBoardAccessCommandHandler> _localizer;
 
         public UpdateUserBoardAccessCommandHandler(
             IUserBoardRepository userBoardRepository,
             ICurrentUserService currentUserService,
+            ICacheService cacheService,
             IStringLocalizer<UpdateUserBoardAccessCommandHandler> localizer)
         {
+            _cacheService = cacheService;
             _userBoardRepository = userBoardRepository;
             _currentUserService = currentUserService;
             _localizer = localizer;
@@ -37,9 +43,16 @@ namespace Harmony.Application.Features.Boards.Commands.SetUserBoardAccess
 
             var userBoard = await _userBoardRepository.GetUserBoard(request.BoardId, request.UserId);
 
-            if(userBoard == null)
+            if (userBoard == null)
             {
                 return await Result<UpdateUserBoardAccessResponse>.FailAsync(_localizer["User isn't member of the board"]);
+            }
+
+            // A board keeps at least one Admin (spec #27, FR-225).
+            if (userBoard.Access == UserBoardAccess.Admin && request.Access != UserBoardAccess.Admin
+                && await _userBoardRepository.CountAdminsAsync(request.BoardId) <= 1)
+            {
+                return await Result<UpdateUserBoardAccessResponse>.FailAsync(_localizer[AccessMessages.LastBoardAdmin], ResultCode.Conflict);
             }
 
             userBoard.Access = request.Access;
@@ -48,6 +61,9 @@ namespace Harmony.Application.Features.Boards.Commands.SetUserBoardAccess
 
             if (dbResult > 0)
             {
+                // The member list shows the change on its next read (spec #27, FR-243).
+                await _cacheService.RemoveAsync(CacheKeys.BoardMembers(request.BoardId), cancellationToken);
+
                 var user = await _userBoardRepository.GetBoardAccessMember(request.BoardId, request.UserId);
 
                 var result = new UpdateUserBoardAccessResponse()

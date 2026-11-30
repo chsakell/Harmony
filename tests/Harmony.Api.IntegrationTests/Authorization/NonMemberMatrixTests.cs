@@ -14,6 +14,10 @@ namespace Harmony.Api.IntegrationTests.Authorization
         [Theory]
         [Trait("Requirement", "FR-030")]
         [Trait("Requirement", "FR-033")]
+        [Trait("Requirement", "FR-201")]
+        [Trait("Requirement", "FR-202")]
+        [Trait("Requirement", "FR-217")]
+        [Trait("Requirement", "NFR-201")]
         [MemberData(nameof(MatrixRows.NonMemberRefused), MemberType = typeof(MatrixRows))]
         public Task NonMemberRequest_ResourceEndpoint_Returns403Or404(string method, string route) =>
             RunAsync(method, route, Mark.Refused);
@@ -47,6 +51,12 @@ namespace Harmony.Api.IntegrationTests.Authorization
 
             var verdict = RowVerdict.Judge(Rule.NonMember, mark, run.NonMember, MatrixRows.DisplayName(Rule.NonMember, method, route), run.Owner);
             verdict.Passed.ShouldBeTrue(verdict.Message);
+
+            if (mark == Mark.Refused)
+            {
+                // Hidden, not forbidden: a non-member cannot tell whether the item exists (spec #27, FR-201, FR-202, NFR-205).
+                run.NonMember.Status.ShouldBe(404, $"{MatrixRows.DisplayName(Rule.NonMember, method, route)} must be hidden (404)");
+            }
         }
     }
 }

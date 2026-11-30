@@ -13,6 +13,31 @@ namespace Harmony.Api.IntegrationTests.Authorization
 
         /// <summary>A logged-in user without the required permission: 403 on administration endpoints (FR-110 to FR-112).</summary>
         Admin,
+
+        /// <summary>The Observer on a Private board: <c>read</c> let in, <c>change</c> and <c>board-admin</c> 403 (spec #27, FR-220, FR-222, FR-223).</summary>
+        Observer,
+
+        /// <summary>The public reader on a Public board: <c>read</c> let in, <c>change</c> and <c>board-admin</c> 403 (spec #27, FR-204, FR-221, FR-223).</summary>
+        PublicReader,
+
+        /// <summary>The workspace insider on a Workspace board: <c>read</c> and <c>change</c> let in, <c>board-admin</c> 403 (spec #27, FR-205, FR-223).</summary>
+        WorkspaceInsider,
+
+        /// <summary>The Board Member on a Private board: <c>change</c> let in, <c>board-admin</c> 403 (spec #27, FR-223).</summary>
+        BoardMember,
+
+        /// <summary>The workspace insider on a Private board: <c>workspace-member</c> let in, <c>workspace-creator</c> 403 (spec #27, FR-212, FR-230).</summary>
+        WorkspaceMember,
+    }
+
+    /// <summary>What a role rule expects of one of its rows (spec #27, <i>Matrix rules</i>).</summary>
+    public enum RoleExpectation
+    {
+        /// <summary>Anything but 401, 403, 404 or 405, from the endpoint under test.</summary>
+        Allowed,
+
+        /// <summary>403 only, while the owner's same request on its own fixture is not refused.</summary>
+        Forbidden,
     }
 
     /// <summary>The three callers of the admin rule.</summary>
@@ -146,6 +171,61 @@ namespace Harmony.Api.IntegrationTests.Authorization
                 Mark.NotApplicable when outcome == Outcome.LetIn => Pass($"{row} is public and answered {status}."),
                 Mark.NotApplicable => Fail($"{row} is public but answered 401 (FR-021). Add [AllowAnonymous], or change its scope in review."),
                 _ => throw new ArgumentOutOfRangeException(nameof(mark), mark, null),
+            };
+        }
+
+        /// <summary>
+        /// What <paramref name="rule"/> expects of a line with <paramref name="access"/>, or null when the rule has no row
+        /// for it (spec #27, <i>Matrix rules</i>).
+        /// </summary>
+        public static RoleExpectation? Expect(Rule rule, RequiredAccess access) => (rule, access) switch
+        {
+            (Rule.Observer or Rule.PublicReader, RequiredAccess.Read) => RoleExpectation.Allowed,
+            (Rule.Observer or Rule.PublicReader, RequiredAccess.Change or RequiredAccess.BoardAdmin) => RoleExpectation.Forbidden,
+            (Rule.WorkspaceInsider, RequiredAccess.Read or RequiredAccess.Change) => RoleExpectation.Allowed,
+            (Rule.WorkspaceInsider, RequiredAccess.BoardAdmin) => RoleExpectation.Forbidden,
+            (Rule.BoardMember, RequiredAccess.Change) => RoleExpectation.Allowed,
+            (Rule.BoardMember, RequiredAccess.BoardAdmin) => RoleExpectation.Forbidden,
+            (Rule.WorkspaceMember, RequiredAccess.WorkspaceMember) => RoleExpectation.Allowed,
+            (Rule.WorkspaceMember, RequiredAccess.WorkspaceCreator) => RoleExpectation.Forbidden,
+            (Rule.Observer or Rule.PublicReader or Rule.WorkspaceInsider or Rule.BoardMember or Rule.WorkspaceMember, _) => null,
+            _ => throw new ArgumentOutOfRangeException(nameof(rule), rule, "Only the role rules have role rows."),
+        };
+
+        /// <summary>
+        /// A role rule's row (spec #27, <i>Matrix rules</i>). A row that did not reach the endpoint, or answered 405, is
+        /// inconclusive. An allowed row passes on anything but 401, 403 or 404. A forbidden row passes only on 403, and only
+        /// when the owner's same request on its own fixture (<paramref name="owner"/>) is not refused, so a broken request
+        /// is never counted as refused.
+        /// </summary>
+        public static Verdict JudgeRole(RoleExpectation expected, RowResponse response, string row, RowResponse? owner = null)
+        {
+            if (!response.ReachedEndpoint || response.Status == 405)
+            {
+                return Fail($"{row} is inconclusive: {Describe(response)}. Fix the request with a binding or body= on the line.");
+            }
+
+            var status = response.Status.ToString(CultureInfo.InvariantCulture);
+            if (expected == RoleExpectation.Allowed)
+            {
+                return response.Status is 401 or 403 or 404
+                    ? Fail($"{row} was refused with {status}; the rule expects it let in. Check the request's required access "
+                        + $"and the line's access=, or the handler's rule for this user ({Describe(response)}).")
+                    : Pass($"{row} is let in with {status}.");
+            }
+
+            ArgumentNullException.ThrowIfNull(owner);
+            if (!owner.ReachedEndpoint || OwnerInconclusive.Contains(owner.Status))
+            {
+                return Fail($"{row} is inconclusive: the owner's request on its own fixture got {Describe(owner)}, "
+                    + "so a refusal would prove nothing about the role. Fix it with a binding or body= on the line.");
+            }
+
+            return response.Status switch
+            {
+                403 => Pass($"{row} is forbidden with 403."),
+                404 => Fail($"{row} was hidden with 404, but the user can see the board; expected 403 (forbidden). {Describe(response)}"),
+                _ => Fail($"{row} was let in with {status}; expected 403. Check the request's required access and the line's access=."),
             };
         }
 

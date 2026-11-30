@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
 using AutoMapper;
+using Harmony.Application.Authorization;
 
 namespace Harmony.Application.Features.Workspaces.Commands.Create
 {
@@ -36,16 +37,16 @@ namespace Harmony.Application.Features.Workspaces.Commands.Create
         {
             var userId = _currentUserService.UserId;
 
-            if(string.IsNullOrEmpty(userId))
+            if (string.IsNullOrEmpty(userId))
             {
                 return await Result<WorkspaceDto>.FailAsync(_localizer["Login required to complete this operator"]);
             }
 
-            if(request.WorkspaceId.HasValue)
+            if (request.WorkspaceId.HasValue)
             {
                 var workspaceDb = await _workspaceRepository.GetAsync(request.WorkspaceId.Value);
 
-                if(workspaceDb != null)
+                if (workspaceDb != null)
                 {
                     workspaceDb.Name = request.Name.Trim();
                     workspaceDb.Description = request.Description.Trim();
@@ -62,6 +63,9 @@ namespace Harmony.Application.Features.Workspaces.Commands.Create
 
                     return await Result<WorkspaceDto>.FailAsync(_localizer["Operation failed"]);
                 }
+
+                // An ID that names no active workspace is an edit of nothing: it never creates one (spec #27, FR-213).
+                return await Result<WorkspaceDto>.FailAsync(_localizer[AccessMessages.NotFound], ResultCode.NotFound);
             }
 
             var workspace = new Workspace()

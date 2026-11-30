@@ -252,23 +252,24 @@ namespace Harmony.Infrastructure.Services.Management
         }
 
         public async Task<List<CardDto>> SearchWorkspaceCards(Guid workspaceId, string term,
-            int pageNumber, int pageSize, Guid? skipCardId = null)
+            int pageNumber, int pageSize, Guid? skipCardId = null, IReadOnlyCollection<Guid>? boardIds = null)
         {
-            var result = await GetSearchWorkspaceQuery(workspaceId, term, skipCardId)
+            var result = await GetSearchWorkspaceQuery(workspaceId, term, skipCardId, boardIds)
                                     .Skip((pageNumber - 1) * pageSize)
                                     .Take(pageSize).ToListAsync();
 
             return result;
         }
 
-        public async Task<int> CountWorkspaceCards(Guid workspaceId, string term, Guid? skipCardId = null)
+        public async Task<int> CountWorkspaceCards(Guid workspaceId, string term, Guid? skipCardId = null, IReadOnlyCollection<Guid>? boardIds = null)
         {
-            var result = await GetSearchWorkspaceQuery(workspaceId, term, skipCardId).CountAsync();
+            var result = await GetSearchWorkspaceQuery(workspaceId, term, skipCardId, boardIds).CountAsync();
 
             return result;
         }
 
-        private IQueryable<CardDto> GetSearchWorkspaceQuery(Guid workspaceId, string term, Guid? skipCardId = null)
+        private IQueryable<CardDto> GetSearchWorkspaceQuery(Guid workspaceId, string term, Guid? skipCardId = null,
+            IReadOnlyCollection<Guid>? boardIds = null)
         {
             var query = from card in _cardRepository.Entities.IgnoreQueryFilters()
                         join issueType in _issueTypeRepository.Entities
@@ -278,7 +279,8 @@ namespace Harmony.Infrastructure.Services.Management
                         where board.WorkspaceId == workspaceId &&
                             (string.IsNullOrEmpty(term) || card.Title.Contains(term)) &&
                             card.Status != CardStatus.Archived &&
-                            (!skipCardId.HasValue || card.Id != skipCardId.Value)
+                            (!skipCardId.HasValue || card.Id != skipCardId.Value) &&
+                            (boardIds == null || boardIds.Contains(board.Id))
                         orderby card.Position
                         select new CardDto()
                         {

@@ -190,7 +190,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
                 "- Non-member known gaps: 1",
                 MatrixFile.Header,
                 "|---|---|---|---|---|---|---|",
-                $"| {route} | {method} | resource | gap R-07 | gap R-08 | - | {bindings} |",
+                $"| {route} | {method} | resource | gap R-07 | gap R-08 | - | access=read; {bindings} |",
             ])).Lines.Single();
 
         private static DiscoveredEndpoint Synthetic(Type? bodyType, string route = "api/Foo")

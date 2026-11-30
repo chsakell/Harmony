@@ -1,4 +1,5 @@
-﻿using Harmony.Application.Contracts.Repositories;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
@@ -54,7 +55,8 @@ namespace Harmony.Application.Features.Comments.Commands.DeleteComment
 
             if (comment.UserId != userId)
             {
-                return await Result<bool>.FailAsync(_localizer["You can only remove your own comments"]);
+                // Only the author deletes a comment (spec #27, FR-227).
+                return await Result<bool>.FailAsync(_localizer[AccessMessages.Forbidden], ResultCode.UnauthorisedAccess);
             }
 
             var dbResult = await _commentRepository.Delete(comment);

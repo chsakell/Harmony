@@ -57,8 +57,43 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                 Key = key ?? $"K{Unique()[..5].ToUpperInvariant()}",
             });
 
-        public Task<UserBoard> BoardMemberAsync(Board board, HarmonyUser user) =>
-            AddAsync(new UserBoard { BoardId = board.Id, UserId = user.Id, Access = UserBoardAccess.Member });
+        public Task<UserBoard> BoardMemberAsync(Board board, HarmonyUser user, UserBoardAccess access = UserBoardAccess.Member) =>
+            AddAsync(new UserBoard { BoardId = board.Id, UserId = user.Id, Access = access });
+
+        /// <summary>
+        /// A retrospective board created from <paramref name="parent"/>, as CreateRetrospectiveCommandHandler does: a
+        /// Private board in the parent's workspace, tied to its parent through a Retrospective row.
+        /// </summary>
+        public async Task<Board> RetrospectiveBoardAsync(Board parent, HarmonyUser owner)
+        {
+            var board = new Board
+            {
+                Id = Guid.NewGuid(),
+                Title = $"Retrospective {Unique()}",
+                Description = "Integration test retrospective board",
+                UserId = owner.Id,
+                WorkspaceId = parent.WorkspaceId,
+                Visibility = BoardVisibility.Private,
+                Type = BoardType.Retrospective,
+                Key = $"R{Unique()[..5].ToUpperInvariant()}",
+            };
+            var retrospective = new Retrospective
+            {
+                Id = Guid.NewGuid(),
+                Name = board.Title,
+                Board = board,
+                BoardId = board.Id,
+                ParentBoardId = parent.Id,
+                UserId = owner.Id,
+                Type = RetrospectiveType.WentWell_ToImprove_ActionItems,
+                MaxVotesPerUser = 3,
+            };
+
+            await using var context = database.CreateContext<HarmonyContext>();
+            context.Add(retrospective);
+            await context.SaveChangesAsync();
+            return board;
+        }
 
         public Task<BoardList> ListAsync(Board board, HarmonyUser owner, short position = 0) =>
             AddAsync(new BoardList

@@ -1,10 +1,11 @@
-﻿using Harmony.Application.Models;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Models;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Lists.Commands.UpdateListItemDueDate;
 
-public class UpdateListItemDueDateCommand : BaseBoardCommand, IRequest<Result<bool>>
+public class UpdateListItemDueDateCommand : BaseBoardCommand, IRequest<Result<bool>>, IResourceRequest
 {
     public Guid ListItemId { get; set; }
     public DateTime? DueDate { get; set; }
@@ -13,5 +14,13 @@ public class UpdateListItemDueDateCommand : BaseBoardCommand, IRequest<Result<bo
     {
         ListItemId = listItemId;
         DueDate = dueDate;
+    }
+
+    RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+    void IResourceRequest.Declare(IResourceDeclaration declaration)
+    {
+        declaration.Primary(ResourceKind.CheckListItem, ListItemId);
+        WritesOwningBoard(declaration);
     }
 }

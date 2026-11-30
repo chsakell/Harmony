@@ -23,7 +23,25 @@ namespace Harmony.Api.IntegrationTests.Harness
         Guid CommentId,
         Guid LabelId,
         Guid LinkId,
-        Guid AttachmentId);
+        Guid AttachmentId,
+        Guid? RetrospectiveBoardId = null);
+
+    /// <summary>
+    /// What a fixture adds beyond the default (spec #27, <i>Matrix rules</i>; plan #27, T6 onwards).
+    /// </summary>
+    /// <param name="RetrospectiveBoard">
+    /// Also create a retrospective board from the fixture board, with no board members of its own (FR-209).
+    /// </param>
+    /// <param name="Visibility">The fixture board's visibility; Private by default.</param>
+    /// <param name="BoardMembers">Board members besides the owner (Admin), with their roles.</param>
+    /// <param name="WorkspaceMembers">Workspace members besides the owner.</param>
+    /// <param name="CommentAuthorId">The fixture comment's author; the owner by default.</param>
+    public sealed record FixtureOptions(
+        bool RetrospectiveBoard = false,
+        BoardVisibility Visibility = BoardVisibility.Private,
+        IReadOnlyList<(string UserId, UserBoardAccess Role)>? BoardMembers = null,
+        IReadOnlyList<string>? WorkspaceMembers = null,
+        string? CommentAuthorId = null);
 
     /// <summary>
     /// Writes fixtures directly through a host-scoped <see cref="HarmonyContext"/>, not through the endpoints under
@@ -32,7 +50,7 @@ namespace Harmony.Api.IntegrationTests.Harness
     /// </summary>
     public static class FixtureFactory
     {
-        public static async Task<Fixture> CreateAsync(IServiceProvider services, TestUser owner)
+        public static async Task<Fixture> CreateAsync(IServiceProvider services, TestUser owner, FixtureOptions? options = null)
         {
             var workspace = new Workspace
             {
@@ -49,7 +67,7 @@ namespace Harmony.Api.IntegrationTests.Harness
                 Description = "Matrix fixture board",
                 UserId = owner.Id,
                 WorkspaceId = workspace.Id,
-                Visibility = BoardVisibility.Private,
+                Visibility = options?.Visibility ?? BoardVisibility.Private,
                 Type = BoardType.Scrum,
                 Key = $"K{Unique()[..5].ToUpperInvariant()}",
             };
@@ -92,7 +110,7 @@ namespace Harmony.Api.IntegrationTests.Harness
                 CheckListId = checkList.Id,
                 Position = 0,
             };
-            var comment = new Comment { Id = Guid.NewGuid(), Text = "Comment", CardId = card.Id, UserId = owner.Id };
+            var comment = new Comment { Id = Guid.NewGuid(), Text = "Comment", CardId = card.Id, UserId = options?.CommentAuthorId ?? owner.Id };
             var label = new Label { Id = Guid.NewGuid(), Title = $"Label {Unique()[..6]}", Colour = "#2196f3", BoardId = board.Id };
             var link = new Link
             {
@@ -117,10 +135,49 @@ namespace Harmony.Api.IntegrationTests.Harness
             context.AddRange(workspace, board, list, issueType, sprint, card, card2, checkList, checkListItem, comment, label, link, attachment);
             context.Add(new UserWorkspace { WorkspaceId = workspace.Id, UserId = owner.Id });
             context.Add(new UserBoard { BoardId = board.Id, UserId = owner.Id, Access = UserBoardAccess.Admin });
+            foreach (var userId in options?.WorkspaceMembers ?? [])
+            {
+                context.Add(new UserWorkspace { WorkspaceId = workspace.Id, UserId = userId });
+            }
+
+            foreach (var (userId, role) in options?.BoardMembers ?? [])
+            {
+                context.Add(new UserBoard { BoardId = board.Id, UserId = userId, Access = role });
+            }
+
+            var retrospectiveBoard = options?.RetrospectiveBoard == true ? AddRetrospectiveBoard(context, board, owner) : null;
             await context.SaveChangesAsync();
 
             return new Fixture(owner.Id, workspace.Id, board.Id, list.Id, issueType.Id, sprint.Id, card.Id, card2.Id,
-                checkList.Id, checkListItem.Id, comment.Id, label.Id, link.Id, attachment.Id);
+                checkList.Id, checkListItem.Id, comment.Id, label.Id, link.Id, attachment.Id, retrospectiveBoard?.Id);
+        }
+
+        /// <summary>As CreateRetrospectiveCommandHandler does: a Private board in the same workspace, tied by a Retrospective row.</summary>
+        private static Board AddRetrospectiveBoard(HarmonyContext context, Board parent, TestUser owner)
+        {
+            var board = new Board
+            {
+                Id = Guid.NewGuid(),
+                Title = $"Retrospective {Unique()}",
+                Description = "Matrix fixture retrospective board",
+                UserId = owner.Id,
+                WorkspaceId = parent.WorkspaceId,
+                Visibility = BoardVisibility.Private,
+                Type = BoardType.Retrospective,
+                Key = $"R{Unique()[..5].ToUpperInvariant()}",
+            };
+            context.Add(new Retrospective
+            {
+                Id = Guid.NewGuid(),
+                Name = board.Title,
+                Board = board,
+                BoardId = board.Id,
+                ParentBoardId = parent.Id,
+                UserId = owner.Id,
+                Type = RetrospectiveType.WentWell_ToImprove_ActionItems,
+                MaxVotesPerUser = 3,
+            });
+            return board;
         }
 
         private static Card NewCard(TestUser owner, BoardList list, IssueType issueType, short position, int serialNumber) =>

@@ -1,4 +1,5 @@
-﻿using Harmony.Application.DTO;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -8,7 +9,7 @@ namespace Harmony.Application.Features.Boards.Commands.CreateSprint
     /// <summary>
     /// Command to create sprint
     /// </summary>
-    public class CreateEditSprintCommand : IRequest<Result<SprintDto>>
+    public class CreateEditSprintCommand : IRequest<Result<SprintDto>>, IResourceRequest
     {
         [Required]
         public Guid BoardId { get; set; }
@@ -32,5 +33,13 @@ namespace Harmony.Application.Features.Boards.Commands.CreateSprint
 
         [Required]
         public DateTime? EndDate { get; set; }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration)
+        {
+            declaration.Primary(ResourceKind.Board, BoardId);
+            declaration.SameBoard(ResourceKind.Sprint, SprintId);
+        }
     }
 }

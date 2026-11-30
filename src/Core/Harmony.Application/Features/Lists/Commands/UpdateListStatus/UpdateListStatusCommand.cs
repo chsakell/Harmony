@@ -1,11 +1,12 @@
-﻿using Harmony.Application.Models;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Models;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Lists.Commands.ArchiveList;
 
-public class UpdateListStatusCommand : BaseBoardCommand, IRequest<Result<bool>>
+public class UpdateListStatusCommand : BaseBoardCommand, IRequest<Result<bool>>, IResourceRequest
 {
     public Guid ListId { get; set; }
     public BoardListStatus Status { get; set; }
@@ -14,5 +15,13 @@ public class UpdateListStatusCommand : BaseBoardCommand, IRequest<Result<bool>>
     {
         ListId = listId;
         Status = status;
+    }
+
+    RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+    void IResourceRequest.Declare(IResourceDeclaration declaration)
+    {
+        declaration.Primary(ResourceKind.List, ListId);
+        WritesOwningBoard(declaration);
     }
 }

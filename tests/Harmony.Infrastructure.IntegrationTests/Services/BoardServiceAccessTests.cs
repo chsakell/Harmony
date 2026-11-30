@@ -52,17 +52,18 @@ namespace Harmony.Infrastructure.IntegrationTests.Services
         }
 
         /// <summary>
-        /// Known-wrong (spec, Flagged concern 5b; roadmap R-08): FR-031 says access to a board that does not exist is
-        /// refused, but BoardRepository.GetAsync returns null and HasUserAccessToBoard then reads its Visibility.
+        /// A board that does not exist gives no access instead of a NullReferenceException (spec #27, FR-252; it was
+        /// the R-03 known defect).
         /// </summary>
         [Theory]
         [BothProviders]
         [Trait("Requirement", "FR-031")]
-        public async Task HasUserAccessToBoard_UnknownBoard_Throws_KnownIssue(RelationalProvider provider)
+        [Trait("Requirement", "FR-252")]
+        public async Task HasUserAccessToBoard_UnknownBoard_ReturnsFalse(RelationalProvider provider)
         {
             var start = await NewBoardAsync(provider);
 
-            await Should.ThrowAsync<NullReferenceException>(() => HasAccessAsync(start, start.User.Id, Guid.NewGuid()));
+            (await HasAccessAsync(start, start.User.Id, Guid.NewGuid())).ShouldBeFalse();
         }
 
         [Theory]

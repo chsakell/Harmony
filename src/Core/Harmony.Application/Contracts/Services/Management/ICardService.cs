@@ -11,8 +11,8 @@ namespace Harmony.Application.Contracts.Services.Management
     /// Service for Cards
     /// </summary>
     public interface ICardService
-	{
-		Task<bool> PositionCard(Card card, Guid? listId, short position, CardStatus status);
+    {
+        Task<bool> PositionCard(Card card, Guid? listId, short position, CardStatus status);
         Task<List<GetBacklogItemResponse>> SearchBacklog(Guid boardId, string term, int pageNumber, int pageSize);
         Task<List<GetArchivedItemResponse>> SearchArchivedItems(Guid boardId, string term, int pageNumber, int pageSize);
         Task<IResult<List<Card>>> MoveCardsToSprint(Guid boardId, List<Guid> cardsToMove, Guid sprintId, Guid boardListId);
@@ -24,7 +24,10 @@ namespace Harmony.Application.Contracts.Services.Management
         Task<IResult<short?>> SyncParentStoryPoints(Guid parentCardId);
         Task<bool> CanUpdateStoryPoints(Guid boardId, Guid cardId, Guid? issueTypeId);
         Task<bool> HasActiveChildren(Guid cardId);
-        Task<int> CountWorkspaceCards(Guid workspaceId, string term, Guid? skipCardId = null);
-        Task<List<CardDto>> SearchWorkspaceCards(Guid workspaceId, string term, int pageNumber, int pageSize, Guid? skipCardId = null);
+        /// <param name="boardIds">When given, only cards on these boards (the caller's visible boards, spec #27 FR-210).</param>
+        Task<int> CountWorkspaceCards(Guid workspaceId, string term, Guid? skipCardId = null, IReadOnlyCollection<Guid> boardIds = null);
+        /// <param name="boardIds">When given, only cards on these boards (the caller's visible boards, spec #27 FR-210).</param>
+        Task<List<CardDto>> SearchWorkspaceCards(Guid workspaceId, string term, int pageNumber, int pageSize, Guid? skipCardId = null,
+            IReadOnlyCollection<Guid> boardIds = null);
     }
 }

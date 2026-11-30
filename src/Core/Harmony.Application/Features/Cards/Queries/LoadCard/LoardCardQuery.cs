@@ -1,4 +1,5 @@
-﻿using Harmony.Shared.Wrapper;
+﻿using Harmony.Application.Authorization;
+using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Cards.Queries.LoadCard
@@ -6,7 +7,7 @@ namespace Harmony.Application.Features.Cards.Queries.LoadCard
     /// <summary>
     /// Query for loading card
     /// </summary>
-    public class LoadCardQuery : IRequest<IResult<LoadCardResponse>>
+    public class LoadCardQuery : IRequest<IResult<LoadCardResponse>>, IResourceRequest
     {
         public Guid CardId { get; set; }
 
@@ -14,5 +15,9 @@ namespace Harmony.Application.Features.Cards.Queries.LoadCard
         {
             CardId = cardId;
         }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Read;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Card, CardId);
     }
 }

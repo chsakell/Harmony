@@ -1,11 +1,14 @@
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Infrastructure.IntegrationTests.Harness;
 using Harmony.Integrations.SourceControl.Protos;
+using Harmony.Persistence.DbContext;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 
 namespace Harmony.Api.IntegrationTests.Harness
@@ -32,6 +35,12 @@ namespace Harmony.Api.IntegrationTests.Harness
         /// <summary>Records which endpoint routing selected for each matrix request (FR-015).</summary>
         public RequestRecorder Recorder { get; } = new();
 
+        /// <summary>Keeps every log entry the host writes (spec #27, NFR-206); test-only, like the stand-ins.</summary>
+        public CapturedLogs Logs { get; } = new();
+
+        /// <summary>Counts the database commands of a block of test code (spec #27, NFR-203); test-only.</summary>
+        public CommandCounter Commands { get; } = new();
+
         /// <summary>The host's service registrations after the test overrides, for checks on what is registered.</summary>
         public IReadOnlyList<ServiceDescriptor> ServiceDescriptors =>
             services?.ToList() ?? throw new InvalidOperationException("The host has not been built.");
@@ -56,6 +65,8 @@ namespace Harmony.Api.IntegrationTests.Harness
                 testServices.RemoveAll<SourceControlService.SourceControlServiceClient>();
                 testServices.AddSingleton(SourceControlClient);
                 testServices.AddSingleton<IStartupFilter>(Recorder);
+                testServices.AddSingleton<ILoggerProvider>(Logs);
+                testServices.ConfigureDbContext<HarmonyContext>(options => options.AddInterceptors(Commands));
                 services = testServices;
             });
         }

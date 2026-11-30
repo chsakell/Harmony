@@ -1,9 +1,10 @@
-﻿using Harmony.Shared.Wrapper;
+﻿using Harmony.Application.Authorization;
+using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Workspaces.Queries.GetWorkspaceBoards;
 
-public class GetWorkspaceBoardsQuery : IRequest<IResult<List<GetWorkspaceBoardResponse>>>
+public class GetWorkspaceBoardsQuery : IRequest<IResult<List<GetWorkspaceBoardResponse>>>, IResourceRequest
 {
     public Guid WorkspaceId { get; set; }
 
@@ -11,4 +12,8 @@ public class GetWorkspaceBoardsQuery : IRequest<IResult<List<GetWorkspaceBoardRe
     {
         WorkspaceId = workspaceId;
     }
+
+    RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.WorkspaceMember;
+
+    void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Workspace, WorkspaceId);
 }

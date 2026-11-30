@@ -74,34 +74,22 @@ namespace Harmony.Application.Features.Boards.Queries.Get
             {
                 return await Result<GetBoardResponse>.FailAsync(_localizer["Board doesn't exist"]);
             }
-            else if(board.Workspace.Status != WorkspaceStatus.Active)
+            else if (board.Workspace.Status != WorkspaceStatus.Active)
             {
                 return await Result<GetBoardResponse>.FailAsync($"The board's workspace '{board.Workspace.Name}' is inactive.", ResultCode.InactiveWorkspace);
             }
 
-            bool userHasAccess = false;
-
-            if(board.Type == BoardType.Retrospective)
+            // Access was checked by the authorization step before this handler ran (spec #27, FR-202, FR-209).
+            if (board.Type == BoardType.Retrospective)
             {
                 await _boardRepository.LoadRetrospectiveEntryAsync(board);
-
-                userHasAccess = await HasUserBoardAccess(board.Retrospective.ParentBoardId.Value, userId);
-            }
-            else
-            {
-                userHasAccess = await HasUserBoardAccess(request.BoardId, userId);
-            }
-
-            if (!userHasAccess)
-            {
-                return await Result<GetBoardResponse>.FailAsync(_localizer["You are not authorized to view this board's content."], ResultCode.UnauthorisedAccess);
             }
 
             if (board.Type == BoardType.Scrum)
             {
                 activeSprints = await _sprintRepository.GetActiveSprints(request.BoardId);
 
-                if(!activeSprints.Any())
+                if (!activeSprints.Any())
                 {
                     var emptyBoard = _mapper.Map<GetBoardResponse>(board);
 
@@ -136,7 +124,7 @@ namespace Harmony.Application.Features.Boards.Queries.Get
 
             var cardUsers = await GetBoardUsers(board);
 
-            foreach(var card in cards.Where(c => c.Members.Any()))
+            foreach (var card in cards.Where(c => c.Members.Any()))
             {
                 var users = cardUsers.Where(u => card.Members.Select(m => m.Id).Contains(u.Id)).Distinct();
                 card.Members = _mapper.Map<List<CardMemberDto>>(users);
@@ -157,14 +145,6 @@ namespace Harmony.Application.Features.Boards.Queries.Get
                 var cardUsers = (await _userService.GetAllAsync(cardUserIds)).Data;
 
                 return cardUsers;
-            }, TimeSpan.FromMinutes(5));
-        }
-
-        private async Task<bool> HasUserBoardAccess(Guid boardId, string userId)
-        {
-            return await _cacheService.GetOrCreateAsync(CacheKeys.BoardMemberAccess(boardId, userId), async () =>
-            {
-                return await _boardService.HasUserAccessToBoard(userId, boardId);
             }, TimeSpan.FromMinutes(5));
         }
     }

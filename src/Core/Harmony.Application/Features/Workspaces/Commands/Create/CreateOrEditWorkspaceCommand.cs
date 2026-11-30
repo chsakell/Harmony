@@ -1,4 +1,5 @@
-﻿using Harmony.Application.DTO;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -8,7 +9,7 @@ namespace Harmony.Application.Features.Workspaces.Commands.Create
     /// <summary>
     /// Command for creating workspace
     /// </summary>
-    public class CreateOrEditWorkspaceCommand : IRequest<Result<WorkspaceDto>>
+    public class CreateOrEditWorkspaceCommand : IRequest<Result<WorkspaceDto>>, IResourceRequest
     {
         public Guid? WorkspaceId { get; set; }
         [Required]
@@ -19,5 +20,9 @@ namespace Harmony.Application.Features.Workspaces.Commands.Create
         [Required]
         public string Description { get; set; }
         public bool IsPublic { get; set; }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.WorkspaceCreator;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.OptionalPrimary(ResourceKind.Workspace, WorkspaceId);
     }
 }

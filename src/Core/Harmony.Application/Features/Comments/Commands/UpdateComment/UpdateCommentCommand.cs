@@ -1,10 +1,11 @@
-﻿using Harmony.Shared.Wrapper;
+﻿using Harmony.Application.Authorization;
+using Harmony.Shared.Wrapper;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
 
 namespace Harmony.Application.Features.Comments.Commands.UpdateComment
 {
-    public class UpdateCommentCommand : IRequest<Result<bool>>
+    public class UpdateCommentCommand : IRequest<Result<bool>>, IResourceRequest
     {
         public UpdateCommentCommand(Guid commentId, string text)
         {
@@ -16,5 +17,9 @@ namespace Harmony.Application.Features.Comments.Commands.UpdateComment
 
         [Required]
         public string Text { get; set; }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Comment, CommentId);
     }
 }
