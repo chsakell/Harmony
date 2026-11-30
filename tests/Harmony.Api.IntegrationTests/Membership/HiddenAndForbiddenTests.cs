@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Harmony.Api.Filters;
 using Harmony.Api.IntegrationTests.Harness;
+using Harmony.Application.Constants;
 using Harmony.Persistence.DbContext;
 using Harmony.Shared.Wrapper;
 using Microsoft.EntityFrameworkCore;
@@ -94,6 +95,69 @@ namespace Harmony.Api.IntegrationTests.Membership
             entry.Message.ShouldNotContain(api.NonMember.UserName);
             entry.Message.ShouldNotContain(api.NonMember.FirstName);
             entry.Message.ShouldNotContain(api.NonMember.LastName);
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-202")]
+        public async Task UpdateTitle_NonMemberPrivateCard_Returns404AndTitleUnchanged()
+        {
+            var api = await host.GetAsync();
+            var fixture = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var titleBefore = await CardTitleAsync(api, fixture.CardId);
+            using var client = api.CreateClient(api.Tokens.For(api.NonMember));
+
+            using var response = await client.PutAsJsonAsync($"api/Cards/{fixture.CardId}/title",
+                new { CardId = fixture.CardId, Title = "Changed by an outsider", BoardId = fixture.BoardId }, TestContext.Current.CancellationToken);
+
+            await ResponseBodies.ShouldBeNotFoundAsync(response);
+            (await CardTitleAsync(api, fixture.CardId)).ShouldBe(titleBefore);
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-203")]
+        [Trait("Requirement", "NFR-205")]
+        public async Task UpdateTitle_OwnerRandomCard_Returns404NotFoundBody()
+        {
+            var api = await host.GetAsync();
+            var fixture = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var randomCardId = Guid.NewGuid();
+            using var client = api.CreateClient(api.Tokens.For(api.Owner));
+
+            using var response = await client.PutAsJsonAsync($"api/Cards/{randomCardId}/title",
+                new { CardId = randomCardId, Title = "Nothing", BoardId = fixture.BoardId }, TestContext.Current.CancellationToken);
+
+            await ResponseBodies.ShouldBeNotFoundAsync(response);
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-216")]
+        public async Task TrustedHeader_NonMember_Returns404()
+        {
+            var api = await host.GetAsync();
+            var fixture = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            using var client = api.CreateClient(api.Tokens.For(api.NonMember));
+            client.DefaultRequestHeaders.Add(ServiceConstants.TrustedClientHeader, ServiceConstants.HarmonyAutomations);
+            var ct = TestContext.Current.CancellationToken;
+
+            using var addMember = await client.PostAsJsonAsync($"api/Cards/{fixture.CardId}/members",
+                new { CardId = fixture.CardId, UserId = api.NonMember.Id, BoardId = fixture.BoardId }, ct);
+            using var deleteLink = await client.DeleteAsync($"api/Links/{fixture.LinkId}?boardId={fixture.BoardId}", ct);
+
+            await ResponseBodies.ShouldBeNotFoundAsync(addMember);
+            await ResponseBodies.ShouldBeNotFoundAsync(deleteLink);
+            using var scope = api.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<HarmonyContext>();
+            (await context.UserCards.AnyAsync(member => member.CardId == fixture.CardId && member.UserId == api.NonMember.Id, ct)).ShouldBeFalse();
+            (await context.UserBoards.AnyAsync(member => member.BoardId == fixture.BoardId && member.UserId == api.NonMember.Id, ct)).ShouldBeFalse();
+            (await context.Links.AnyAsync(link => link.Id == fixture.LinkId, ct)).ShouldBeTrue();
+        }
+
+        private static async Task<string> CardTitleAsync(ApiTestHost api, Guid cardId)
+        {
+            using var scope = api.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<HarmonyContext>();
+            return await context.Cards.IgnoreQueryFilters().Where(card => card.Id == cardId).Select(card => card.Title)
+                .SingleAsync(TestContext.Current.CancellationToken);
         }
     }
 

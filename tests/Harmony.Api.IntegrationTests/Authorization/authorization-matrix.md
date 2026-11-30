@@ -24,7 +24,7 @@ A new endpoint fails the tests until it has a line here. Keep the lines sorted b
 -->
 
 - Anonymous known gaps: 0
-- Non-member known gaps: 36
+- Non-member known gaps: 2
 
 ## Endpoints
 
@@ -54,44 +54,44 @@ A new endpoint fails the tests until it has a line here. Keep the lines sorted b
 | api/Board/{id:guid}/sprints/details | GET | resource | refused | refused | - | access=read; id=board |
 | api/Board/{id:guid}/sprints/{sprintId:guid}/cards/pending | GET | resource | refused | refused | - | access=read; id=board |
 | api/BoardLists/{id:guid}/title | PUT | resource | refused | refused | - | access=change; id=list |
-| api/Cards | POST | resource | refused | gap R-08 | - | access=change; IssueType.Id=issuetype |
-| api/Cards/backlog | POST | resource | refused | gap R-08 | - | access=change; IssueType.Id=issuetype |
-| api/Cards/backlog/{id:guid} | PUT | resource | refused | gap R-08 | - | access=change; id=card; IssueType.Id=issuetype |
+| api/Cards | POST | resource | refused | refused | - | access=change; IssueType.Id=issuetype |
+| api/Cards/backlog | POST | resource | refused | refused | - | access=change; IssueType.Id=issuetype |
+| api/Cards/backlog/{id:guid} | PUT | resource | refused | refused | - | access=change; id=card; IssueType.Id=issuetype |
 | api/Cards/search | GET | resource | refused | gap R-08 | - | access=read; skipCardId=card2 |
 | api/Cards/{id:guid} | GET | resource | refused | refused | - | access=read; id=card |
-| api/Cards/{id:guid}/activity | GET | resource | refused | gap R-08 | - | access=read; id=card |
-| api/Cards/{id:guid}/attachments/{attachmentId:guid} | DELETE | resource | refused | gap R-08 | - | access=change; id=card |
+| api/Cards/{id:guid}/activity | GET | resource | refused | refused | - | access=read; id=card |
+| api/Cards/{id:guid}/attachments/{attachmentId:guid} | DELETE | resource | refused | refused | - | access=change; id=card |
 | api/Cards/{id:guid}/childissue | POST | resource | refused | refused | - | access=change; id=card |
-| api/Cards/{id:guid}/dates | PUT | resource | refused | gap R-08 | - | access=change; id=card |
-| api/Cards/{id:guid}/description | PUT | resource | refused | gap R-08 | - | access=change; id=card |
-| api/Cards/{id:guid}/issuetype | PUT | resource | refused | gap R-08 | - | access=change; id=card |
-| api/Cards/{id:guid}/labels | GET | resource | refused | gap R-08 | - | access=read; id=card |
-| api/Cards/{id:guid}/labels | PUT | resource | refused | gap R-08 | - | access=change; id=card |
-| api/Cards/{id:guid}/links | POST | resource | refused | gap R-08 | - | access=change; id=card |
-| api/Cards/{id:guid}/members | GET | resource | refused | gap R-08 | - | access=read; id=card |
-| api/Cards/{id:guid}/members | POST | resource | refused | gap R-08 | - | access=change; id=card |
-| api/Cards/{id:guid}/members/{userId} | DELETE | resource | refused | gap R-08 | - | access=change; id=card |
-| api/Cards/{id:guid}/move | PUT | resource | refused | gap R-08 | - | access=change; id=card; UpdateId=new |
-| api/Cards/{id:guid}/status | PUT | resource | refused | gap R-08 | - | access=change; id=card |
-| api/Cards/{id:guid}/storypoints | PUT | resource | refused | gap R-08 | - | access=change; id=card |
-| api/Cards/{id:guid}/title | PUT | resource | refused | gap R-08 | - | access=change; id=card |
-| api/CheckListItems/{id:guid}/checked | PUT | resource | refused | gap R-08 | - | access=change; id=checklistitem |
-| api/CheckListItems/{id:guid}/description | PUT | resource | refused | gap R-08 | - | access=change; id=checklistitem |
-| api/CheckListItems/{id:guid}/duedate | PUT | resource | refused | gap R-08 | - | access=change; id=checklistitem |
-| api/CheckLists | POST | resource | refused | gap R-08 | - | access=change |
-| api/CheckLists/{id:guid} | DELETE | resource | refused | gap R-08 | - | access=change; id=checklist |
-| api/CheckLists/{id:guid}/items | POST | resource | refused | gap R-08 | - | access=change; id=checklist |
-| api/CheckLists/{id:guid}/title | PUT | resource | refused | gap R-08 | - | access=change; id=checklist; ListId=checklist |
-| api/Comments | POST | resource | refused | gap R-08 | - | access=change |
-| api/Comments/{cardId:guid} | GET | resource | refused | gap R-08 | - | access=read |
-| api/Comments/{commentId:guid} | POST | resource | refused | gap R-08 | - | access=change |
-| api/Comments/{commentId:guid} | PUT | resource | refused | gap R-08 | - | access=change |
-| api/Files | POST | resource | refused | gap R-08 | - | access=change |
+| api/Cards/{id:guid}/dates | PUT | resource | refused | refused | - | access=change; id=card |
+| api/Cards/{id:guid}/description | PUT | resource | refused | refused | - | access=change; id=card |
+| api/Cards/{id:guid}/issuetype | PUT | resource | refused | refused | - | access=change; id=card |
+| api/Cards/{id:guid}/labels | GET | resource | refused | refused | - | access=read; id=card |
+| api/Cards/{id:guid}/labels | PUT | resource | refused | refused | - | access=change; id=card |
+| api/Cards/{id:guid}/links | POST | resource | refused | refused | - | access=change; id=card |
+| api/Cards/{id:guid}/members | GET | resource | refused | refused | - | access=read; id=card |
+| api/Cards/{id:guid}/members | POST | resource | refused | refused | - | access=change; id=card |
+| api/Cards/{id:guid}/members/{userId} | DELETE | resource | refused | refused | - | access=change; id=card |
+| api/Cards/{id:guid}/move | PUT | resource | refused | refused | - | access=change; id=card; UpdateId=new |
+| api/Cards/{id:guid}/status | PUT | resource | refused | refused | - | access=change; id=card |
+| api/Cards/{id:guid}/storypoints | PUT | resource | refused | refused | - | access=change; id=card |
+| api/Cards/{id:guid}/title | PUT | resource | refused | refused | - | access=change; id=card |
+| api/CheckListItems/{id:guid}/checked | PUT | resource | refused | refused | - | access=change; id=checklistitem |
+| api/CheckListItems/{id:guid}/description | PUT | resource | refused | refused | - | access=change; id=checklistitem |
+| api/CheckListItems/{id:guid}/duedate | PUT | resource | refused | refused | - | access=change; id=checklistitem |
+| api/CheckLists | POST | resource | refused | refused | - | access=change |
+| api/CheckLists/{id:guid} | DELETE | resource | refused | refused | - | access=change; id=checklist |
+| api/CheckLists/{id:guid}/items | POST | resource | refused | refused | - | access=change; id=checklist |
+| api/CheckLists/{id:guid}/title | PUT | resource | refused | refused | - | access=change; id=checklist; ListId=checklist |
+| api/Comments | POST | resource | refused | refused | - | access=change |
+| api/Comments/{cardId:guid} | GET | resource | refused | refused | - | access=read |
+| api/Comments/{commentId:guid} | POST | resource | refused | refused | - | access=change |
+| api/Comments/{commentId:guid} | PUT | resource | refused | refused | - | access=change |
+| api/Files | POST | resource | refused | refused | - | access=change |
 | api/Files/profile-picture | POST | self | refused | - | - |  |
-| api/Labels | POST | resource | refused | gap R-08 | - | access=change |
-| api/Labels/{id:guid} | DELETE | resource | refused | gap R-08 | - | access=change; id=label |
-| api/Labels/{id:guid}/title | PUT | resource | refused | gap R-08 | - | access=change; id=label |
-| api/Links/{id:guid} | DELETE | resource | refused | gap R-08 | - | access=change; id=link |
+| api/Labels | POST | resource | refused | refused | - | access=change |
+| api/Labels/{id:guid} | DELETE | resource | refused | refused | - | access=change; id=label |
+| api/Labels/{id:guid}/title | PUT | resource | refused | refused | - | access=change; id=label |
+| api/Links/{id:guid} | DELETE | resource | refused | refused | - | access=change; id=link |
 | api/Lists | POST | resource | refused | refused | - | access=change |
 | api/Lists/{id:guid}/status | PUT | resource | refused | refused | - | access=change; id=list |
 | api/Retrospectives | POST | resource | refused | refused | - | access=change |

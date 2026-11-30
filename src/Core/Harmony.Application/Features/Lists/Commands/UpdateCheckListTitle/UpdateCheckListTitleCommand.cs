@@ -1,10 +1,11 @@
-﻿using Harmony.Application.Models;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Models;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Lists.Commands.UpdateCheckListTitle;
 
-public class UpdateCheckListTitleCommand : BaseBoardCommand, IRequest<Result<bool>>
+public class UpdateCheckListTitleCommand : BaseBoardCommand, IRequest<Result<bool>>, IResourceRequest
 {
     public Guid ListId { get; set; }
     public string Title { get; set; }
@@ -13,5 +14,13 @@ public class UpdateCheckListTitleCommand : BaseBoardCommand, IRequest<Result<boo
     {
         ListId = listId;
         Title = title;
+    }
+
+    RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+    void IResourceRequest.Declare(IResourceDeclaration declaration)
+    {
+        declaration.Primary(ResourceKind.CheckList, ListId);
+        WritesOwningBoard(declaration);
     }
 }

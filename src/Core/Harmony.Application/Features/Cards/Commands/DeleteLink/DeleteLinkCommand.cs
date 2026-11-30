@@ -1,10 +1,11 @@
-﻿using Harmony.Application.Models;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Models;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Cards.Commands.DeleteLink
 {
-    public class DeleteLinkCommand : BaseBoardCommand, IRequest<Result<List<Guid>>>
+    public class DeleteLinkCommand : BaseBoardCommand, IRequest<Result<List<Guid>>>, IResourceRequest
     {
         public Guid LinkId { get; set; }
 
@@ -12,6 +13,14 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
         {
             BoardId = boardId;
             LinkId = linkId;
+        }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration)
+        {
+            declaration.Primary(ResourceKind.Link, LinkId);
+            WritesOwningBoard(declaration);
         }
     }
 }

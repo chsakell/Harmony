@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Harmony.Api.IntegrationTests.Harness;
+using Harmony.Application.Notifications;
 using Harmony.Domain.Entities;
 using Harmony.Domain.Enums;
 using Harmony.Persistence.DbContext;
@@ -147,6 +148,216 @@ namespace Harmony.Api.IntegrationTests.Membership
             var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             response.StatusCode.ShouldBe(HttpStatusCode.OK, text);
             text.ShouldContain("\"succeeded\":true");
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-207")]
+        public async Task CreateBacklog_IssueTypeOfOtherBoard_Returns404AndCreatesNothing()
+        {
+            var api = await host.GetAsync();
+            var own = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var other = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var title = $"Backlog {Guid.NewGuid():N}";
+            using var client = api.CreateClient(api.Tokens.For(api.Owner));
+
+            using var response = await client.PostAsJsonAsync("api/Cards/backlog",
+                new { Title = title, BoardId = own.BoardId, IssueType = new { Id = other.IssueTypeId, Summary = "Task" } },
+                TestContext.Current.CancellationToken);
+
+            await ResponseBodies.ShouldBeNotFoundAsync(response);
+            (await CardExistsAsync(api, title)).ShouldBeFalse();
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-207")]
+        public async Task CreateChildIssue_ListOfOtherBoard_Returns404()
+        {
+            var api = await host.GetAsync();
+            var own = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var other = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var title = $"Child {Guid.NewGuid():N}";
+            using var client = api.CreateClient(api.Tokens.For(api.Owner));
+
+            using var response = await client.PostAsJsonAsync($"api/Cards/{own.CardId}/childissue",
+                new { Title = title, CardId = own.CardId, ListId = other.ListId, BoardId = own.BoardId }, TestContext.Current.CancellationToken);
+
+            await ResponseBodies.ShouldBeNotFoundAsync(response);
+            (await CardExistsAsync(api, title)).ShouldBeFalse();
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-207")]
+        public async Task CheckItem_CardOfOtherBoard_Returns404()
+        {
+            var api = await host.GetAsync();
+            var own = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var other = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            using var client = api.CreateClient(api.Tokens.For(api.Owner));
+
+            using var response = await client.PutAsJsonAsync($"api/CheckListItems/{own.ChecklistItemId}/checked",
+                new { ListItemId = own.ChecklistItemId, CardId = other.CardId, IsChecked = true, BoardId = own.BoardId },
+                TestContext.Current.CancellationToken);
+
+            await ResponseBodies.ShouldBeNotFoundAsync(response);
+            using var scope = api.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<HarmonyContext>();
+            (await context.CheckListItems.Where(item => item.Id == own.ChecklistItemId).Select(item => item.IsChecked)
+                .SingleAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-206")]
+        public async Task UpdateTitle_BodyBoardIsCallersBoard_OtherBoardsCard_Returns404()
+        {
+            var api = await host.GetAsync();
+            var caller = await TestUsers.CreateAsync(api.Services, "other-team");
+            var callers = await FixtureFactory.CreateAsync(api.Services, caller);
+            var theirs = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var titleBefore = await CardTitleAsync(api, theirs.CardId);
+            using var client = api.CreateClient(api.Tokens.For(caller));
+
+            using var response = await client.PutAsJsonAsync($"api/Cards/{theirs.CardId}/title",
+                new { CardId = theirs.CardId, Title = "Taken over", BoardId = callers.BoardId }, TestContext.Current.CancellationToken);
+
+            await ResponseBodies.ShouldBeNotFoundAsync(response);
+            (await CardTitleAsync(api, theirs.CardId)).ShouldBe(titleBefore);
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-206")]
+        public async Task UpdateTitle_BodyBoardOfOtherBoard_ChangesOwnCardAndSignalsOwnBoard()
+        {
+            var api = await host.GetAsync();
+            var own = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var other = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var title = $"Renamed {Guid.NewGuid():N}";
+            using var client = api.CreateClient(api.Tokens.For(api.Owner));
+
+            using var response = await client.PutAsJsonAsync($"api/Cards/{own.CardId}/title",
+                new { CardId = own.CardId, Title = title, BoardId = other.BoardId }, TestContext.Current.CancellationToken);
+
+            var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, text);
+            (await CardTitleAsync(api, own.CardId)).ShouldBe(title);
+            var signal = api.Publisher.Published.Select(message => message.Payload).OfType<CardTitleChangedMessage>()
+                .Where(message => message.CardId == own.CardId).ShouldHaveSingleItem();
+            signal.BoardId.ShouldBe(own.BoardId, "the board the server found, not the one the body named");
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-207")]
+        public async Task MoveCard_ListOnOtherBoard_Returns404AndCardStays()
+        {
+            var api = await host.GetAsync();
+            var own = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var other = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            using var client = api.CreateClient(api.Tokens.For(api.Owner));
+
+            using var response = await client.PutAsJsonAsync($"api/Cards/{own.CardId}/move",
+                new { CardId = own.CardId, ListId = other.ListId, Position = 0, Status = 0, UpdateId = Guid.NewGuid(), BoardId = own.BoardId },
+                TestContext.Current.CancellationToken);
+
+            await ResponseBodies.ShouldBeNotFoundAsync(response);
+            using var scope = api.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<HarmonyContext>();
+            (await context.Cards.IgnoreQueryFilters().Where(card => card.Id == own.CardId).Select(card => card.BoardListId)
+                .SingleAsync(TestContext.Current.CancellationToken)).ShouldBe(own.ListId);
+        }
+
+        public static TheoryData<string> ItemsOfOtherBoard => new() { "issue type", "label", "sprint" };
+
+        [Theory]
+        [Trait("Requirement", "FR-207")]
+        [MemberData(nameof(ItemsOfOtherBoard))]
+        public async Task CardRequest_ItemOfOtherBoard_Returns404(string item)
+        {
+            var api = await host.GetAsync();
+            var own = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var other = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            using var client = api.CreateClient(api.Tokens.For(api.Owner));
+            var ct = TestContext.Current.CancellationToken;
+
+            using var response = item switch
+            {
+                "issue type" => await client.PutAsJsonAsync($"api/Cards/{own.CardId}/issuetype",
+                    new { CardId = own.CardId, IssueTypeId = other.IssueTypeId, BoardId = own.BoardId }, ct),
+                "label" => await client.PutAsJsonAsync($"api/Cards/{own.CardId}/labels",
+                    new { CardId = own.CardId, LabelId = other.LabelId, BoardId = own.BoardId }, ct),
+                _ => await client.PostAsJsonAsync("api/Cards",
+                    new
+                    {
+                        Title = $"Card {Guid.NewGuid():N}",
+                        BoardId = own.BoardId,
+                        ListId = own.ListId,
+                        IssueType = new { Id = own.IssueTypeId, Summary = "Task" },
+                        SprintId = other.SprintId,
+                    }, ct),
+            };
+
+            await ResponseBodies.ShouldBeNotFoundAsync(response);
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-208")]
+        public async Task CreateLink_TargetOnInvisibleBoard_Returns404WithoutTargetDetails()
+        {
+            var api = await host.GetAsync();
+            var own = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var stranger = await TestUsers.CreateAsync(api.Services, "stranger");
+            var invisible = await FixtureFactory.CreateAsync(api.Services, stranger);
+            using var client = api.CreateClient(api.Tokens.For(api.Owner));
+
+            using var response = await client.PostAsJsonAsync($"api/Cards/{own.CardId}/links",
+                new { SourceCardId = own.CardId, TargetCardId = invisible.CardId, Type = 0, BoardId = own.BoardId },
+                TestContext.Current.CancellationToken);
+
+            await ResponseBodies.ShouldBeNotFoundAsync(response);
+            (await LinkExistsAsync(api, own.CardId, invisible.CardId)).ShouldBeFalse();
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-208")]
+        public async Task CreateLink_TargetOnObservedBoard_Links()
+        {
+            var api = await host.GetAsync();
+            var own = await FixtureFactory.CreateAsync(api.Services, api.Owner);
+            var stranger = await TestUsers.CreateAsync(api.Services, "observed");
+            var observed = await FixtureFactory.CreateAsync(api.Services, stranger);
+            await AddBoardMemberAsync(api, observed.BoardId, api.Owner.Id, UserBoardAccess.Observer);
+            using var client = api.CreateClient(api.Tokens.For(api.Owner));
+
+            using var response = await client.PostAsJsonAsync($"api/Cards/{own.CardId}/links",
+                new { SourceCardId = own.CardId, TargetCardId = observed.CardId, Type = 0, BoardId = own.BoardId },
+                TestContext.Current.CancellationToken);
+
+            // Let in, as the matrix means it: not refused. The link is stored first; the response can still be 500, because
+            // the in-memory card-summary cache throws for a board with no cached summaries (a defect outside #27, found here).
+            var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            response.StatusCode.ShouldNotBeOneOf([HttpStatusCode.Forbidden, HttpStatusCode.NotFound], text);
+            (await LinkExistsAsync(api, own.CardId, observed.CardId)).ShouldBeTrue(text);
+        }
+
+        private static async Task<bool> CardExistsAsync(ApiTestHost api, string title)
+        {
+            using var scope = api.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<HarmonyContext>();
+            return await context.Cards.IgnoreQueryFilters().AnyAsync(card => card.Title == title, TestContext.Current.CancellationToken);
+        }
+
+        private static async Task<string> CardTitleAsync(ApiTestHost api, Guid cardId)
+        {
+            using var scope = api.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<HarmonyContext>();
+            return await context.Cards.IgnoreQueryFilters().Where(card => card.Id == cardId).Select(card => card.Title)
+                .SingleAsync(TestContext.Current.CancellationToken);
+        }
+
+        private static async Task<bool> LinkExistsAsync(ApiTestHost api, Guid sourceCardId, Guid targetCardId)
+        {
+            using var scope = api.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<HarmonyContext>();
+            return await context.Links.AnyAsync(link => link.SourceCardId == sourceCardId && link.TargetCardId == targetCardId,
+                TestContext.Current.CancellationToken);
         }
 
         private static async Task SetSprintStatusAsync(ApiTestHost api, Guid sprintId, SprintStatus status)

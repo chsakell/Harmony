@@ -1,4 +1,5 @@
-﻿using Harmony.Application.DTO;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
@@ -7,7 +8,7 @@ namespace Harmony.Application.Features.Comments.Queries.GetCardComments
     /// <summary>
     /// Query for returning card's comments
     /// </summary>
-    public class GetCardCommentsCommandQuery : IRequest<IResult<List<CommentDto>>>
+    public class GetCardCommentsCommandQuery : IRequest<IResult<List<CommentDto>>>, IResourceRequest
     {
         public Guid CardId { get; set; }
 
@@ -15,5 +16,9 @@ namespace Harmony.Application.Features.Comments.Queries.GetCardComments
         {
             CardId = cardId;
         }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Read;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Card, CardId);
     }
 }
