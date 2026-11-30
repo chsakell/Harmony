@@ -5,8 +5,10 @@
     /// </summary>
     public enum ResultCode
     {
-        Ok,
-        UnauthorisedAccess,
-        InactiveWorkspace
+        Ok = 0,
+        UnauthorisedAccess = 1,
+        InactiveWorkspace = 2,
+        NotFound = 3,
+        Conflict = 4
     }
 }

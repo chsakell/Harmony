@@ -195,7 +195,7 @@ Tasks run in order. `[P]` marks a task that shares no file with another `[P]` ta
 
 Each task starts with a failing test, and its commit ticks its box here. Commits use `test:`, `feat:`, `fix:`, `refactor:` or `docs:`, with the footer `Refs #27`.
 
-- [ ] **T1** [P] Shared contracts and the access-level decision
+- [x] **T1** [P] Shared contracts and the access-level decision
   - Covers: FR-204 and FR-205 (decision), the Definitions' access-level order, NFR-205 (codes).
   - Files: `ResultCode.cs`; `Authorization/RequiredAccess.cs`, `ResourceKind.cs`, `AccessLevel.cs`, `AccessLevels.cs`, `BoardAccessFacts.cs`, `WorkspaceAccessFacts.cs`, `IResourceRequest.cs`, `IResourceDeclaration.cs`; `AccessLevelsTests.cs`.
   - Red first: `AccessLevelsTests.Decide_*`, one row per case:
@@ -532,3 +532,6 @@ Update this table in the same commit as any change that departs from the plan.
 
 | Date | Task | What changed and why |
 |---|---|---|
+| 2026-11-30 | T1 | `BoardAccessFacts` has a seventh field, `IsWorkspaceCreator`. `AccessLevels.Decide` then applies "the creator always counts as a workspace member" itself, so the T1 row for the creator tests the pure function, not the T3 query. T3's `GetBoardAccessAsync` fills it from `Workspace.UserId`. |
+| 2026-11-30 | T1 | `IResourceDeclaration` has a `Primary(kind, string id)` overload. It serves the string ID of `CreateBoardCommand.WorkspaceId` from *How a request declares*: a value that does not parse names nothing (T4's `Authorize_UnparsableStringId_IsHidden`). |
+| 2026-11-30 | T1 | One extra test file, `tests/Harmony.Application.UnitTests/Authorization/ResultCodeTests.cs` (NFR-205). It pins `NotFound = 3` and `Conflict = 4` and the existing numbers, so the `ResultCode` change had a failing test first. |
