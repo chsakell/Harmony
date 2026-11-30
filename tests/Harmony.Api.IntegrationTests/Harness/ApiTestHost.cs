@@ -87,6 +87,9 @@ namespace Harmony.Api.IntegrationTests.Harness
         /// <summary>Every log entry the host has written (spec #27, NFR-206).</summary>
         public CapturedLogs Logs => Started(factory).Logs;
 
+        /// <summary>Counts the database commands of a block of test code (spec #27, NFR-203).</summary>
+        public CommandCounter Commands => Started(factory).Commands;
+
         /// <summary>
         /// Starts a PostgreSQL container through <see cref="DockerGuard"/>; <paramref name="configure"/> lets a test
         /// point it at an unreachable Docker endpoint (FR-003).
