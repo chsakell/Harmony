@@ -253,7 +253,7 @@ Each task starts with a failing test, and its commit ticks its box here. Commits
   - `AccessRefusalFilter` maps only `AccessRefusedException` in this task. The result-code mapping lands in T6 (*Decisions*, refusal transport).
   - **Early check (riskiest mechanism):** with the behaviour and filter registered and no request declared, the whole Api test command and the test command must stay green, with the matrix untouched. That proves registration alone changes nothing.
   - Proof: the unit tests and the Api test command.
-- [ ] **T5** US1, workspaces and board creation
+- [x] **T5** US1, workspaces and board creation
   - Covers: FR-201, FR-203, FR-212, FR-213, NFR-205 (not-found body), NFR-206.
   - Files:
     - The 11 request types in *Per-request declarations* (T5). The rename command's class is `RenameWorkspaceStatusCommand`.
@@ -279,7 +279,7 @@ Each task starts with a failing test, and its commit ticks its box here. Commits
     - The access checks are removed from `GetBoardHandler.cs` and `LoadBoardListHandler.cs`, and `CacheKeys.BoardMemberAccess` is removed.
     - `AccessRefusalFilter` gains the result-code mapping.
     - The `CreateOrEditWorkspaceCommandHandler.cs` defence: an ID that names no active workspace returns `NotFound` instead of creating one.
-  - Matrix: 31 lines' `gap R-08` → `refused`; baseline 69 → 38.
+  - Matrix: 31 lines. `gap R-08` → `refused`; baseline 69 → 38.
   - Tests: `OwningBoardTests.cs`, `CreationTests.cs`, and `Fixtures.cs` (`FixtureOptions` with retrospective board).
   - Red first:
     - The 31 non-member rows.
@@ -542,3 +542,5 @@ Update this table in the same commit as any change that departs from the plan.
 | 2026-11-30 | T4 | `ResourceAccessService.cs` (T3) returns `Task<BoardAccessFacts?>` and `Task<WorkspaceAccessFacts?>`, which removes three nullable warnings that T3 had added. `CurrentUserService.cs` also loses three trailing spaces (lines 13, 16, 40), so that the changed file passes the format check. |
 | 2026-11-30 | T4 | The guard lives in `RequestDeclarationTests.cs` as `IdDeclarationGuard`, with self-tests on fixture requests in the test assembly, because the real scan has nothing to check until T5. `ExemptIds` also has `Everywhere` names (`UserId`, `UpdateId`), as the per-request table says. `ExemptIds_EachEntryNamesAnIdMemberOfItsRequest` keeps the entries from going stale. |
 | 2026-11-30 | T4 | `InternalCallTests` sends the trusted-client header, as Automations does: `AddUserCardCommandHandler` refuses a call with neither a login nor that header. T9 replaces that check with `IsInternalCall`. |
+| 2026-11-30 | T5 | `AddUserBoardCommand` is declared in T5, not T6 (board-admin, primary board `BoardId`), and its line `POST api/Board/{id}/members` is flipped in T5, so the baseline goes 80 → 68, not 69. Its handler sends the newly declared `AddWorkspaceMemberCommand` from an outer request that was not yet declared, so the step checked the nested send and refused it. That turned the known-gap row into a refusal before its line was flipped. The nested send runs before the board membership is stored, so nothing was written. T6 still copies its route ID and declares the other 30 types, and its baseline step is 68 → 38. |
+| 2026-11-30 | T5 | `HarmonyApiFactory` registers `CapturedLogs` as an `ILoggerProvider`: Serilog runs with `writeToProviders: true`, so entries reach it. `HiddenAndForbiddenTests.cs` also holds `ResponseBodies`, the NFR-205 body assertions that later tasks reuse. `GetWorkspaceUsersQuery.cs` loses one trailing space so that it passes the format check. |

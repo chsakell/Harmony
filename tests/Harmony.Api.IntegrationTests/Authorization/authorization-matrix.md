@@ -24,13 +24,13 @@ A new endpoint fails the tests until it has a line here. Keep the lines sorted b
 -->
 
 - Anonymous known gaps: 0
-- Non-member known gaps: 80
+- Non-member known gaps: 68
 
 ## Endpoints
 
 | Route | Method | Scope | Anonymous | Non-member | Non-admin | Bindings |
 |---|---|---|---|---|---|---|
-| api/Board | POST | resource | refused | gap R-08 | - | access=workspace-member; body={"Title":"Matrix","Description":"Matrix","WorkspaceId":"","Visibility":0,"BoardType":0,"Key":"MTRX"} |
+| api/Board | POST | resource | refused | refused | - | access=workspace-member; body={"Title":"Matrix","Description":"Matrix","WorkspaceId":"","Visibility":0,"BoardType":0,"Key":"MTRX"} |
 | api/Board/userboards | GET | self | refused | - | - |  |
 | api/Board/{boardId:guid}/work-items | GET | resource | refused | gap R-08 | - | access=read |
 | api/Board/{id:guid}/archived-items | GET | resource | refused | gap R-08 | - | access=read; id=board |
@@ -41,7 +41,7 @@ A new endpoint fails the tests until it has a line here. Keep the lines sorted b
 | api/Board/{id:guid}/lists/{listId:guid} | GET | resource | refused | gap R-08 | - | access=read; id=board |
 | api/Board/{id:guid}/load | POST | resource | refused | gap R-08 | - | access=read; id=board |
 | api/Board/{id:guid}/members | GET | resource | refused | gap R-08 | - | access=read; id=board |
-| api/Board/{id:guid}/members | POST | resource | refused | gap R-08 | - | access=board-admin; id=board |
+| api/Board/{id:guid}/members | POST | resource | refused | refused | - | access=board-admin; id=board |
 | api/Board/{id:guid}/members/search | GET | resource | refused | gap R-08 | - | access=read; id=board |
 | api/Board/{id:guid}/members/{userId} | DELETE | resource | refused | gap R-08 | - | access=board-admin; id=board |
 | api/Board/{id:guid}/members/{userId}/status | PUT | resource | refused | gap R-08 | - | access=board-admin; id=board |
@@ -107,16 +107,16 @@ A new endpoint fails the tests until it has a line here. Keep the lines sorted b
 | api/UserNotifications | GET | self | refused | - | - |  |
 | api/UserNotifications | POST | self | refused | - | - |  |
 | api/Workspace | GET | self | refused | - | - |  |
-| api/Workspace | POST | resource | refused | gap R-08 | - | access=workspace-creator |
-| api/Workspace/{id:guid} | GET | resource | refused | gap R-08 | - | access=workspace-member; id=workspace |
-| api/Workspace/{id:guid}/boards | GET | resource | refused | gap R-08 | - | access=workspace-member; id=workspace |
-| api/Workspace/{id:guid}/info | GET | resource | refused | gap R-08 | - | access=workspace-member; id=workspace |
-| api/Workspace/{id:guid}/members | GET | resource | refused | gap R-08 | - | access=workspace-member; id=workspace |
-| api/Workspace/{id:guid}/members/add | POST | resource | refused | gap R-08 | - | access=workspace-creator; id=workspace |
-| api/Workspace/{id:guid}/members/remove | POST | resource | refused | gap R-08 | - | access=workspace-creator; id=workspace |
-| api/Workspace/{id:guid}/members/search | GET | resource | refused | gap R-08 | - | access=workspace-member; id=workspace |
-| api/Workspace/{id:guid}/rename | PUT | resource | refused | gap R-08 | - | access=workspace-creator; id=workspace |
-| api/Workspace/{id:guid}/status | PUT | resource | refused | gap R-08 | - | access=workspace-creator; id=workspace |
+| api/Workspace | POST | resource | refused | refused | - | access=workspace-creator |
+| api/Workspace/{id:guid} | GET | resource | refused | refused | - | access=workspace-member; id=workspace |
+| api/Workspace/{id:guid}/boards | GET | resource | refused | refused | - | access=workspace-member; id=workspace |
+| api/Workspace/{id:guid}/info | GET | resource | refused | refused | - | access=workspace-member; id=workspace |
+| api/Workspace/{id:guid}/members | GET | resource | refused | refused | - | access=workspace-member; id=workspace |
+| api/Workspace/{id:guid}/members/add | POST | resource | refused | refused | - | access=workspace-creator; id=workspace |
+| api/Workspace/{id:guid}/members/remove | POST | resource | refused | refused | - | access=workspace-creator; id=workspace |
+| api/Workspace/{id:guid}/members/search | GET | resource | refused | refused | - | access=workspace-member; id=workspace |
+| api/Workspace/{id:guid}/rename | PUT | resource | refused | refused | - | access=workspace-creator; id=workspace |
+| api/Workspace/{id:guid}/status | PUT | resource | refused | refused | - | access=workspace-creator; id=workspace |
 | api/identity/account | GET | self | refused | - | - |  |
 | api/identity/account/ChangePassword | PUT | self | refused | - | - |  |
 | api/identity/account/UpdateProfile | PUT | self | refused | - | - |  |
