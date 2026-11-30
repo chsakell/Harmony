@@ -18,6 +18,7 @@ namespace Harmony.Application.UnitTests.Authorization
     public class RequestDeclarationTests
     {
         [Fact]
+        [Trait("Requirement", "NFR-201")]
         public void EveryRequestType_DeclaresAccessOrIsListed()
         {
             var requestTypes = typeof(IResourceRequest).Assembly.GetTypes()

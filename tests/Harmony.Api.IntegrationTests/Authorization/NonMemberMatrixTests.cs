@@ -17,6 +17,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
         [Trait("Requirement", "FR-201")]
         [Trait("Requirement", "FR-202")]
         [Trait("Requirement", "FR-217")]
+        [Trait("Requirement", "NFR-201")]
         [MemberData(nameof(MatrixRows.NonMemberRefused), MemberType = typeof(MatrixRows))]
         public Task NonMemberRequest_ResourceEndpoint_Returns403Or404(string method, string route) =>
             RunAsync(method, route, Mark.Refused);

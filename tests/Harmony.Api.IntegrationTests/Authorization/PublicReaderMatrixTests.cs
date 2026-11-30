@@ -15,6 +15,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
         [Trait("Requirement", "FR-221")]
         [Trait("Requirement", "FR-223")]
         [Trait("Requirement", "FR-214")]
+        [Trait("Requirement", "NFR-201")]
         [MemberData(nameof(MatrixRows.PublicReaderRows), MemberType = typeof(MatrixRows))]
         public Task PublicReaderRequest_ReadLetInOthersForbidden(string method, string route) =>
             RoleRuleRunner.RunAsync(host, Rule.PublicReader, method, route);

@@ -14,6 +14,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
         [Trait("Requirement", "FR-205")]
         [Trait("Requirement", "FR-223")]
         [Trait("Requirement", "FR-214")]
+        [Trait("Requirement", "NFR-201")]
         [MemberData(nameof(MatrixRows.WorkspaceInsiderRows), MemberType = typeof(MatrixRows))]
         public Task WorkspaceInsiderRequest_ReadAndChangeLetInBoardAdminForbidden(string method, string route) =>
             RoleRuleRunner.RunAsync(host, Rule.WorkspaceInsider, method, route);

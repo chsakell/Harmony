@@ -13,6 +13,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
         [Theory]
         [Trait("Requirement", "FR-223")]
         [Trait("Requirement", "FR-214")]
+        [Trait("Requirement", "NFR-201")]
         [MemberData(nameof(MatrixRows.BoardMemberRows), MemberType = typeof(MatrixRows))]
         public Task BoardMemberRequest_ChangeLetInBoardAdminForbidden(string method, string route) =>
             RoleRuleRunner.RunAsync(host, Rule.BoardMember, method, route);

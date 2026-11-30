@@ -14,6 +14,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
         [Trait("Requirement", "FR-212")]
         [Trait("Requirement", "FR-230")]
         [Trait("Requirement", "FR-214")]
+        [Trait("Requirement", "NFR-201")]
         [MemberData(nameof(MatrixRows.WorkspaceMemberRows), MemberType = typeof(MatrixRows))]
         public Task WorkspaceMemberRequest_MemberLetInCreatorForbidden(string method, string route) =>
             RoleRuleRunner.RunAsync(host, Rule.WorkspaceMember, method, route);
