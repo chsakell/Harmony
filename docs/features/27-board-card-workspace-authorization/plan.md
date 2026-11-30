@@ -217,7 +217,7 @@ Each task starts with a failing test, and its commit ticks its box here. Commits
     - `Parse_ResourceLine_ReadsAccessOutsideBindings`
     - `MatrixFile_Counts_PerRequiredAccess` (23/43/3/6/5)
   - Proof: the pure tests; `MatrixCheckTests.TestHostAndMatrixFile_AreConsistent` stays green.
-- [ ] **T3** Owning-board resolution and access facts in the data layer
+- [x] **T3** Owning-board resolution and access facts in the data layer
   - Covers: FR-206 (resolution), FR-209 (parent), FR-252, and the backlog checklist case from *Components*.
   - Files: `IResourceAccessService.cs`, `ResourceAccessService.cs`, the Api's `ServiceCollectionExtensions.cs` (registration), `BoardService.cs`, `ServiceFactory.cs`, `ResourceAccessServiceTests.cs`, `BoardServiceAccessTests.cs`.
   - Red first (`[BothProviders]`):
@@ -536,3 +536,4 @@ Update this table in the same commit as any change that departs from the plan.
 | 2026-11-30 | T1 | `IResourceDeclaration` has a `Primary(kind, string id)` overload. It serves the string ID of `CreateBoardCommand.WorkspaceId` from *How a request declares*: a value that does not parse names nothing (T4's `Authorize_UnparsableStringId_IsHidden`). |
 | 2026-11-30 | T1 | One extra test file, `tests/Harmony.Application.UnitTests/Authorization/ResultCodeTests.cs` (NFR-205). It pins `NotFound = 3` and `Conflict = 4` and the existing numbers, so the `ResultCode` change had a failing test first. |
 | 2026-11-30 | T2 | `MatrixCheck.cs` is unchanged. Its hint for an endpoint with no line still suggests a `resource` line without `access=`; pasting it fails the parse with the FR-260 message, which names the line and lists the five values. That makes the author choose the required access instead of copying a guess. Two tests beyond the plan cover the parser: `Parse_EachAccessValue_IsRead` and `Parse_AccessTwice_FailsNamingLine`. |
+| 2026-11-30 | T3 | `tests/Harmony.Infrastructure.IntegrationTests/Harness/TestData.cs` changes too. `BoardMemberAsync` gains an optional role, defaulting to Member as before, and `RetrospectiveBoardAsync` builds a retrospective board as `CreateRetrospectiveCommandHandler` does. The FR-209 and access-facts tests need them. `BoardService.cs` also loses two trailing spaces (lines 556-557), so that the changed file passes the format check. |

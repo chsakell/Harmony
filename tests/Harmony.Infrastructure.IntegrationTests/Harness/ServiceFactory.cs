@@ -2,6 +2,7 @@ using AutoMapper;
 using Harmony.Application.Configurations;
 using Harmony.Application.Contracts.Services.Caching;
 using Harmony.Infrastructure.Repositories;
+using Harmony.Infrastructure.Services.Authorization;
 using Harmony.Infrastructure.Services.Management;
 using Harmony.Persistence.DbContext;
 using MediatR;
@@ -61,6 +62,8 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
             new CardLabelRepository(Context),
             new CardSummaryService(cache),
             new LinkRepository(Context));
+
+        public ResourceAccessService ResourceAccessService => new(Context);
 
         public CardService CardService => new(
             CardRepository,
