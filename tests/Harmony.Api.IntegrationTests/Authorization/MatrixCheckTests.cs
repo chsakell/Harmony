@@ -64,7 +64,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
         {
             var discovery = Discover(Action("GET", "api/Alpha"), Action("POST", "api/Beta/{id:guid}"));
 
-            var problems = MatrixCheck.Problems(discovery, Document("| api/Alpha | GET | resource | gap R-07 | refused | - |  |"));
+            var problems = MatrixCheck.Problems(discovery, Document("| api/Alpha | GET | resource | gap R-07 | refused | - | access=read |"));
 
             var problem = problems.ShouldHaveSingleItem();
             problem.ShouldContain("POST api/Beta/{id:guid}");
@@ -76,10 +76,10 @@ namespace Harmony.Api.IntegrationTests.Authorization
         [Trait("Requirement", "FR-012")]
         public void Check_LineWithoutEndpoint_FailsNamingLine()
         {
-            const string stale = "| api/Gone | DELETE | resource | gap R-07 | refused | - |  |";
+            const string stale = "| api/Gone | DELETE | resource | gap R-07 | refused | - | access=read |";
             var discovery = Discover(Action("GET", "api/Alpha"));
 
-            var problems = MatrixCheck.Problems(discovery, Document("| api/Alpha | GET | resource | gap R-07 | refused | - |  |", stale));
+            var problems = MatrixCheck.Problems(discovery, Document("| api/Alpha | GET | resource | gap R-07 | refused | - | access=read |", stale));
 
             var problem = problems.ShouldHaveSingleItem();
             problem.ShouldContain("no endpoint");
@@ -100,7 +100,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
                 Other("{unimplementedService}/{unimplementedMethod:grpcunimplemented}", "gRPC - Unimplemented service"),
                 Other("CardService/{unimplementedMethod:grpcunimplemented}", "gRPC - Unimplemented method for CardService"));
 
-            MatrixCheck.Problems(discovery, Document("| api/Alpha | GET | resource | gap R-07 | refused | - |  |")).ShouldBeEmpty();
+            MatrixCheck.Problems(discovery, Document("| api/Alpha | GET | resource | gap R-07 | refused | - | access=read |")).ShouldBeEmpty();
         }
 
         [Fact]
@@ -109,7 +109,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
         {
             var discovery = Discover(Action("GET", "api/Alpha"), Other("/minimal", "HTTP: GET /minimal", new HttpMethodMetadata(["GET"])));
 
-            var problems = MatrixCheck.Problems(discovery, Document("| api/Alpha | GET | resource | gap R-07 | refused | - |  |"));
+            var problems = MatrixCheck.Problems(discovery, Document("| api/Alpha | GET | resource | gap R-07 | refused | - | access=read |"));
 
             var problem = problems.ShouldHaveSingleItem();
             problem.ShouldContain("/minimal");
@@ -125,7 +125,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
             var other = withMetadata ? Other(route, displayName, Grpc(typeof(AuditService))) : Other(route, displayName);
             var discovery = Discover(Action("GET", "api/Alpha"), other);
 
-            var problems = MatrixCheck.Problems(discovery, Document("| api/Alpha | GET | resource | gap R-07 | refused | - |  |"));
+            var problems = MatrixCheck.Problems(discovery, Document("| api/Alpha | GET | resource | gap R-07 | refused | - | access=read |"));
 
             problems.ShouldHaveSingleItem().ShouldContain("AuditService");
         }
@@ -181,7 +181,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
         public void Check_BaselineDiffers_FailsGivingBothNumbers()
         {
             var discovery = Discover(Action("GET", "api/Alpha"), Action("GET", "api/Beta"));
-            var document = Document(anonymousGaps: 1, nonMemberGaps: 2, "| api/Alpha | GET | resource | refused | gap R-08 | - |  |", "| api/Beta | GET | resource | refused | refused | - |  |");
+            var document = Document(anonymousGaps: 1, nonMemberGaps: 2, "| api/Alpha | GET | resource | refused | gap R-08 | - | access=read |", "| api/Beta | GET | resource | refused | refused | - | access=read |");
 
             var problems = MatrixCheck.Problems(discovery, document);
 

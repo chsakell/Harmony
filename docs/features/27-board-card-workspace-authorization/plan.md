@@ -207,7 +207,7 @@ Each task starts with a failing test, and its commit ticks its box here. Commits
     - the creator without a membership row counts as a workspace member.
   - Each row is tagged FR-204 or FR-205.
   - Proof: `AccessLevelsTests` (pure).
-- [ ] **T2** [P] Matrix states the required access (FR-260)
+- [x] **T2** [P] Matrix states the required access (FR-260)
   - Covers: FR-260.
   - Files: `MatrixFile.cs`, `authorization-matrix.md` (legend plus `access=` on all 80 lines per *Decisions*), `MatrixFileTests.cs`, `MatrixCheckTests.cs`, `MatrixRowsTests.cs`, `RequestBuilderTests.cs`.
   - Red first:
@@ -535,3 +535,4 @@ Update this table in the same commit as any change that departs from the plan.
 | 2026-11-30 | T1 | `BoardAccessFacts` has a seventh field, `IsWorkspaceCreator`. `AccessLevels.Decide` then applies "the creator always counts as a workspace member" itself, so the T1 row for the creator tests the pure function, not the T3 query. T3's `GetBoardAccessAsync` fills it from `Workspace.UserId`. |
 | 2026-11-30 | T1 | `IResourceDeclaration` has a `Primary(kind, string id)` overload. It serves the string ID of `CreateBoardCommand.WorkspaceId` from *How a request declares*: a value that does not parse names nothing (T4's `Authorize_UnparsableStringId_IsHidden`). |
 | 2026-11-30 | T1 | One extra test file, `tests/Harmony.Application.UnitTests/Authorization/ResultCodeTests.cs` (NFR-205). It pins `NotFound = 3` and `Conflict = 4` and the existing numbers, so the `ResultCode` change had a failing test first. |
+| 2026-11-30 | T2 | `MatrixCheck.cs` is unchanged. Its hint for an endpoint with no line still suggests a `resource` line without `access=`; pasting it fails the parse with the FR-260 message, which names the line and lists the five values. That makes the author choose the required access instead of copying a guess. Two tests beyond the plan cover the parser: `Parse_EachAccessValue_IsRead` and `Parse_AccessTwice_FailsNamingLine`. |
