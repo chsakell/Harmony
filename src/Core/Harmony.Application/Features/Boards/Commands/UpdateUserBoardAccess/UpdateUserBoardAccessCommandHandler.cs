@@ -5,6 +5,7 @@ using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
+using Harmony.Application.Constants;
 using Harmony.Application.Features.Boards.Commands.UpdateUserBoardAccess;
 
 namespace Harmony.Application.Features.Boards.Commands.SetUserBoardAccess
@@ -16,13 +17,16 @@ namespace Harmony.Application.Features.Boards.Commands.SetUserBoardAccess
     {
         private readonly IUserBoardRepository _userBoardRepository;
         private readonly ICurrentUserService _currentUserService;
+        private readonly ICacheService _cacheService;
         private readonly IStringLocalizer<UpdateUserBoardAccessCommandHandler> _localizer;
 
         public UpdateUserBoardAccessCommandHandler(
             IUserBoardRepository userBoardRepository,
             ICurrentUserService currentUserService,
+            ICacheService cacheService,
             IStringLocalizer<UpdateUserBoardAccessCommandHandler> localizer)
         {
+            _cacheService = cacheService;
             _userBoardRepository = userBoardRepository;
             _currentUserService = currentUserService;
             _localizer = localizer;
@@ -57,6 +61,9 @@ namespace Harmony.Application.Features.Boards.Commands.SetUserBoardAccess
 
             if (dbResult > 0)
             {
+                // The member list shows the change on its next read (spec #27, FR-243).
+                await _cacheService.RemoveAsync(CacheKeys.BoardMembers(request.BoardId), cancellationToken);
+
                 var user = await _userBoardRepository.GetBoardAccessMember(request.BoardId, request.UserId);
 
                 var result = new UpdateUserBoardAccessResponse()

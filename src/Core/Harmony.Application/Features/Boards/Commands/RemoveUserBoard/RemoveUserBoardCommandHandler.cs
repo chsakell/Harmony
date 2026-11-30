@@ -5,6 +5,7 @@ using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
+using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Shared.Utilities;
 using Harmony.Application.Notifications.Email;
@@ -23,6 +24,7 @@ namespace Harmony.Application.Features.Boards.Commands.RemoveUserBoard
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly IBoardRepository _boardRepository;
         private readonly IOptions<AppEndpointConfiguration> _endpointsConfiguration;
+        private readonly ICacheService _cacheService;
         private readonly IStringLocalizer<RemoveUserBoardCommandHandler> _localizer;
 
         public RemoveUserBoardCommandHandler(IUserBoardRepository userBoardRepository,
@@ -30,8 +32,10 @@ namespace Harmony.Application.Features.Boards.Commands.RemoveUserBoard
             INotificationsPublisher notificationsPublisher,
             IBoardRepository boardRepository,
             IOptions<AppEndpointConfiguration> endpointsConfiguration,
+            ICacheService cacheService,
             IStringLocalizer<RemoveUserBoardCommandHandler> localizer)
         {
+            _cacheService = cacheService;
             _userBoardRepository = userBoardRepository;
             _currentUserService = currentUserService;
             _notificationsPublisher = notificationsPublisher;
@@ -65,6 +69,9 @@ namespace Harmony.Application.Features.Boards.Commands.RemoveUserBoard
 
             if (dbResult > 0)
             {
+                // The member list shows the change on its next read (spec #27, FR-243).
+                await _cacheService.RemoveAsync(CacheKeys.BoardMembers(request.BoardId), cancellationToken);
+
                 var board = await _boardRepository.GetAsync(request.BoardId);
 
                 var slug = StringUtilities.SlugifyString(board.Title.ToString());

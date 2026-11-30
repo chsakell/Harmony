@@ -4,6 +4,7 @@ using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
+using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Shared.Utilities;
 using Harmony.Application.Notifications.Email;
@@ -19,18 +20,21 @@ namespace Harmony.Application.Features.Workspaces.Commands.RemoveMember
         private readonly ICurrentUserService _currentUserService;
         private readonly IWorkspaceRepository _workspaceRepository;
         private readonly INotificationsPublisher _notificationsPublisher;
+        private readonly ICacheService _cacheService;
         private readonly IStringLocalizer<RemoveWorkspaceMemberCommandHandler> _localizer;
 
         public RemoveWorkspaceMemberCommandHandler(IUserWorkspaceRepository userWorkspaceRepository,
             ICurrentUserService currentUserService,
             IWorkspaceRepository workspaceRepository,
             INotificationsPublisher notificationsPublisher,
+            ICacheService cacheService,
             IStringLocalizer<RemoveWorkspaceMemberCommandHandler> localizer)
         {
             _userWorkspaceRepository = userWorkspaceRepository;
             _currentUserService = currentUserService;
             _workspaceRepository = workspaceRepository;
             _notificationsPublisher = notificationsPublisher;
+            _cacheService = cacheService;
             _localizer = localizer;
         }
         public async Task<Result<bool>> Handle(RemoveWorkspaceMemberCommand request, CancellationToken cancellationToken)
@@ -63,6 +67,12 @@ namespace Harmony.Application.Features.Workspaces.Commands.RemoveMember
 
             if (boards != null)
             {
+                // Each board the user left shows it in its member list on the next read (spec #27, FR-243).
+                foreach (var boardId in boards)
+                {
+                    await _cacheService.RemoveAsync(CacheKeys.BoardMembers(boardId), cancellationToken);
+                }
+
                 var slug = StringUtilities.SlugifyString(workspace.Name);
                 var workspaceUrl = $"/workspaces/{workspace.Id}/{slug}";
 

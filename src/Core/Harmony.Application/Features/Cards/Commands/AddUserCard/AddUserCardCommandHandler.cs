@@ -40,6 +40,7 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
         private readonly IOptions<AppEndpointConfiguration> _endpointsConfiguration;
         private readonly ICardSummaryService _cardSummaryService;
         private readonly IResourceAccessService _resourceAccessService;
+        private readonly ICacheService _cacheService;
         private readonly IStringLocalizer<AddUserCardCommandHandler> _localizer;
 
         public AddUserCardCommandHandler(IUserBoardRepository userBoardRepository,
@@ -52,6 +53,7 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
             IOptions<AppEndpointConfiguration> endpointsConfiguration,
             ICardSummaryService cardSummaryService,
             IResourceAccessService resourceAccessService,
+            ICacheService cacheService,
             IStringLocalizer<AddUserCardCommandHandler> localizer)
         {
             _userBoardRepository = userBoardRepository;
@@ -65,6 +67,7 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
             _endpointsConfiguration = endpointsConfiguration;
             _cardSummaryService = cardSummaryService;
             _resourceAccessService = resourceAccessService;
+            _cacheService = cacheService;
             _localizer = localizer;
         }
         public async Task<Result<AddUserCardResponse>> Handle(AddUserCardCommand request, CancellationToken cancellationToken)
@@ -136,6 +139,12 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
 
                 if (dbResult > 0)
                 {
+                    if (addToBoard)
+                    {
+                        // The board gained a member: its member list shows them on the next read (spec #27, FR-243).
+                        await _cacheService.RemoveAsync(CacheKeys.BoardMembers(request.BoardId), cancellationToken);
+                    }
+
                     await _cardSummaryService.UpdateCardSummary(request.BoardId, request.CardId,
                     (summary) =>
                     {
