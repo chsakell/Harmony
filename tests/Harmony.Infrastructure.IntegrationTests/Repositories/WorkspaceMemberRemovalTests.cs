@@ -97,6 +97,28 @@ namespace Harmony.Infrastructure.IntegrationTests.Repositories
             (await repository.CountBoardsWithOnlyAdminAsync(start.Workspace.Id, other.Id)).ShouldBe(0);
         }
 
+        /// <summary>
+        /// A retrospective board has no members of its own (#30): an Admin row there, as the defect wrote them, leaves no
+        /// board without an Admin, so it must not block removing the member from the workspace (FR-234).
+        /// </summary>
+        [Theory]
+        [BothProviders]
+        [Trait("Bug", "30")]
+        public async Task CountBoardsWithOnlyAdmin_AdminRowOnRetrospectiveBoard_IsNotCounted(RelationalProvider provider)
+        {
+            var start = await TestBoard.CreateAsync(await databases.GetAsync(provider));
+            var data = start.Data;
+            var member = await data.UserAsync();
+            await data.WorkspaceMemberAsync(start.Workspace, member);
+            var retrospective = await data.RetrospectiveBoardAsync(start.Board, start.User);
+            await data.BoardMemberAsync(retrospective, member, UserBoardAccess.Admin);
+
+            await using var services = new ServiceFactory(start.Database);
+            var repository = new UserWorkspaceRepository(services.Context);
+
+            (await repository.CountBoardsWithOnlyAdminAsync(start.Workspace.Id, member.Id)).ShouldBe(0);
+        }
+
         [Theory]
         [BothProviders]
         [Trait("Requirement", "FR-225")]

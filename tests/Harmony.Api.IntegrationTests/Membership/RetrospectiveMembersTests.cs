@@ -106,6 +106,30 @@ namespace Harmony.Api.IntegrationTests.Membership
             members.ShouldBe(new[] { (api.Owner.Id, UserBoardAccess.Admin), (member.Id, UserBoardAccess.Member) }.OrderBy(item => item.Item1).ToList(), text);
         }
 
+        /// <summary>
+        /// An Admin row on a retrospective board, as the defect wrote them, can no longer be changed through the API, so it
+        /// must not block removing that member from the workspace (FR-234); the cascade (FR-233) deletes it.
+        /// </summary>
+        [Fact]
+        [Trait("Bug", "30")]
+        public async Task RemoveWorkspaceMember_OnlyAdminRowOnRetrospectiveBoard_RemovesMemberAndRow()
+        {
+            var api = await host.GetAsync();
+            var leaving = await TestUsers.CreateAsync(api.Services, "leaving");
+            var fixture = await FixtureFactory.CreateAsync(api.Services, api.Owner,
+                new FixtureOptions(RetrospectiveBoard: true, WorkspaceMembers: [leaving.Id]));
+            var retrospectiveBoardId = fixture.RetrospectiveBoardId.ShouldNotBeNull();
+            await AddUserBoardAsync(api, retrospectiveBoardId, leaving.Id, UserBoardAccess.Admin);
+            using var client = api.CreateClient(api.Tokens.For(api.Owner));
+
+            using var response = await client.PostAsJsonAsync($"api/Workspace/{fixture.WorkspaceId}/members/remove",
+                new { WorkspaceId = fixture.WorkspaceId, UserId = leaving.Id }, TestContext.Current.CancellationToken);
+
+            await BoardMembersTests.ShouldSucceedAsync(response);
+            (await BoardMembersTests.IsWorkspaceMemberAsync(api, fixture.WorkspaceId, leaving.Id)).ShouldBeFalse();
+            (await BoardMembersTests.BoardRoleAsync(api, retrospectiveBoardId, leaving.Id)).ShouldBeNull();
+        }
+
         /// <summary>A list, an issue type and a card on the retrospective board, as the retrospective page creates them.</summary>
         private static async Task<Guid> AddRetrospectiveCardAsync(ApiTestHost api, Guid retrospectiveBoardId)
         {
