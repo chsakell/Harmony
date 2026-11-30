@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
+using Harmony.Application.Contracts.Services.Authorization;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Shared.Wrapper;
 using MediatR;
@@ -19,14 +20,17 @@ namespace Harmony.Application.Features.Boards.Queries.SearchBoardUsers
         private readonly IUserService _userService;
         private readonly IStringLocalizer<SearchBoardUsersUsersHandler> _localizer;
         private readonly IMapper _mapper;
+        private readonly IResourceAccessService _resourceAccessService;
 
         public SearchBoardUsersUsersHandler(IUserBoardRepository userBoardRepository,
             ICurrentUserService currentUserService,
             IBoardRepository boardRepository,
             IUserService userService,
             IStringLocalizer<SearchBoardUsersUsersHandler> localizer,
-            IMapper mapper)
+            IMapper mapper,
+            IResourceAccessService resourceAccessService)
         {
+            _resourceAccessService = resourceAccessService;
             _userBoardRepository = userBoardRepository;
             _currentUserService = currentUserService;
             _boardRepository = boardRepository;
@@ -40,9 +44,11 @@ namespace Harmony.Application.Features.Boards.Queries.SearchBoardUsers
             List<SearchBoardUserResponse> searchResult = new List<SearchBoardUserResponse>();
             var users = (await _userService.Search(request.SearchTerm)).Data;
 
-            var boardMembers = await _userBoardRepository.GetBoardAccessMembers(request.BoardId);
+            // #30: a retrospective board's members are its parent board's (FR-209), as GET api/Board/{id}/members shows.
+            var facts = await _resourceAccessService.GetBoardAccessAsync(request.BoardId, _currentUserService.UserId);
+            var boardMembers = await _userBoardRepository.GetBoardAccessMembers(facts?.ParentBoardId ?? request.BoardId);
 
-            foreach(var user in users)
+            foreach (var user in users)
             {
                 var userResponse = new SearchBoardUserResponse()
                 {
@@ -55,7 +61,7 @@ namespace Harmony.Application.Features.Boards.Queries.SearchBoardUsers
 
                 var boardMember = boardMembers.FirstOrDefault(boardMember => boardMember.Id == user.Id);
 
-                if(boardMember != null)
+                if (boardMember != null)
                 {
                     userResponse.Access = boardMember.Access;
                     userResponse.IsMember = true;

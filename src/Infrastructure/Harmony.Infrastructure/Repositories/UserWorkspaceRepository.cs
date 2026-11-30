@@ -167,10 +167,12 @@ namespace Harmony.Infrastructure.Repositories
 
         public async Task<int> CountBoardsWithOnlyAdminAsync(Guid workspaceId, string userId)
         {
+            // A retrospective board has no members of its own (#30, FR-209): an Admin row there leaves no board without an Admin.
             return await _context.UserBoards
                 .Where(userBoard => userBoard.UserId == userId
                     && userBoard.Access == UserBoardAccess.Admin
-                    && userBoard.Board.WorkspaceId == workspaceId)
+                    && userBoard.Board.WorkspaceId == workspaceId
+                    && userBoard.Board.Retrospective == null)
                 .CountAsync(userBoard => !_context.UserBoards.Any(other => other.BoardId == userBoard.BoardId
                     && other.UserId != userId
                     && other.Access == UserBoardAccess.Admin));
