@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Integration tests for the data layer: real SQL Server, PostgreSQL and MongoDB instances, started and removed
-    by Testcontainers. They need Docker with Linux containers. See docs/features/19-integration-test-harness/.
+    Integration tests for the data layer: real SQL Server, PostgreSQL, MongoDB and Redis instances, started and
+    removed by Testcontainers. They need Docker with Linux containers. See docs/features/19-integration-test-harness/.
   -->
 
   <PropertyGroup>
@@ -39,6 +39,7 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Infrastructure\Harmony.Infrastructure\Harmony.Infrastructure.csproj" GlobalPropertiesToRemove="HarmonyIntegrationTests" />
+    <ProjectReference Include="..\..\src\Infrastructure\Harmony.Caching\Harmony.Caching.csproj" GlobalPropertiesToRemove="HarmonyIntegrationTests" />
     <ProjectReference Include="..\..\src\Infrastructure\Harmony.Persistence.Migrations.SqlServer\Harmony.Persistence.Migrations.SqlServer.csproj" GlobalPropertiesToRemove="HarmonyIntegrationTests" />
     <ProjectReference Include="..\..\src\Infrastructure\Harmony.Persistence.Migrations.PostgreSql\Harmony.Persistence.Migrations.PostgreSql.csproj" GlobalPropertiesToRemove="HarmonyIntegrationTests" />
   </ItemGroup>
