@@ -366,10 +366,8 @@ namespace Harmony.Api.IntegrationTests.Membership
                 new { SourceCardId = own.CardId, TargetCardId = observed.CardId, Type = 0, BoardId = own.BoardId },
                 TestContext.Current.CancellationToken);
 
-            // Let in, as the matrix means it: not refused. The link is stored first; the response can still be 500, because
-            // the in-memory card-summary cache throws for a board with no cached summaries (a defect outside #27, issue #29).
             var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-            response.StatusCode.ShouldNotBeOneOf([HttpStatusCode.Forbidden, HttpStatusCode.NotFound], text);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, text);
             (await LinkExistsAsync(api, own.CardId, observed.CardId)).ShouldBeTrue(text);
         }
 
