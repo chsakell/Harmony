@@ -7,13 +7,15 @@ using Testcontainers.PostgreSql;
 namespace Harmony.Infrastructure.IntegrationTests.Harness
 {
     /// <summary>
-    /// The run's database servers: at most one disposable instance per engine (FR-001). Each starts the first time
-    /// a test asks for it, so a run that selects only MongoDB tests starts no SQL Server or PostgreSQL container.
+    /// The run's database and cache servers: at most one disposable instance per engine (FR-001). Each starts the
+    /// first time a test asks for it, so a run that selects only MongoDB tests starts no other container.
     /// The builders use no container name, no fixed host port and no volume (NFR-002): Testcontainers gives each
     /// container a random name and port, and its clean-up container (Ryuk) removes them if the process is killed.
     /// </summary>
     public sealed class DatabaseServers : IAsyncDisposable
     {
+        public const int RedisPort = 6379;
+
         private readonly Lazy<Task<MsSqlContainer>> sqlServer =
             new(() => DockerGuard.StartAsync(() => new MsSqlBuilder(ImageTags.SqlServer).Build()));
 
@@ -22,10 +24,6 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
 
         private readonly Lazy<Task<MongoDbContainer>> mongoDb =
             new(() => DockerGuard.StartAsync(() => new MongoDbBuilder(ImageTags.MongoDb).Build()));
-
-        public Task<MsSqlContainer> GetSqlServerAsync() => sqlServer.Value;
-
-        public Task<PostgreSqlContainer> GetPostgreSqlAsync() => postgreSql.Value;
 
         /// <summary>
         /// Redis has no Testcontainers module in this repository, so the generic builder runs the image; the port is
@@ -37,7 +35,9 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                 .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Ready to accept connections"))
                 .Build()));
 
-        public const int RedisPort = 6379;
+        public Task<MsSqlContainer> GetSqlServerAsync() => sqlServer.Value;
+
+        public Task<PostgreSqlContainer> GetPostgreSqlAsync() => postgreSql.Value;
 
         public Task<MongoDbContainer> GetMongoDbAsync() => mongoDb.Value;
 
