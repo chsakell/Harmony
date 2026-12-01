@@ -63,14 +63,20 @@ namespace Harmony.Caching
             return result;
         }
 
-        public async Task<Dictionary<I, T>> HashMGetFields<I,T>(string cacheKey, List<string> fields)
+        public async Task<Dictionary<I, T>> HashMGetFields<I, T>(string cacheKey, List<string> fields)
         {
             var result = new Dictionary<I, T>();
 
+            // HMGET answers every requested field; a field that is not cached, or a key that is not, has a null value.
             var hash = await _redisCachingProvider.HMGetAsync(cacheKey, fields);
 
             foreach (var kvp in hash)
             {
+                if (kvp.Value == null)
+                {
+                    continue;
+                }
+
                 var key = kvp.Key.Convert<I>();
                 result[key] = JsonSerializer.Deserialize<T>(kvp.Value);
             }
@@ -83,7 +89,7 @@ namespace Harmony.Caching
             return await _redisCachingProvider.HGetAllAsync(cacheKey);
         }
 
-        public async Task<T> HashGetAllAsync<T>(string cacheKey, 
+        public async Task<T> HashGetAllAsync<T>(string cacheKey,
             Func<Dictionary<string, string>, T> converter)
         {
             var dictionary = await _redisCachingProvider.HGetAllAsync(cacheKey);
@@ -93,11 +99,11 @@ namespace Harmony.Caching
 
         public async Task<T> HashGetAllOrCreateAsync<T>(string cacheKey,
             Func<Dictionary<string, string>, T> converter,
-            Func<Task<T>> dataRetriever, TimeSpan? expiration = null) where T: IHashable
+            Func<Task<T>> dataRetriever, TimeSpan? expiration = null) where T : IHashable
         {
             var dictionary = await _redisCachingProvider.HGetAllAsync(cacheKey);
 
-            if(dictionary == null || !dictionary.Keys.Any())
+            if (dictionary == null || !dictionary.Keys.Any())
             {
                 var data = await dataRetriever();
                 var hashTable = data.ConvertToDictionary();
@@ -114,7 +120,7 @@ namespace Harmony.Caching
         {
             var value = await _redisCachingProvider.HGetAsync(cacheKey, field);
 
-            if(value == null)
+            if (value == null)
             {
                 return default;
             }
@@ -122,7 +128,7 @@ namespace Harmony.Caching
             return JsonSerializer.Deserialize<T>(value, CacheDomainExtensions._jsonSerializerOptions);
         }
 
-        public async Task<bool> HashMSetAsync<I,T>(string cacheKey, Dictionary<I, T> vals, TimeSpan? expiration = null)
+        public async Task<bool> HashMSetAsync<I, T>(string cacheKey, Dictionary<I, T> vals, TimeSpan? expiration = null)
         {
             var result = new Dictionary<string, string>();
 
