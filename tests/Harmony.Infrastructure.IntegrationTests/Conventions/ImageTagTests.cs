@@ -6,7 +6,7 @@ using Xunit;
 namespace Harmony.Infrastructure.IntegrationTests.Conventions
 {
     /// <summary>
-    /// The tests run the database images the deployment files run (NFR-006).
+    /// The tests run the database and cache images the deployment files run (NFR-006).
     /// </summary>
     [Trait("Requirement", "NFR-006")]
     public class ImageTagTests
@@ -16,6 +16,7 @@ namespace Harmony.Infrastructure.IntegrationTests.Conventions
         [Theory]
         [InlineData("docker-compose.yml", ImageTags.SqlServer)]
         [InlineData("docker-compose.yml", ImageTags.MongoDb)]
+        [InlineData("docker-compose.yml", ImageTags.Redis)]
         [InlineData("docker-compose.postgres.yml", ImageTags.PostgreSql)]
         public void ImageTags_MatchDockerComposeFiles(string composeFile, string imageTag)
         {

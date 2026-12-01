@@ -95,6 +95,7 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                 (await servers.GetSqlServerAsync()).Name,
                 (await servers.GetPostgreSqlAsync()).Name,
                 (await servers.GetMongoDbAsync()).Name,
+                (await servers.GetRedisAsync()).Name,
             };
 
             names.ShouldAllBe(name => !name.TrimStart('/').StartsWith("harmony-", StringComparison.OrdinalIgnoreCase));

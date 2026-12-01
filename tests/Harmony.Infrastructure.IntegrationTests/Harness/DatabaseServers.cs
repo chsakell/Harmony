@@ -1,3 +1,4 @@
+using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Testcontainers.MongoDb;
 using Testcontainers.MsSql;
@@ -26,13 +27,38 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
 
         public Task<PostgreSqlContainer> GetPostgreSqlAsync() => postgreSql.Value;
 
+        /// <summary>
+        /// Redis has no Testcontainers module in this repository, so the generic builder runs the image; the port is
+        /// random, as for the other engines.
+        /// </summary>
+        private readonly Lazy<Task<IContainer>> redis =
+            new(() => DockerGuard.StartAsync(() => new ContainerBuilder(ImageTags.Redis)
+                .WithPortBinding(RedisPort, assignRandomHostPort: true)
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Ready to accept connections"))
+                .Build()));
+
+        public const int RedisPort = 6379;
+
         public Task<MongoDbContainer> GetMongoDbAsync() => mongoDb.Value;
+
+        public Task<IContainer> GetRedisAsync() => redis.Value;
+
+        /// <summary>
+        /// The StackExchange.Redis connection string of the run's Redis instance, as the hosts read it from
+        /// <c>RedisConnectionString</c>.
+        /// </summary>
+        public async Task<string> GetRedisConnectionStringAsync()
+        {
+            var container = await GetRedisAsync();
+            return $"{container.Hostname}:{container.GetMappedPublicPort(RedisPort)}";
+        }
 
         public async ValueTask DisposeAsync()
         {
             await DisposeIfStartedAsync(sqlServer);
             await DisposeIfStartedAsync(postgreSql);
             await DisposeIfStartedAsync(mongoDb);
+            await DisposeIfStartedAsync(redis);
         }
 
         /// <summary>
