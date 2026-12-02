@@ -48,7 +48,8 @@ namespace Harmony.Application.Features.Workspaces.Commands.AddMember
                 return await Result<bool>.FailAsync(_localizer["Login required to complete this operator"]);
             }
 
-            // The step reads a workspace whatever its status; an inactive one is answered as not there, as an edit of it is
+            // The authorization step (ResourceAccessService.GetWorkspaceAccessAsync) reads a workspace whatever its status, but
+            // GetAsync reads only active ones. An inactive one is answered as not there, as an edit of it is
             // (spec #27, FR-213), and nothing is stored (#34).
             var workspace = await _workspaceRepository.GetAsync(request.WorkspaceId);
 
