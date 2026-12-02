@@ -49,20 +49,23 @@ namespace Harmony.Api.Controllers.Management
         }
 
         [HttpPost("{id:guid}/cards")]
-        public async Task<IActionResult> CreateSprintIssue(CreateSprintIssueCommand command)
+        public async Task<IActionResult> CreateSprintIssue(Guid id, CreateSprintIssueCommand command)
         {
+            command.SprintId = id;
             return Ok(await _mediator.Send(command));
         }
 
         [HttpPut("{id:guid}/start")]
         public async Task<IActionResult> Put(Guid id, StartSprintCommand command)
         {
+            command.SprintId = id;
             return Ok(await _sender.Send(command));
         }
 
         [HttpPost("{id:guid}/complete")]
         public async Task<IActionResult> CompleteSprint(Guid id, CompleteSprintCommand command)
         {
+            command.SprintId = id;
             return Ok(await _sender.Send(command));
         }
     }

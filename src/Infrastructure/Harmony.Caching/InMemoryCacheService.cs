@@ -27,7 +27,7 @@ namespace Harmony.Caching
             return cacheValue.Value;
         }
 
-        public async Task<TItem?> GetOrCreateAsync<TItem>(string cacheKey, 
+        public async Task<TItem?> GetOrCreateAsync<TItem>(string cacheKey,
             Func<Task<TItem>> dataRetriever, TimeSpan expiration,
             CancellationToken cancellationToken)
         {
@@ -46,14 +46,14 @@ namespace Harmony.Caching
         {
             var dictionary = await _provider.GetAsync<Dictionary<string, string>>(cacheKey);
 
-            if(dictionary == null || !dictionary.HasValue)
+            if (dictionary == null || !dictionary.HasValue)
             {
                 return default;
             }
 
             var dictVal = dictionary.Value;
 
-            foreach(var field in fields)
+            foreach (var field in fields)
             {
                 dictVal.Remove(field);
             }
@@ -69,7 +69,7 @@ namespace Harmony.Caching
 
             var hash = await HashGetAllAsync(cacheKey);
 
-            if(hash == null)
+            if (hash == null)
             {
                 return result;
             }
@@ -133,7 +133,7 @@ namespace Harmony.Caching
 
             var dictionaryValue = dictionary.Value;
 
-            if(!dictionary.HasValue)
+            if (!dictionary.HasValue)
             {
                 dictionaryValue = new Dictionary<string, string>();
             }
@@ -151,11 +151,14 @@ namespace Harmony.Caching
 
             var dictionary = await _provider.GetAsync<Dictionary<string, string>>(cacheKey);
 
-            var hash = dictionary.Value;
-
-            foreach (var kvp in hash)
+            if (dictionary == null || !dictionary.HasValue)
             {
-                if(!fields.Contains(kvp.Key))
+                return result;
+            }
+
+            foreach (var kvp in dictionary.Value)
+            {
+                if (!fields.Contains(kvp.Key))
                 {
                     continue;
                 }

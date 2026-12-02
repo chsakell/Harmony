@@ -1,4 +1,5 @@
-﻿using Harmony.Application.Contracts.Repositories;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
@@ -42,14 +43,15 @@ namespace Harmony.Application.Features.Comments.Commands.UpdateComment
 
             var comment = await _commentRepository.GetComment(request.CommentId);
 
-            if(comment == null)
+            if (comment == null)
             {
                 return await Result<bool>.FailAsync(_localizer["Comment not found"]);
             }
 
-            if(comment.UserId != userId)
+            if (comment.UserId != userId)
             {
-                return await Result<bool>.FailAsync(_localizer["You can only edit your own comments"]);
+                // Only the author edits a comment (spec #27, FR-227).
+                return await Result<bool>.FailAsync(_localizer[AccessMessages.Forbidden], ResultCode.UnauthorisedAccess);
             }
 
             comment.Text = request.Text;

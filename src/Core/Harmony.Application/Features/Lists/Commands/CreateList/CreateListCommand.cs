@@ -1,11 +1,12 @@
-﻿using Harmony.Application.DTO;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
 
 namespace Harmony.Application.Features.Lists.Commands.CreateList
 {
-    public class CreateListCommand : IRequest<Result<BoardListDto>>
+    public class CreateListCommand : IRequest<Result<BoardListDto>>, IResourceRequest
     {
         [Required]
         public string Name { get; set; }
@@ -17,5 +18,9 @@ namespace Harmony.Application.Features.Lists.Commands.CreateList
             Name = name;
             BoardId = boardId;
         }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Board, BoardId);
     }
 }

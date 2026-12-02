@@ -144,4 +144,21 @@
     <PackageVersion Include="StackExchange.Redis" Version="2.13.23" />
   </ItemGroup>
 
+  <!--
+    Testing (tests/ only). xUnit v3 runs on Microsoft.Testing.Platform v2 (opted in by global.json);
+    coverlet.MTP must stay on the same MTP major version. See docs/adr/2026-11-26-testing-strategy.md.
+  -->
+  <ItemGroup>
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
+    <PackageVersion Include="NSubstitute" Version="6.2.0" />
+    <PackageVersion Include="Shouldly" Version="4.3.0" />
+    <!-- Integration tests: throwaway SQL Server, PostgreSQL and MongoDB containers (MIT). See docs/features/19-integration-test-harness/. -->
+    <PackageVersion Include="Testcontainers.MongoDb" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <!-- Api integration tests: runs Harmony.Api in memory (MIT). See docs/features/22-api-authorization-matrix/. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(AspNetCoreVersion)" />
+  </ItemGroup>
+
 </Project>

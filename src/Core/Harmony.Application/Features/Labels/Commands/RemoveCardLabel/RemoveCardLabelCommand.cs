@@ -1,10 +1,11 @@
-﻿using Harmony.Application.Models;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Models;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Labels.Commands.RemoveCardLabel;
 
-public class RemoveCardLabelCommand : IRequest<IResult<bool>>
+public class RemoveCardLabelCommand : IRequest<IResult<bool>>, IResourceRequest
 {
     public Guid LabelId { get; set; }
 
@@ -12,4 +13,8 @@ public class RemoveCardLabelCommand : IRequest<IResult<bool>>
     {
         LabelId = labelId;
     }
+
+    RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+    void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Label, LabelId);
 }

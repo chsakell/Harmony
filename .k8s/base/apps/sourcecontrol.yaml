@@ -59,6 +59,10 @@ spec:
                 secretKeyRef: { name: harmony-secrets, key: mongo-password }
             - name: MongoDB__ConnectionURI
               value: mongodb://$(MONGO_USER):$(MONGO_PASSWORD)@harmony-mongodb-server:27017/?authSource=admin
+            # The secret set on the GitHub webhook. While it is missing or empty, every delivery is refused (503).
+            - name: GitHubConfiguration__WebhookSecret
+              valueFrom:
+                secretKeyRef: { name: harmony-secrets, key: github-webhook-secret, optional: true }
           ports:
             - containerPort: 443
           readinessProbe:

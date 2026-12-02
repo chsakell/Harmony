@@ -1,11 +1,12 @@
-﻿using Harmony.Application.DTO.Search;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO.Search;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Search.Commands.AdvancedSearch
 {
-    public class AdvancedSearchCommand : IRequest<IResult<List<SearchableCard>>>
+    public class AdvancedSearchCommand : IRequest<IResult<List<SearchableCard>>>, IResourceRequest
     {
         public string Title { get; set; }
 
@@ -25,5 +26,9 @@ namespace Harmony.Application.Features.Search.Commands.AdvancedSearch
 
         public DateTime? DueDate { get; set; }
         public bool CombineFilters { get; set; }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Read;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.OptionalPrimary(ResourceKind.Board, BoardId);
     }
 }

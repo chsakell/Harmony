@@ -1,10 +1,11 @@
-﻿using Harmony.Application.Models;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Models;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Comments.Commands.DeleteComment
 {
-    public class DeleteCommentCommand : BaseBoardCommand, IRequest<Result<bool>>
+    public class DeleteCommentCommand : BaseBoardCommand, IRequest<Result<bool>>, IResourceRequest
     {
         public Guid CommentId { get; set; }
         public Guid CardId { get; set; }
@@ -13,6 +14,15 @@ namespace Harmony.Application.Features.Comments.Commands.DeleteComment
         {
             CommentId = commentId;
             CardId = cardId;
+        }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration)
+        {
+            declaration.Primary(ResourceKind.Comment, CommentId);
+            declaration.SameBoard(ResourceKind.Card, CardId);
+            WritesOwningBoard(declaration);
         }
     }
 }

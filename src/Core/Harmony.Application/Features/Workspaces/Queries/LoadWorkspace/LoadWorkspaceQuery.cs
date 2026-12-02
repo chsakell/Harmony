@@ -1,10 +1,11 @@
-﻿using Harmony.Application.DTO;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Workspaces.Queries.LoadWorkspace
 {
-    public class LoadWorkspaceQuery : IRequest<IResult<List<BoardDto>>>
+    public class LoadWorkspaceQuery : IRequest<IResult<List<BoardDto>>>, IResourceRequest
     {
         public Guid WorkspaceId { get; set; }
 
@@ -12,5 +13,9 @@ namespace Harmony.Application.Features.Workspaces.Queries.LoadWorkspace
         {
             WorkspaceId = workspaceId;
         }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.WorkspaceMember;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Workspace, WorkspaceId);
     }
 }

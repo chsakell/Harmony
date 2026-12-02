@@ -66,6 +66,7 @@ namespace Harmony.Api.Controllers.Management
         [HttpPost("{id:guid}/members")]
         public async Task<IActionResult> AddUserToBoard(Guid id, AddUserBoardCommand command)
         {
+            command.BoardId = id;
             return Ok(await _mediator.Send(command));
         }
 
@@ -81,14 +82,17 @@ namespace Harmony.Api.Controllers.Management
         }
 
         [HttpPut("{id:guid}/members/{userId}/status")]
-        public async Task<IActionResult> UpdateStatus(Guid id, UpdateUserBoardAccessCommand command)
+        public async Task<IActionResult> UpdateStatus(Guid id, string userId, UpdateUserBoardAccessCommand command)
         {
+            command.BoardId = id;
+            command.UserId = userId;
             return Ok(await _mediator.Send(command));
         }
 
         [HttpPut("{id:guid}/positions")]
-        public async Task<IActionResult> UpdateBoardListsPositions(Guid boardId, UpdateListsPositionsCommand command)
+        public async Task<IActionResult> UpdateBoardListsPositions(Guid id, UpdateListsPositionsCommand command)
         {
+            command.BoardId = id;
             return Ok(await _mediator.Send(command));
         }
 
@@ -179,6 +183,7 @@ namespace Harmony.Api.Controllers.Management
         [HttpPost("{id:guid}/sprints")]
         public async Task<IActionResult> CreateSprint(Guid id, CreateEditSprintCommand command)
         {
+            command.BoardId = id;
             return Ok(await _mediator.Send(command));
         }
 
@@ -191,18 +196,21 @@ namespace Harmony.Api.Controllers.Management
         [HttpPut("{id:guid}/movecardstosprint")]
         public async Task<IActionResult> MoveCardsToSprint(Guid id, MoveToSprintCommand request)
         {
+            request.BoardId = id;
             return Ok(await _mediator.Send(request));
         }
 
         [HttpPut("{id:guid}/reactivatecards")]
         public async Task<IActionResult> ReactivateCards(Guid id, ReactivateCardsCommand request)
         {
+            request.BoardId = id;
             return Ok(await _mediator.Send(request));
         }
 
         [HttpPut("{id:guid}/movecardstobacklog")]
         public async Task<IActionResult> MoveCardsToBacklog(Guid id, MoveToBacklogCommand request)
         {
+            request.BoardId = id;
             return Ok(await _mediator.Send(request));
         }
 

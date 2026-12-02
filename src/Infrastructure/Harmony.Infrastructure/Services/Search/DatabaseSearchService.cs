@@ -19,6 +19,8 @@ namespace Harmony.Infrastructure.Services.Search
 
         public async Task<List<SearchableCard>> Search(List<Guid> boards, string term)
         {
+            // Only cards on boards the caller can see (spec #27, FR-210): a card's board is its list's, or its issue type's in the backlog.
+            var visibleBoards = boards ?? [];
             var includes = new CardIncludes() { Board = true, IssueType = true };
 
             var filter = new CardFilterSpecification(term, includes);
@@ -26,6 +28,7 @@ namespace Harmony.Infrastructure.Services.Search
             var cards = await _cardRepository
                 .Entities.IgnoreQueryFilters()
                 .Specify(filter)
+                .Where(card => visibleBoards.Contains(card.BoardList != null ? card.BoardList.BoardId : card.IssueType.BoardId))
                 .Select(card => new SearchableCard
                 {
                     CardId = card.Id.ToString(),
@@ -45,9 +48,10 @@ namespace Harmony.Infrastructure.Services.Search
 
         public async Task<List<SearchableCard>> Search(List<Guid> boards, AdvancedSearchCommand query)
         {
+            var visibleBoards = boards ?? [];
             var includes = new CardIncludes() { Board = true, IssueType = true };
 
-            if(query.HasAttachments)
+            if (query.HasAttachments)
             {
                 includes.Attachments = true;
             }
@@ -67,6 +71,7 @@ namespace Harmony.Infrastructure.Services.Search
 
             var cards = await _cardRepository
                 .Entities.Specify(filter)
+                .Where(card => visibleBoards.Contains(card.BoardList != null ? card.BoardList.BoardId : card.IssueType.BoardId))
                 .Select(card => new SearchableCard
                 {
                     CardId = card.Id.ToString(),

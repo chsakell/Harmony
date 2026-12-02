@@ -1,10 +1,11 @@
-﻿using Harmony.Application.Requests;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Requests;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
 namespace Harmony.Application.Features.Boards.Queries.GetArchivedItems
 {
-    public class GetArchivedItemsQuery : PagedRequest, IRequest<PaginatedResult<GetArchivedItemResponse>>
+    public class GetArchivedItemsQuery : PagedRequest, IRequest<PaginatedResult<GetArchivedItemResponse>>, IResourceRequest
     {
         public Guid BoardId { get; set; }
 
@@ -28,5 +29,9 @@ namespace Harmony.Application.Features.Boards.Queries.GetArchivedItems
                 OrderBy = orderBy.Split(',');
             }
         }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Read;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Board, BoardId);
     }
 }

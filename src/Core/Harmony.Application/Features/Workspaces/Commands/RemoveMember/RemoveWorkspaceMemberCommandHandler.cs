@@ -1,8 +1,10 @@
 ﻿using Harmony.Application.Contracts.Repositories;
+using Harmony.Application.Authorization;
 using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
+using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Shared.Utilities;
 using Harmony.Application.Notifications.Email;
@@ -18,18 +20,21 @@ namespace Harmony.Application.Features.Workspaces.Commands.RemoveMember
         private readonly ICurrentUserService _currentUserService;
         private readonly IWorkspaceRepository _workspaceRepository;
         private readonly INotificationsPublisher _notificationsPublisher;
+        private readonly ICacheService _cacheService;
         private readonly IStringLocalizer<RemoveWorkspaceMemberCommandHandler> _localizer;
 
         public RemoveWorkspaceMemberCommandHandler(IUserWorkspaceRepository userWorkspaceRepository,
             ICurrentUserService currentUserService,
             IWorkspaceRepository workspaceRepository,
             INotificationsPublisher notificationsPublisher,
+            ICacheService cacheService,
             IStringLocalizer<RemoveWorkspaceMemberCommandHandler> localizer)
         {
             _userWorkspaceRepository = userWorkspaceRepository;
             _currentUserService = currentUserService;
             _workspaceRepository = workspaceRepository;
             _notificationsPublisher = notificationsPublisher;
+            _cacheService = cacheService;
             _localizer = localizer;
         }
         public async Task<Result<bool>> Handle(RemoveWorkspaceMemberCommand request, CancellationToken cancellationToken)
@@ -41,24 +46,48 @@ namespace Harmony.Application.Features.Workspaces.Commands.RemoveMember
                 return await Result<bool>.FailAsync(_localizer["Login required to complete this operator"]);
             }
 
-            var userWorkspace = await _userWorkspaceRepository.GetUserWorkspace(request.WorkspaceId, request.UserId);
+            var workspace = await _workspaceRepository.GetAsync(request.WorkspaceId);
 
-            if (userWorkspace != null)
+            // The authorization step (ResourceAccessService.GetWorkspaceAccessAsync) reads a workspace whatever its status, but
+            // GetAsync reads only active ones. An inactive one is answered as not there, as an edit of it is
+            // (spec #27, FR-213), and nothing changes (#34).
+            if (workspace == null)
             {
-                var dbResult = await _userWorkspaceRepository.RemoveAsync(userWorkspace);
+                return await Result<bool>.FailAsync(_localizer[AccessMessages.NotFound], ResultCode.NotFound);
+            }
 
-                if (dbResult > 0)
+            // The creator stays in their workspace (spec #27, FR-232).
+            if (workspace.UserId == request.UserId)
+            {
+                return await Result<bool>.FailAsync(_localizer[AccessMessages.WorkspaceCreatorStays], ResultCode.Conflict);
+            }
+
+            // No board of the workspace is left without an Admin; the message names no board (FR-234).
+            var boardsWithOnlyAdmin = await _userWorkspaceRepository.CountBoardsWithOnlyAdminAsync(request.WorkspaceId, request.UserId);
+            if (boardsWithOnlyAdmin > 0)
+            {
+                var message = boardsWithOnlyAdmin == 1 ? AccessMessages.BoardWithoutAdmin : AccessMessages.BoardsWithoutAdmin;
+                return await Result<bool>.FailAsync(_localizer[message, boardsWithOnlyAdmin], ResultCode.Conflict);
+            }
+
+            // The user also leaves every board of the workspace (FR-233). Only today's single email is sent.
+            var boards = await _userWorkspaceRepository.RemoveMemberWithBoardMembershipsAsync(request.WorkspaceId, request.UserId);
+
+            if (boards != null)
+            {
+                // Each board the user left shows it in its member list on the next read (spec #27, FR-243).
+                foreach (var boardId in boards)
                 {
-                    var workspace = await _workspaceRepository.GetAsync(request.WorkspaceId);
-
-                    var slug = StringUtilities.SlugifyString(workspace.Name);
-                    var workspaceUrl = $"/workspaces/{workspace.Id}/{slug}";
-
-                    await _notificationsPublisher
-                        .PublishEmailNotificationAsync(new MemberRemovedFromWorkspaceNotification(request.WorkspaceId, request.UserId, workspaceUrl));
-
-                    return await Result<bool>.SuccessAsync(true, _localizer["User Removed from workspace"]);
+                    await _cacheService.RemoveAsync(CacheKeys.BoardMembers(boardId), cancellationToken);
                 }
+
+                var slug = StringUtilities.SlugifyString(workspace.Name);
+                var workspaceUrl = $"/workspaces/{workspace.Id}/{slug}";
+
+                await _notificationsPublisher
+                    .PublishEmailNotificationAsync(new MemberRemovedFromWorkspaceNotification(request.WorkspaceId, request.UserId, workspaceUrl));
+
+                return await Result<bool>.SuccessAsync(true, _localizer["User Removed from workspace"]);
             }
 
             return await Result<bool>.FailAsync(_localizer["Operation failed"]);

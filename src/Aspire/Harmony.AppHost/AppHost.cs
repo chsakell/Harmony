@@ -129,7 +129,8 @@ if (enableElasticsearch)
 //   -------------  ---------------------------------------------------  ----------------------------------------------
 //   api            ConnectionStrings:HarmonyConnection (migrate+seed),   harmony db, rabbitmq, redis
 //                  BrokerConfiguration, RedisConnectionString (cache)
-//   sourcecontrol  MongoDB:ConnectionURI (/healthz/ready), Broker        mongodb, rabbitmq
+//   sourcecontrol  MongoDB:ConnectionURI (/healthz/ready), Broker,       mongodb, rabbitmq
+//                  GitHubConfiguration:WebhookSecret (generated)
 //   automations    ConnectionStrings:HarmonyJobsConnection (Hangfire),   automations-jobs db, mongodb (seed),
 //                  MongoDB, Broker (consumer), Redis (cache),            rabbitmq, redis, api
 //                  AppEndpointConfiguration:HarmonyApiEndpoint (gRPC)
@@ -154,10 +155,15 @@ var api = builder.AddProject<Projects.Harmony_Api>("api", launchProfileName: "ht
     .WaitFor(rabbitmq)
     .WaitFor(redis);
 
+// The GitHub webhook secret is generated once and kept in user secrets (Parameters:github-webhook-secret); set the same
+// value as the webhook's Secret on GitHub. Deliveries without a matching X-Hub-Signature-256 are refused.
+var githubWebhookSecret = builder.AddGeneratedSecret("github-webhook-secret");
+
 var sourceControl = builder.AddProject<Projects.Harmony_Integrations_SourceControl>("sourcecontrol", launchProfileName: "https")
     .WithHarmonyDefaults(elasticsearchEndpoint)
     .WithMongoDb(mongodb)
     .WithMessageBroker(rabbitmq, rabbitmqUser, rabbitmqPassword)
+    .WithEnvironment("GitHubConfiguration__WebhookSecret", githubWebhookSecret)
     .WaitFor(mongodb)
     .WaitFor(rabbitmq);
 

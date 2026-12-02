@@ -1,4 +1,5 @@
-﻿using Harmony.Application.DTO;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO;
 using Harmony.Application.Requests;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
@@ -6,7 +7,7 @@ using MediatR;
 
 namespace Harmony.Application.Features.Sprints.Queries.GetSprintCards
 {
-    public class GetSprintCardsQuery : PagedRequest, IRequest<PaginatedResult<CardDto>>
+    public class GetSprintCardsQuery : PagedRequest, IRequest<PaginatedResult<CardDto>>, IResourceRequest
     {
         public GetSprintCardsQuery(Guid sprintId, int pageNumber, int pageSize,
             string searchTerm, string orderBy)
@@ -30,5 +31,9 @@ namespace Harmony.Application.Features.Sprints.Queries.GetSprintCards
         public string SearchTerm { get; set; }
         public Guid SprintId { get; set; }
         public CardStatus? Status { get; set; }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Read;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration) => declaration.Primary(ResourceKind.Sprint, SprintId);
     }
 }

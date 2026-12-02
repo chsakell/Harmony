@@ -22,6 +22,8 @@ using Harmony.Domain.Extensions;
 using System.Text.Json;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 using Harmony.Application.Contracts.Services.Caching;
+using Harmony.Application.Authorization;
+using Harmony.Application.Contracts.Services.Authorization;
 
 namespace Harmony.Application.Features.Cards.Commands.AddUserCard
 {
@@ -37,6 +39,8 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly IOptions<AppEndpointConfiguration> _endpointsConfiguration;
         private readonly ICardSummaryService _cardSummaryService;
+        private readonly IResourceAccessService _resourceAccessService;
+        private readonly ICacheService _cacheService;
         private readonly IStringLocalizer<AddUserCardCommandHandler> _localizer;
 
         public AddUserCardCommandHandler(IUserBoardRepository userBoardRepository,
@@ -48,6 +52,8 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
             INotificationsPublisher notificationsPublisher,
             IOptions<AppEndpointConfiguration> endpointsConfiguration,
             ICardSummaryService cardSummaryService,
+            IResourceAccessService resourceAccessService,
+            ICacheService cacheService,
             IStringLocalizer<AddUserCardCommandHandler> localizer)
         {
             _userBoardRepository = userBoardRepository;
@@ -60,21 +66,58 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
             _notificationsPublisher = notificationsPublisher;
             _endpointsConfiguration = endpointsConfiguration;
             _cardSummaryService = cardSummaryService;
+            _resourceAccessService = resourceAccessService;
+            _cacheService = cacheService;
             _localizer = localizer;
         }
         public async Task<Result<AddUserCardResponse>> Handle(AddUserCardCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
-            if (string.IsNullOrEmpty(userId) && !_currentUserService.IsTrustedClientRequest)
+            if (string.IsNullOrEmpty(userId) && !_currentUserService.IsInternalCall)
             {
                 return await Result<AddUserCardResponse>.FailAsync(_localizer["Login required to complete this operator"]);
             }
 
-            var userBoard = await _userBoardRepository.GetUserBoard(request.BoardId, request.UserId);
-            var user = (await _userService.GetAsync(request.UserId)).Data;
+            bool addToBoard;
+            if (_currentUserService.IsInternalCall)
+            {
+                // An internal call behaves as before this feature: a user who is not on the board joins it (FR-215).
+                addToBoard = await _userBoardRepository.GetUserBoard(request.BoardId, request.UserId) == null;
+            }
+            else
+            {
+                // #30: a retrospective board's access comes from its parent board (FR-209), so it has no members of its own.
+                var caller = await _resourceAccessService.GetBoardAccessAsync(request.BoardId, userId);
+                if (caller?.ParentBoardId is not null)
+                {
+                    return await Result<AddUserCardResponse>.FailAsync(_localizer[AccessMessages.MembersOnParentBoard], ResultCode.UnauthorisedAccess);
+                }
 
-            var userAlreadyBelongsToBoard = userBoard != null;
+                // Spec #27, FR-226: a user with an access level joins the card only; a workspace member without one joins
+                // the board as Member too, but only when a board Admin adds them; nobody else is added.
+                var added = await _resourceAccessService.GetBoardAccessAsync(request.BoardId, request.UserId);
+                var addedLevel = added is null ? AccessLevel.None : AccessLevels.Decide(added);
+                if (addedLevel is AccessLevel.Admin or AccessLevel.Member or AccessLevel.Observer)
+                {
+                    addToBoard = false;
+                }
+                else if (added is not null && (added.IsWorkspaceMember || added.IsWorkspaceCreator))
+                {
+                    if (caller is null || AccessLevels.Decide(caller) != AccessLevel.Admin)
+                    {
+                        return await Result<AddUserCardResponse>.FailAsync(_localizer[AccessMessages.AskBoardAdmin], ResultCode.UnauthorisedAccess);
+                    }
+
+                    addToBoard = true;
+                }
+                else
+                {
+                    return await Result<AddUserCardResponse>.FailAsync(_localizer[AccessMessages.AskWorkspaceCreator], ResultCode.UnauthorisedAccess);
+                }
+            }
+
+            var user = (await _userService.GetAsync(request.UserId)).Data;
 
             var userCard = await _userCardRepository.GetUserCard(request.CardId, request.UserId);
 
@@ -86,9 +129,9 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
                     UserId = request.UserId
                 };
 
-                if (!userAlreadyBelongsToBoard)
+                if (addToBoard)
                 {
-                    userBoard = new UserBoard()
+                    var userBoard = new UserBoard()
                     {
                         UserId = request.UserId,
                         BoardId = request.BoardId,
@@ -102,6 +145,12 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
 
                 if (dbResult > 0)
                 {
+                    if (addToBoard)
+                    {
+                        // The board gained a member: its member list shows them on the next read (spec #27, FR-243).
+                        await _cacheService.RemoveAsync(CacheKeys.BoardMembers(request.BoardId), cancellationToken);
+                    }
+
                     await _cardSummaryService.UpdateCardSummary(request.BoardId, request.CardId,
                     (summary) =>
                     {
@@ -119,20 +168,20 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
 
                     var member = _mapper.Map<CardMemberDto>(user);
 
-                    await _userBoardRepository.LoadBoardEntryAsync(userBoard);
+                    // The board comes from its ID: a user with workspace-level access has no UserBoards row (FR-205).
+                    var board = await _boardService.GetBoardInfo(request.BoardId);
 
-                    var slug = StringUtilities.SlugifyString(userBoard.Board.Title.ToString());
+                    var slug = StringUtilities.SlugifyString(board.Title.ToString());
 
-                    var cardUrl = $"{_endpointsConfiguration.Value.FrontendUrl}/boards/{userBoard.Board.Id}/{slug}/{request.CardId}";
-                    
-                    await _notificationsPublisher.PublishEmailNotificationAsync(new MemberAddedToCardNotification(request.BoardId, request.CardId, request.UserId , cardUrl));
+                    var cardUrl = $"{_endpointsConfiguration.Value.FrontendUrl}/boards/{board.Id}/{slug}/{request.CardId}";
+
+                    await _notificationsPublisher.PublishEmailNotificationAsync(new MemberAddedToCardNotification(request.BoardId, request.CardId, request.UserId, cardUrl));
 
                     var message = new CardMemberAddedMessage(request.BoardId, request.CardId, member);
 
                     await _notificationsPublisher.PublishMessageAsync(message,
                         NotificationType.CardMemberAdded, routingKey: BrokerConstants.RoutingKeys.SignalR);
 
-                    var board = await _boardService.GetBoardInfo(request.BoardId);
                     var members = await _userCardRepository.GetCardMembers(request.CardId);
 
                     await _notificationsPublisher

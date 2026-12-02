@@ -1,4 +1,5 @@
-﻿using Harmony.Application.DTO;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
 using MediatR;
 
@@ -7,7 +8,7 @@ namespace Harmony.Application.Features.Cards.Commands.MoveToBacklog
     /// <summary>
     /// Command to move items to backlog
     /// </summary>
-    public class MoveToBacklogCommand : IRequest<IResult<List<CardDto>>>
+    public class MoveToBacklogCommand : IRequest<IResult<List<CardDto>>>, IResourceRequest
     {
         public Guid BoardId { get; set; }
         public List<Guid> Cards { get; set; }
@@ -16,6 +17,14 @@ namespace Harmony.Application.Features.Cards.Commands.MoveToBacklog
         {
             BoardId = boardId;
             Cards = cards;
+        }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration)
+        {
+            declaration.Primary(ResourceKind.Board, BoardId);
+            declaration.SameBoard(ResourceKind.Card, Cards);
         }
     }
 }

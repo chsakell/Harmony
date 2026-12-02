@@ -84,6 +84,11 @@ namespace Harmony.Infrastructure.Services.Management
         public async Task<bool> HasUserAccessToBoard(string userId, Guid boardId)
         {
             var board = await _boardRepository.GetAsync(boardId);
+            if (board == null)
+            {
+                return false;
+            }
+
             var hasAccess = false;
 
             switch (board.Visibility)
@@ -548,8 +553,8 @@ namespace Harmony.Infrastructure.Services.Management
             return cards;
         }
 
-        private async Task<List<Card>> GetBoardListCards(Board board, 
-            List<Guid> boardListIds, 
+        private async Task<List<Card>> GetBoardListCards(Board board,
+            List<Guid> boardListIds,
             int page,
             int maxCardsPerList, Guid? sprintId = null,
             List<Guid>? issueTypeIds = null,

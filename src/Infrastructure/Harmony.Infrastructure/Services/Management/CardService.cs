@@ -46,7 +46,7 @@ namespace Harmony.Infrastructure.Services.Management
             {
                 if (card.BoardList == null && card.Status == CardStatus.Backlog)
                 {
-                    await ReorderCardsInBacklog(card.Id, card.Position, newPosition);
+                    await ReorderCardsInBacklog(card.IssueTypeId, card.Position, newPosition);
                 }
                 else if (card.BoardListId.HasValue)
                 {
@@ -110,7 +110,7 @@ namespace Harmony.Infrastructure.Services.Management
             return await Result<List<Card>>.FailAsync("Failed to move cards");
         }
 
-        public async Task<IResult<Card>> AddCardToSprint(Guid boardId, string userId, Guid sprintId, 
+        public async Task<IResult<Card>> AddCardToSprint(Guid boardId, string userId, Guid sprintId,
                                                         Guid issueTypeId, Guid boardListId, string title)
         {
             // Get the last index in the board list id
@@ -251,34 +251,36 @@ namespace Harmony.Infrastructure.Services.Management
             return result;
         }
 
-        public async Task<List<CardDto>> SearchWorkspaceCards(Guid workspaceId, string term, 
-            int pageNumber, int pageSize, Guid? skipCardId = null)
+        public async Task<List<CardDto>> SearchWorkspaceCards(Guid workspaceId, string term,
+            int pageNumber, int pageSize, Guid? skipCardId = null, IReadOnlyCollection<Guid>? boardIds = null)
         {
-            var result = await GetSearchWorkspaceQuery(workspaceId, term, skipCardId)
+            var result = await GetSearchWorkspaceQuery(workspaceId, term, skipCardId, boardIds)
                                     .Skip((pageNumber - 1) * pageSize)
                                     .Take(pageSize).ToListAsync();
 
             return result;
         }
 
-        public async Task<int> CountWorkspaceCards(Guid workspaceId, string term, Guid? skipCardId = null)
+        public async Task<int> CountWorkspaceCards(Guid workspaceId, string term, Guid? skipCardId = null, IReadOnlyCollection<Guid>? boardIds = null)
         {
-            var result = await GetSearchWorkspaceQuery(workspaceId, term, skipCardId).CountAsync();
+            var result = await GetSearchWorkspaceQuery(workspaceId, term, skipCardId, boardIds).CountAsync();
 
             return result;
         }
 
-        private IQueryable<CardDto> GetSearchWorkspaceQuery(Guid workspaceId, string term, Guid? skipCardId = null)
+        private IQueryable<CardDto> GetSearchWorkspaceQuery(Guid workspaceId, string term, Guid? skipCardId = null,
+            IReadOnlyCollection<Guid>? boardIds = null)
         {
             var query = from card in _cardRepository.Entities.IgnoreQueryFilters()
                         join issueType in _issueTypeRepository.Entities
                             on card.IssueTypeId equals issueType.Id
                         join board in _boardRepository.Entities
                             on issueType.BoardId equals board.Id
-                        where (board.WorkspaceId == workspaceId &&
-                            (string.IsNullOrEmpty(term) ? true : card.Title.Contains(term)) &&
+                        where board.WorkspaceId == workspaceId &&
+                            (string.IsNullOrEmpty(term) || card.Title.Contains(term)) &&
                             card.Status != CardStatus.Archived &&
-                            skipCardId.HasValue ? card.Id != skipCardId.Value : false)
+                            (!skipCardId.HasValue || card.Id != skipCardId.Value) &&
+                            (boardIds == null || boardIds.Contains(board.Id))
                         orderby card.Position
                         select new CardDto()
                         {
@@ -400,8 +402,19 @@ namespace Harmony.Infrastructure.Services.Management
             }
         }
 
-        private async Task ReorderCardsInBacklog(Guid cardId, short previousPosition, short newPosition)
+        private async Task ReorderCardsInBacklog(Guid? issueTypeId, short previousPosition, short newPosition)
         {
+            // Backlog positions are numbered per board: only the moved card's board is renumbered.
+            var boardId = await _issueTypeRepository.Entities
+                .Where(issueType => issueType.Id == issueTypeId)
+                .Select(issueType => (Guid?)issueType.BoardId)
+                .FirstOrDefaultAsync();
+
+            if (boardId == null)
+            {
+                return;
+            }
+
             var offSet = newPosition < previousPosition ? 1 : -1;
 
             List<Card>? cardsToReOrder = null;
@@ -413,7 +426,7 @@ namespace Harmony.Infrastructure.Services.Management
                                             on card.IssueTypeId equals issueType.Id
                                         join board in _boardRepository.Entities
                                             on issueType.BoardId equals board.Id
-                                        where (board.Id == issueType.BoardId
+                                        where (board.Id == boardId
                                                && card.Status == CardStatus.Backlog
                                                && card.Position >= newPosition
                                                && card.Position < previousPosition)
@@ -427,7 +440,7 @@ namespace Harmony.Infrastructure.Services.Management
                                             on card.IssueTypeId equals issueType.Id
                                         join board in _boardRepository.Entities
                                             on issueType.BoardId equals board.Id
-                                        where (board.Id == issueType.BoardId
+                                        where (board.Id == boardId
                                                && card.Status == CardStatus.Backlog
                                                && card.Position <= newPosition
                                                && card.Position > previousPosition)

@@ -11,7 +11,6 @@ namespace Harmony.Application.Constants
         public static string BoardMembers(Guid boardId) => $"board-members-{boardId}";
         public static string BoardLists(Guid boardId) => $"board-lists-{boardId}";
         public static string BoardLabels(Guid boardId) => $"board-labels-{boardId}";
-        public static string BoardMemberAccess(Guid boardId, string userId) => $"board-member-access-{boardId}-{userId}";
         public static string ActiveCardSummaries(Guid boardId) => $"board-active-card-summaries-{boardId}";
         public static TimeSpan ActiveCardSummariesExpiration => TimeSpan.FromMinutes(2);
         public static string BoardIdFromCard(Guid cardId) => $"boardid-from-card-{cardId}";

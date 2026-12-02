@@ -1,4 +1,5 @@
-﻿using Harmony.Application.DTO;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.DTO;
 using Harmony.Application.Features.Cards.Commands.AddUserCard;
 using Harmony.Application.Models;
 using Harmony.Domain.Enums;
@@ -8,7 +9,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Harmony.Application.Features.Cards.Commands.CreateLink
 {
-    public class CreateLinkCommand : BaseBoardCommand, IRequest<Result<LinkDetailsDto>>
+    public class CreateLinkCommand : BaseBoardCommand, IRequest<Result<LinkDetailsDto>>, IResourceRequest
     {
         public CreateLinkCommand(Guid boardId, Guid sourceCardId)
         {
@@ -21,5 +22,14 @@ namespace Harmony.Application.Features.Cards.Commands.CreateLink
         [Required(ErrorMessage = "Linked issue is required")]
         public Guid? TargetCardId { get; set; }
         public LinkType Type { get; set; }
+
+        RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
+
+        void IResourceRequest.Declare(IResourceDeclaration declaration)
+        {
+            declaration.Primary(ResourceKind.Card, SourceCardId);
+            declaration.VisibleOnly(ResourceKind.Card, TargetCardId);
+            WritesOwningBoard(declaration);
+        }
     }
 }
