@@ -49,3 +49,7 @@ kubectl delete pvc -n harmony --all
 `base/secrets.env` contains **development** credentials only. For any shared environment, replace its values or create
 the `harmony-secrets` Secret yourself (same keys) and remove the `secretGenerator` from `base/kustomization.yaml`.
 Database passwords are written into the volumes on first start - changing them later requires changing them in the database too.
+
+The GitHub webhook secret has no development default. To receive GitHub webhooks, add `github-webhook-secret=<the
+webhook's Secret on GitHub>` to `base/secrets.env` (or to your own `harmony-secrets`). Until then, SourceControl refuses
+every webhook delivery with 503.
