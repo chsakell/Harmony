@@ -17,5 +17,13 @@ namespace Harmony.Integrations.SourceControl.Configurations
         /// with 503. GitHub stops waiting for a response after 10 seconds.
         /// </summary>
         public TimeSpan WebhookLockTimeout { get; set; } = TimeSpan.FromSeconds(5);
+
+        /// <summary>GitHub stops waiting after 10 seconds, so a longer wait only holds the request open.</summary>
+        public static readonly TimeSpan MaxWebhookLockTimeout = TimeSpan.FromSeconds(10);
+
+        /// <summary>Checked at startup: a negative value would make every delivery fail.</summary>
+        public static bool HasUsableLockTimeout(GitHubConfiguration configuration) =>
+            configuration.WebhookLockTimeout >= TimeSpan.Zero
+            && configuration.WebhookLockTimeout <= MaxWebhookLockTimeout;
     }
 }
