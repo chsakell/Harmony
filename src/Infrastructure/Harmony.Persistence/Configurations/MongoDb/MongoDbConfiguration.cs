@@ -8,7 +8,13 @@ namespace Harmony.Persistence.Configurations.MongoDb
 {
     public class MongoDbConfiguration
     {
-        public static void Configure()
+        // The registrations below are process-wide and throw when repeated, so they run once per process
+        // (for example when tests start the same host more than once).
+        private static readonly Lazy<bool> Configured = new(ConfigureOnce);
+
+        public static void Configure() => _ = Configured.Value;
+
+        private static bool ConfigureOnce()
         {
             var pack = new ConventionPack { new CamelCaseElementNameConvention() };
             ConventionRegistry.Register("camel case", pack, t => true);
@@ -27,6 +33,8 @@ namespace Harmony.Persistence.Configurations.MongoDb
                 cm.AutoMap();
                 cm.MapIdMember(c => c.Id).SetIdGenerator(StringObjectIdGenerator.Instance);
             });
+
+            return true;
         }
     }
 }

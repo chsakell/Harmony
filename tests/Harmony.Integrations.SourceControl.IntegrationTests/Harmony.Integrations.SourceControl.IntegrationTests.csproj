@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SourceControl integration tests: Harmony.Integrations.SourceControl's own startup run in memory
+    (WebApplicationFactory), with MediatR and the broker publisher replaced by stand-ins, and requests sent over HTTP.
+    They need no Docker, database, broker or network, so unlike the other two integration test projects this one is
+    not opt-in: the test command (AGENTS.md, Commands) runs it. See #40.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="coverlet.MTP" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Integrations\Harmony.Integrations.SourceControl\Harmony.Integrations.SourceControl.csproj" />
+  </ItemGroup>
+
+  <!-- Linked from the data-layer integration tests, as in Harmony.Api.IntegrationTests. -->
+  <ItemGroup>
+    <Compile Include="..\Harmony.Infrastructure.IntegrationTests\Harness\RepositoryRoot.cs" Link="Harness\Linked\RepositoryRoot.cs" />
+  </ItemGroup>
+
+</Project>

@@ -3,9 +3,11 @@ using Harmony.Application.Extensions;
 using Harmony.Application.Features.SourceControl.Commands.CreateBranch;
 using Harmony.Application.SourceControl.Mappings;
 using Harmony.Automations.Extensions;
+using Harmony.Integrations.SourceControl.Configurations;
 using Harmony.Integrations.SourceControl.Extensions;
 using Harmony.Integrations.SourceControl.HealthChecks;
 using Harmony.Integrations.SourceControl.Services;
+using Harmony.Integrations.SourceControl.Webhooks;
 using Harmony.Logging;
 using Harmony.Messaging;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -39,6 +41,14 @@ builder.Services.AddMessaging(builder.Configuration);
 //builder.Services.AddAutoMapper(Assembly.GetExecutingAssembly());
 builder.Services.AddAutoMapper(typeof(SourceControlProfile).Assembly);
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(CreateBranchCommand).Assembly));
+
+// GitHub webhooks: the secret that signs deliveries, and one lock per repository
+builder.Services.AddOptions<GitHubConfiguration>()
+    .Bind(builder.Configuration.GetSection(nameof(GitHubConfiguration)))
+    .Validate(GitHubConfiguration.HasUsableLockTimeout,
+        $"{nameof(GitHubConfiguration)}:{nameof(GitHubConfiguration.WebhookLockTimeout)} must be between 0 and {GitHubConfiguration.MaxWebhookLockTimeout}.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<KeyedLock>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
