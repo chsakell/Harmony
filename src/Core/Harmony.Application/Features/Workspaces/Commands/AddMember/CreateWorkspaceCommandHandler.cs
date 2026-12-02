@@ -1,4 +1,5 @@
-﻿using Harmony.Application.Contracts.Repositories;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
 using MediatR;
 using Harmony.Domain.Entities;
@@ -47,6 +48,15 @@ namespace Harmony.Application.Features.Workspaces.Commands.AddMember
                 return await Result<bool>.FailAsync(_localizer["Login required to complete this operator"]);
             }
 
+            // The step reads a workspace whatever its status; an inactive one is answered as not there, as an edit of it is
+            // (spec #27, FR-213), and nothing is stored (#34).
+            var workspace = await _workspaceRepository.GetAsync(request.WorkspaceId);
+
+            if (workspace == null)
+            {
+                return await Result<bool>.FailAsync(_localizer[AccessMessages.NotFound], ResultCode.NotFound);
+            }
+
             var userWorkspace = new UserWorkspace()
             {
                 UserId = request.UserId,
@@ -57,8 +67,6 @@ namespace Harmony.Application.Features.Workspaces.Commands.AddMember
 
             if (dbResult > 0)
             {
-                var workspace = await _workspaceRepository.GetAsync(request.WorkspaceId);
-
                 var slug = StringUtilities.SlugifyString(workspace.Name);
                 var workspaceUrl = $"{_endpointsConfiguration.Value.FrontendUrl}/workspaces/{workspace.Id}/{slug}";
 

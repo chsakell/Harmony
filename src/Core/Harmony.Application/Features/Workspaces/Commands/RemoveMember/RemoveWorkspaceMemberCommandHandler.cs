@@ -48,6 +48,13 @@ namespace Harmony.Application.Features.Workspaces.Commands.RemoveMember
 
             var workspace = await _workspaceRepository.GetAsync(request.WorkspaceId);
 
+            // The step reads a workspace whatever its status; an inactive one is answered as not there, as an edit of it is
+            // (spec #27, FR-213), and nothing changes (#34).
+            if (workspace == null)
+            {
+                return await Result<bool>.FailAsync(_localizer[AccessMessages.NotFound], ResultCode.NotFound);
+            }
+
             // The creator stays in their workspace (spec #27, FR-232).
             if (workspace.UserId == request.UserId)
             {
