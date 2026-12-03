@@ -300,6 +300,7 @@ No endpoint is added or removed; the authorization matrix is unchanged.
 - **Sign-in page:** shows the server's message for failures, including the generic failure and the 429 message; no new screens.
 - **Renewal:** silent. The `Refreshed Token.` snackbar is removed. On a refused renewal: one `You are Logged Out.` snackbar and the start page.
 - **Register, change-password and reset-password forms:** the minimum length shown and checked is 12 (was 6), the maximum 128, with helper text "At least 12 characters. Spaces and any characters are allowed."
+  - *Note (chsakell, 2026-12-03, review):* the helper text is "12 to 128 characters. Not your email or username.", which states both limits and the FR-357 rule.
 - **Messages** use the existing localization resources; new strings are added in every culture the client and Api ship.
 - Accessibility: no new controls; existing form validation messages are announced as today.
 
