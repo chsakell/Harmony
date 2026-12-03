@@ -1,4 +1,5 @@
 ﻿using Harmony.Domain.Entities;
+using Harmony.Persistence.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Harmony.Persistence.DbContext
@@ -28,6 +29,7 @@ namespace Harmony.Persistence.DbContext
         public DbSet<Attachment> Attachments { get; set; }
         public DbSet<Retrospective> Retrospectives { get; set; }
         public DbSet<Link> Links { get; set; }
+        public DbSet<UserSession> UserSessions { get; set; }
 
         public HarmonyContext(DbContextOptions<HarmonyContext> options) : base(options)
         {
