@@ -20,18 +20,18 @@ namespace Harmony.Infrastructure.Services.Identity
 
         private readonly UserManager<HarmonyUser> _userManager;
         private readonly RoleManager<HarmonyRole> _roleManager;
-        private readonly AppConfiguration _appConfig;
+        private readonly IdentityConfiguration _identityConfig;
         private readonly SignInManager<HarmonyUser> _signInManager;
         //private readonly IStringLocalizer<IdentityService> _localizer;
 
         public IdentityService(
             UserManager<HarmonyUser> userManager, RoleManager<HarmonyRole> roleManager,
-            IOptions<AppConfiguration> appConfig, SignInManager<HarmonyUser> signInManager)
-            //IStringLocalizer<IdentityService> localizer)
+            IOptions<IdentityConfiguration> identityConfig, SignInManager<HarmonyUser> signInManager)
+        //IStringLocalizer<IdentityService> localizer)
         {
             _userManager = userManager;
             _roleManager = roleManager;
-            _appConfig = appConfig.Value;
+            _identityConfig = identityConfig.Value;
             _signInManager = signInManager;
             //_localizer = localizer;
         }
@@ -73,11 +73,11 @@ namespace Harmony.Infrastructure.Services.Identity
             await _userManager.UpdateAsync(user);
 
             var token = await GenerateJwtAsync(user);
-            var response = new TokenResponse 
-            { 
-                Token = token, 
-                RefreshToken = user.RefreshToken, 
-                UserImageURL = user.ProfilePicture 
+            var response = new TokenResponse
+            {
+                Token = token,
+                RefreshToken = user.RefreshToken,
+                UserImageURL = user.ProfilePicture
             };
 
             return await Result<TokenResponse>.SuccessAsync(response);
@@ -163,7 +163,7 @@ namespace Harmony.Infrastructure.Services.Identity
             var tokenValidationParameters = new TokenValidationParameters
             {
                 ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_appConfig.Secret)),
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_identityConfig.SigningKey)),
                 ValidateIssuer = false,
                 ValidateAudience = false,
                 RoleClaimType = ClaimTypes.Role,
@@ -183,7 +183,7 @@ namespace Harmony.Infrastructure.Services.Identity
 
         private SigningCredentials GetSigningCredentials()
         {
-            var secret = Encoding.UTF8.GetBytes(_appConfig.Secret);
+            var secret = Encoding.UTF8.GetBytes(_identityConfig.SigningKey);
             return new SigningCredentials(new SymmetricSecurityKey(secret), SecurityAlgorithms.HmacSha256);
         }
     }

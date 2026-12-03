@@ -16,6 +16,7 @@ using Harmony.Infrastructure.Seed;
 using Harmony.Infrastructure.Services;
 using Harmony.Infrastructure.Services.Authorization;
 using Harmony.Infrastructure.Services.Identity;
+using Harmony.Infrastructure.Services.Identity.Options;
 using Harmony.Infrastructure.Services.Management;
 using Harmony.Infrastructure.Services.Search;
 using Harmony.Messaging;
@@ -45,13 +46,23 @@ namespace Harmony.Api.Extensions
     /// </summary>
     public static class ServiceCollectionExtensions
     {
-        internal static AppConfiguration GetApplicationSettings(
+        internal static IServiceCollection AddApplicationSettings(
            this IServiceCollection services,
            IConfiguration configuration)
+            => services.Configure<AppConfiguration>(configuration.GetSection(nameof(AppConfiguration)));
+
+        /// <summary>
+        /// Binds <see cref="IdentityConfiguration"/> and <see cref="InitialAdministratorConfiguration"/> with their
+        /// startup checks (spec #44). <c>ValidateIdentitySettings</c> runs the checks right after the app is built.
+        /// </summary>
+        internal static IServiceCollection AddIdentitySettings(this IServiceCollection services, IConfiguration configuration)
         {
-            var applicationSettingsConfiguration = configuration.GetSection(nameof(AppConfiguration));
-            services.Configure<AppConfiguration>(applicationSettingsConfiguration);
-            return applicationSettingsConfiguration.Get<AppConfiguration>();
+            services.AddOptions<IdentityConfiguration>().Bind(configuration.GetSection(IdentityConfiguration.SectionName));
+            services.AddSingleton<IValidateOptions<IdentityConfiguration>, IdentityConfigurationValidator>();
+            services.AddOptions<InitialAdministratorConfiguration>()
+                .Bind(configuration.GetSection(InitialAdministratorConfiguration.SectionName));
+
+            return services;
         }
 
         internal static IServiceCollection AddEndpointConfiguration(this IServiceCollection services,
@@ -148,24 +159,21 @@ namespace Harmony.Api.Extensions
             return services;
         }
 
-        internal static IServiceCollection AddJwtAuthentication(
-            this IServiceCollection services, AppConfiguration config)
+        internal static IServiceCollection AddJwtAuthentication(this IServiceCollection services)
         {
-            var key = Encoding.UTF8.GetBytes(config.Secret);
             services
                 .AddAuthentication(authentication =>
                 {
                     authentication.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
                     authentication.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
                 })
-                .AddJwtBearer(async bearer =>
+                .AddJwtBearer(bearer =>
                 {
                     bearer.RequireHttpsMetadata = false;
                     bearer.SaveToken = true;
                     bearer.TokenValidationParameters = new TokenValidationParameters
                     {
                         ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = new SymmetricSecurityKey(key),
                         ValidateIssuer = false,
                         ValidateAudience = false,
                         RoleClaimType = ClaimTypes.Role,
@@ -234,6 +242,13 @@ namespace Harmony.Api.Extensions
                         },
                     };
                 });
+
+            // After AddJwtBearer, whose configuration replaces TokenValidationParameters.
+            services
+                .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+                .Configure<IOptions<IdentityConfiguration>>((bearer, identity) =>
+                    bearer.TokenValidationParameters.IssuerSigningKey =
+                        new SymmetricSecurityKey(Encoding.UTF8.GetBytes(identity.Value.SigningKey)));
 
             services.AddAuthorization(options =>
             {

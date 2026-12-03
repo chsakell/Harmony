@@ -15,15 +15,23 @@ namespace Harmony.Api.IntegrationTests.Harness
 {
     /// <summary>
     /// Harmony.Api's own Program, run in memory. It differs from a deployed Api only by the overrides in NFR-003.
-    /// They are host settings (<c>UseSetting</c>) because Program reads the provider, the connection string, the
-    /// secret and the endpoints from builder.Configuration before Build(), when only host settings are visible.
+    /// They are host settings (<c>UseSetting</c>) because Program reads the provider, the connection string and the
+    /// endpoints from builder.Configuration before Build(), when only host settings are visible.
+    /// <paramref name="settings"/> are applied after the harness's own, so a test can change any of them (spec #44,
+    /// NFR-311); a null value clears a setting.
     /// </summary>
-    public sealed class HarmonyApiFactory(string connectionString, string secret) : WebApplicationFactory<Program>
+    public sealed class HarmonyApiFactory(
+        string connectionString,
+        IReadOnlyDictionary<string, string?> settings,
+        string environmentName = HarmonyApiFactory.EnvironmentName) : WebApplicationFactory<Program>
     {
         /// <summary>Not Development, so the deployed pipeline (exception handler, HSTS) applies.</summary>
         public const string EnvironmentName = "Testing";
 
         private IServiceCollection? services;
+
+        /// <summary>This host's own database on the run's container.</summary>
+        public string DatabaseName { get; } = new Npgsql.NpgsqlConnectionStringBuilder(connectionString).Database!;
 
         /// <summary>Stands in for the RabbitMQ publisher (FR-006).</summary>
         public RecordingNotificationsPublisher Publisher { get; } = new();
@@ -50,13 +58,16 @@ namespace Harmony.Api.IntegrationTests.Harness
             // WebApplicationFactory looks for MvcTestingAppManifest.json in the current directory, which the harness
             // has moved to the run's temporary folder, so the content root is given explicitly.
             builder.UseContentRoot(Path.Combine(RepositoryRoot.Path, "src", "Services", "Harmony.Api"));
-            builder.UseEnvironment(EnvironmentName);
+            builder.UseEnvironment(environmentName);
             builder.UseSetting("ConnectionStrings:HarmonyConnection", connectionString);
             builder.UseSetting("DatabaseProvider", "PostgreSQL");
-            builder.UseSetting("AppConfiguration:Secret", secret);
             builder.UseSetting("ElasticConfiguration:Uri", string.Empty);
             builder.UseSetting("CacheProvider", "InMemory");
             builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", string.Empty);
+            foreach (var (key, value) in settings)
+            {
+                builder.UseSetting(key, value);
+            }
 
             builder.ConfigureTestServices(testServices =>
             {

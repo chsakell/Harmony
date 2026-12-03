@@ -1,8 +1,10 @@
 ﻿using Harmony.Api.Extensions;
+using Harmony.Application.Configurations;
 using Harmony.Application.Contracts.Persistence;
 using Harmony.Persistence.DbContext;
 using Harmony.Shared.Constants.Application;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Harmony.Api.Extensions
 {
@@ -11,6 +13,9 @@ namespace Harmony.Api.Extensions
     /// </summary>
     internal static class ApplicationBuilderExtensions
     {
+        /// <summary>The log category of the Api's startup checks.</summary>
+        internal const string StartupLogCategory = "Harmony.Api.Startup";
+
         internal static void ConfigureSwagger(this IApplicationBuilder app)
         {
             app.UseSwagger();
@@ -20,6 +25,26 @@ namespace Harmony.Api.Extensions
                 options.RoutePrefix = "swagger";
                 options.DisplayRequestDuration();
             });
+        }
+
+        /// <summary>
+        /// Reads the identity settings once, right after the app is built, so a bad value stops the Api before it
+        /// migrates the database or listens (spec #44, FR-301, FR-302, FR-352, FR-354). The failures name settings,
+        /// never values; they are logged at Critical (NFR-308) and the exception is rethrown, so the process exits.
+        /// </summary>
+        internal static void ValidateIdentitySettings(this WebApplication app)
+        {
+            try
+            {
+                _ = app.Services.GetRequiredService<IOptions<IdentityConfiguration>>().Value;
+            }
+            catch (OptionsValidationException exception)
+            {
+                app.Services.GetRequiredService<ILoggerFactory>()
+                    .CreateLogger(StartupLogCategory)
+                    .LogCritical("The Api cannot start because of its settings: {Failures}", string.Join(" ", exception.Failures));
+                throw;
+            }
         }
 
         internal static async Task<IApplicationBuilder> InitializeDatabase(this IApplicationBuilder app, IConfiguration _configuration)

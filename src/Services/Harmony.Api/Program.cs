@@ -62,7 +62,9 @@ builder.Services.RegisterSwagger();
 builder.Services.AddInfrastructureMappings();
 builder.Services.AddSqlServerRepositories();
 builder.Services.AddIdentityServices();
-builder.Services.AddJwtAuthentication(builder.Services.GetApplicationSettings(builder.Configuration));
+builder.Services.AddApplicationSettings(builder.Configuration);
+builder.Services.AddIdentitySettings(builder.Configuration);
+builder.Services.AddJwtAuthentication();
 
 builder.Services.AddSignalR();
 builder.Services.AddClientNotificationService();
@@ -99,6 +101,9 @@ builder.Services.AddHealthChecks()
      .AddDbContextCheck<HarmonyContext>("database", tags: ["ready"]);
 
 var app = builder.Build();
+
+// Before migrations and before listening: a bad identity setting stops the Api here (spec #44).
+app.ValidateIdentitySettings();
 
 app.UseCors("wasm");
 
