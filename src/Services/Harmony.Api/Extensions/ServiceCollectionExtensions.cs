@@ -81,6 +81,7 @@ namespace Harmony.Api.Extensions
         {
             services.AddScoped<IRoleClaimService, RoleClaimService>();
             services.AddScoped<ITokenService, IdentityService>();
+            services.AddScoped<IUserSessionService, UserSessionService>();
             services.AddScoped<IRoleService, RoleService>();
             services.AddScoped<IAccountService, AccountService>();
             services.AddScoped<IUserService, UserService>();
@@ -278,7 +279,8 @@ namespace Harmony.Api.Extensions
                 .AddScoped<IDatabaseSeeder, DemoAccountsSeeder>()
                 .AddScoped<IDatabaseSeeder, InitialAdministratorSeeder>()
                 .AddScoped<IDatabaseSeeder, DatabaseUsersSeeder>()
-                .AddScoped<IDatabaseSeeder, DatabaseWorkspaceSeeder>();
+                .AddScoped<IDatabaseSeeder, DatabaseWorkspaceSeeder>()
+                .AddScoped<IDatabaseSeeder, ExpiredSessionCleanup>();
 
         internal static IServiceCollection AddPostgreDatabase(
             this IServiceCollection services,

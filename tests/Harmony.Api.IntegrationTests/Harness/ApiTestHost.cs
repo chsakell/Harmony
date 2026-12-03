@@ -133,19 +133,21 @@ namespace Harmony.Api.IntegrationTests.Harness
         /// or other settings (spec #44, NFR-311). It starts when a test first reads its <c>Services</c> or creates a
         /// client, and the run disposes it. <paramref name="configure"/> changes <see cref="DefaultSettings"/>; a
         /// removed entry is not set at all. With <paramref name="databaseName"/>, the host uses that database instead,
-        /// as a restarted Api would. Test classes that call this belong to <see cref="SeparateHosts"/>.
+        /// as a restarted Api would. With a <paramref name="clock"/>, the host reads time from it. Test classes that call
+        /// this belong to <see cref="SeparateHosts"/>.
         /// </summary>
         public HarmonyApiFactory CreateFactory(
             string environmentName,
             Action<Dictionary<string, string?>>? configure = null,
-            string? databaseName = null)
+            string? databaseName = null,
+            TimeProvider? clock = null)
         {
             var settings = DefaultSettings();
             configure?.Invoke(settings);
             var connectionString = databaseName is null
                 ? NewDatabaseConnectionString()
                 : new NpgsqlConnectionStringBuilder(Started(container).GetConnectionString()) { Database = databaseName }.ConnectionString;
-            var extra = new HarmonyApiFactory(connectionString, settings, environmentName);
+            var extra = new HarmonyApiFactory(connectionString, settings, environmentName, clock);
             lock (extraFactories)
             {
                 extraFactories.Add(extra);

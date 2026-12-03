@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using System.Text.Json.Serialization;
 using Harmony.Caching.Extensions;
 using Harmony.Integrations.SourceControl.Protos;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 
 Log.Logger = new LoggerConfiguration()
@@ -74,6 +75,8 @@ builder.Services.AddAutoMapper(Assembly.GetExecutingAssembly(), typeof(Automatio
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
 
 builder.Services.AddApplicationServices();
+// Sessions, lockout and the sign-in rate limit read time from here, so tests can move the clock (spec #44).
+builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddMessaging(builder.Configuration);
 
 // gRPC services

@@ -3,7 +3,6 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Security.Cryptography;
 using Harmony.Persistence.Identity;
 using Harmony.Application.Configurations;
 using Harmony.Shared.Wrapper;
@@ -20,13 +19,18 @@ namespace Harmony.Infrastructure.Services.Identity
         private readonly UserManager<HarmonyUser> _userManager;
         private readonly RoleManager<HarmonyRole> _roleManager;
         private readonly IdentityConfiguration _identityConfig;
+        private const string InvalidClientToken = "Invalid Client Token.";
+
         private readonly ISigningKeyProvider _signingKey;
+        private readonly IUserSessionService _sessions;
+        private readonly TimeProvider _time;
         private readonly SignInManager<HarmonyUser> _signInManager;
         //private readonly IStringLocalizer<IdentityService> _localizer;
 
         public IdentityService(
             UserManager<HarmonyUser> userManager, RoleManager<HarmonyRole> roleManager,
             IOptions<IdentityConfiguration> identityConfig, ISigningKeyProvider signingKey,
+            IUserSessionService sessions, TimeProvider time,
             SignInManager<HarmonyUser> signInManager)
         //IStringLocalizer<IdentityService> localizer)
         {
@@ -34,6 +38,8 @@ namespace Harmony.Infrastructure.Services.Identity
             _roleManager = roleManager;
             _identityConfig = identityConfig.Value;
             _signingKey = signingKey;
+            _sessions = sessions;
+            _time = time;
             _signInManager = signInManager;
             //_localizer = localizer;
         }
@@ -69,43 +75,72 @@ namespace Harmony.Infrastructure.Services.Identity
                 return await Result<TokenResponse>.FailAsync("Invalid Credentials.");
             }
 
-            user.RefreshToken = GenerateRefreshToken();
-            user.RefreshTokenExpiryTime = DateTime.Now.AddDays(7);
-
-            await _userManager.UpdateAsync(user);
+            // A new session per sign-in; the user's other devices keep theirs (FR-321, FR-322).
+            var session = await _sessions.StartAsync(user.Id);
 
             var token = await GenerateJwtAsync(user);
             var response = new TokenResponse
             {
                 Token = token,
-                RefreshToken = user.RefreshToken,
+                RefreshToken = session.RenewalToken,
                 UserImageURL = user.ProfilePicture
             };
 
             return await Result<TokenResponse>.SuccessAsync(response);
         }
 
+        /// <summary>
+        /// Renews a session (spec #44, FR-323 to FR-327, FR-355): the access token must be one this Api signed for the
+        /// same user (its expiry ignored), the renewal token the session's current one, the session within its idle
+        /// and absolute expiry, and the account active. Every refusal is the same 200 "Invalid Client Token.".
+        /// </summary>
         public async Task<Result<TokenResponse>> GetRefreshTokenAsync(RefreshTokenRequest model)
         {
-            if (model is null)
+            if (string.IsNullOrEmpty(model?.Token) || string.IsNullOrEmpty(model.RefreshToken))
             {
-                return await Result<TokenResponse>.FailAsync("Invalid Client Token.");
+                return await Result<TokenResponse>.FailAsync(InvalidClientToken);
             }
-            var userPrincipal = GetPrincipalFromExpiredToken(model.Token);
-            var userEmail = userPrincipal.FindFirstValue(ClaimTypes.Email);
-            var user = await _userManager.FindByEmailAsync(userEmail);
-            if (user == null)
-                return await Result<TokenResponse>.FailAsync("User Not Found.");
-            if (user.RefreshToken != model.RefreshToken || user.RefreshTokenExpiryTime <= DateTime.Now)
-                return await Result<TokenResponse>.FailAsync("Invalid Client Token.");
-            var token = GenerateEncryptedToken(GetSigningCredentials(), await GetClaimsAsync(user));
-            user.RefreshToken = GenerateRefreshToken();
-            await _userManager.UpdateAsync(user);
 
-            var response = new TokenResponse { Token = token, RefreshToken = user.RefreshToken, RefreshTokenExpiryTime = user.RefreshTokenExpiryTime };
+            ClaimsPrincipal principal;
+            try
+            {
+                principal = GetPrincipalFromExpiredToken(model.Token);
+            }
+            catch (Exception exception) when (exception is SecurityTokenException or ArgumentException)
+            {
+                return await Result<TokenResponse>.FailAsync(InvalidClientToken);
+            }
+
+            var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+            var sessionId = userId is null ? null : await _sessions.FindLiveAsync(userId, model.RefreshToken);
+            if (sessionId is null)
+            {
+                return await Result<TokenResponse>.FailAsync(InvalidClientToken);
+            }
+
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user is null || !user.IsActive)
+            {
+                await _sessions.EndAsync(sessionId.Value);
+                return await Result<TokenResponse>.FailAsync(InvalidClientToken);
+            }
+
+            var renewed = await _sessions.RotateAsync(sessionId.Value, model.RefreshToken);
+            if (renewed is null)
+            {
+                return await Result<TokenResponse>.FailAsync(InvalidClientToken);
+            }
+
+            var response = new TokenResponse
+            {
+                Token = await GenerateJwtAsync(user),
+                RefreshToken = renewed.RenewalToken,
+                RefreshTokenExpiryTime = renewed.ExpiresUtc,
+            };
             return await Result<TokenResponse>.SuccessAsync(response);
         }
 
+        /// <summary>An access token with the user's current roles and permissions (FR-323).</summary>
         private async Task<string> GenerateJwtAsync(HarmonyUser user)
         {
             var token = GenerateEncryptedToken(GetSigningCredentials(), await GetClaimsAsync(user));
@@ -141,21 +176,17 @@ namespace Harmony.Infrastructure.Services.Identity
             return claims;
         }
 
-        private string GenerateRefreshToken()
-        {
-            var randomNumber = new byte[32];
-            using var rng = RandomNumberGenerator.Create();
-            rng.GetBytes(randomNumber);
-            return Convert.ToBase64String(randomNumber);
-        }
-
+        /// <summary>An access token that expires <c>AccessTokenMinutes</c> after it is issued (FR-320).</summary>
         private string GenerateEncryptedToken(SigningCredentials signingCredentials, IEnumerable<Claim> claims)
         {
+            var now = _time.GetUtcNow().UtcDateTime;
+            var issuedAt = new Claim(JwtRegisteredClaimNames.Iat, EpochTime.GetIntDate(now).ToString(), ClaimValueTypes.Integer64);
             var token = new JwtSecurityToken(
                issuer: _identityConfig.Issuer,
                audience: _identityConfig.Audience,
-               claims: claims,
-               expires: DateTime.UtcNow.AddDays(2),
+               claims: claims.Append(issuedAt),
+               notBefore: now,
+               expires: now.AddMinutes(_identityConfig.AccessTokenMinutes),
                signingCredentials: signingCredentials);
             var tokenHandler = new JwtSecurityTokenHandler();
             var encryptedToken = tokenHandler.WriteToken(token);

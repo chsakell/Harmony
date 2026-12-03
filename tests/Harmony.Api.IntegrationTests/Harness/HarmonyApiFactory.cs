@@ -19,12 +19,14 @@ namespace Harmony.Api.IntegrationTests.Harness
     /// They are host settings (<c>UseSetting</c>) because Program reads the provider, the connection string and the
     /// endpoints from builder.Configuration before Build(), when only host settings are visible.
     /// <paramref name="settings"/> are applied after the harness's own, so a test can change any of them (spec #44,
-    /// NFR-311); a null value clears a setting.
+    /// NFR-311); a null value clears a setting. With a <paramref name="clock"/>, the host reads time from it instead of
+    /// the system clock.
     /// </summary>
     public sealed class HarmonyApiFactory(
         string connectionString,
         IReadOnlyDictionary<string, string?> settings,
-        string environmentName = HarmonyApiFactory.EnvironmentName) : WebApplicationFactory<Program>
+        string environmentName = HarmonyApiFactory.EnvironmentName,
+        TimeProvider? clock = null) : WebApplicationFactory<Program>
     {
         /// <summary>Not Development, so the deployed pipeline (exception handler, HSTS) applies.</summary>
         public const string EnvironmentName = "Testing";
@@ -100,6 +102,12 @@ namespace Harmony.Api.IntegrationTests.Harness
                 testServices.AddSingleton<IStartupFilter>(Recorder);
                 testServices.AddSingleton<ILoggerProvider>(Logs);
                 testServices.ConfigureDbContext<HarmonyContext>(options => options.AddInterceptors(Commands));
+                if (clock is not null)
+                {
+                    testServices.RemoveAll<TimeProvider>();
+                    testServices.AddSingleton(clock);
+                }
+
                 services = testServices;
             });
         }
