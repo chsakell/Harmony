@@ -1,6 +1,6 @@
 ---
 title: The Api issues short-lived HS256 access tokens, signed with a key from secrets, and renews them through hashed per-device sessions
-status: proposed         # proposed | accepted | rejected | superseded | deprecated
+status: accepted         # proposed | accepted | rejected | superseded | deprecated
 date: 2026-12-03
 deciders: chsakell
 work-item: "#44"
