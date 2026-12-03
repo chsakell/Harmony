@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -30,12 +31,15 @@ namespace Harmony.Infrastructure.Services.Identity
         private readonly SignInLockout _lockout;
         private readonly IHostEnvironment _environment;
         private readonly TimeProvider _time;
+        private readonly ILogger<IdentityService> _logger;
 
         public IdentityService(
             UserManager<HarmonyUser> userManager, RoleManager<HarmonyRole> roleManager,
             IOptions<IdentityConfiguration> identityConfig, ISigningKeyProvider signingKey,
-            IUserSessionService sessions, SignInLockout lockout, IHostEnvironment environment, TimeProvider time)
+            IUserSessionService sessions, SignInLockout lockout, IHostEnvironment environment, TimeProvider time,
+            ILogger<IdentityService> logger)
         {
+            _logger = logger;
             _userManager = userManager;
             _roleManager = roleManager;
             _identityConfig = identityConfig.Value;
@@ -60,6 +64,8 @@ namespace Harmony.Infrastructure.Services.Identity
             if (user is null)
             {
                 VerifyAgainstUnknownAccount(password);
+                // Not the submitted email: it may be a mistyped password or someone else's address (NFR-303).
+                _logger.LogInformation("Sign-in failed: unknown account.");
                 return await Result<TokenResponse>.FailAsync(IdentityMessages.GenericSignInFailure);
             }
 
@@ -67,6 +73,7 @@ namespace Harmony.Infrastructure.Services.Identity
             {
                 // No count and no longer lock (FR-334); the verification only keeps the timing alike.
                 await _userManager.CheckPasswordAsync(user, password);
+                _logger.LogInformation("Sign-in failed for {UserId}: the account is locked.", user.Id);
                 return await Result<TokenResponse>.FailAsync(IdentityMessages.GenericSignInFailure);
             }
 
@@ -77,7 +84,21 @@ namespace Harmony.Infrastructure.Services.Identity
             if (!passwordValid || published)
             {
                 // Outside Development the published password counts as a wrong one (FR-316).
-                await _lockout.RecordFailureAsync(user);
+                if (published)
+                {
+                    _logger.LogWarning("Sign-in refused for {UserId}: the published password is not accepted outside Development.", user.Id);
+                }
+                else
+                {
+                    _logger.LogInformation("Sign-in failed for {UserId}: wrong password.", user.Id);
+                }
+
+                if (await _lockout.RecordFailureAsync(user))
+                {
+                    _logger.LogWarning("Account {UserId} locked for {LockoutMinutes} minutes after {LockoutAttempts} failed sign-ins.",
+                        user.Id, _identityConfig.LockoutMinutes, _identityConfig.LockoutAttempts);
+                }
+
                 return await Result<TokenResponse>.FailAsync(IdentityMessages.GenericSignInFailure);
             }
 

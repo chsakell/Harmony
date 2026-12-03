@@ -24,10 +24,10 @@ namespace Harmony.Api.IntegrationTests.Identity
     [Collection(SeparateHosts.Name)]
     public class SeedingTests(ApiTestHost host)
     {
-        private const string AdminEmail = "admin@harmony.com";
+        internal const string AdminEmail = "admin@harmony.com";
         private const string JohnEmail = "john@harmony.com";
         private const string OwnerEmail = "owner@example.test";
-        private const string OwnerPassword = "a-long-and-unusual-password";
+        internal const string OwnerPassword = "a-long-and-unusual-password";
 
         [Fact]
         [Trait("Requirement", "FR-310")]
@@ -198,14 +198,14 @@ namespace Harmony.Api.IntegrationTests.Identity
             settings["InitialAdministrator:Password"] = OwnerPassword;
         }
 
-        private static void WithAdminAsInitial(Dictionary<string, string?> settings)
+        internal static void WithAdminAsInitial(Dictionary<string, string?> settings)
         {
             settings["InitialAdministrator:Email"] = AdminEmail;
             settings["InitialAdministrator:Password"] = OwnerPassword;
         }
 
         /// <summary>A database with the demo accounts and the published password, as an install before #44 has.</summary>
-        private static async Task<HarmonyApiFactory> UpgradedInstallAsync(ApiTestHost api)
+        internal static async Task<HarmonyApiFactory> UpgradedInstallAsync(ApiTestHost api)
         {
             var development = api.CreateFactory(Environments.Development);
             (await UsersAsync(development)).Count.ShouldBe(2);
@@ -219,7 +219,7 @@ namespace Harmony.Api.IntegrationTests.Identity
                 .ToListAsync(TestContext.Current.CancellationToken);
         }
 
-        private static async Task<HarmonyUser> UserAsync(HarmonyApiFactory factory, string email)
+        internal static async Task<HarmonyUser> UserAsync(HarmonyApiFactory factory, string email)
         {
             using var scope = factory.Services.CreateScope();
             return (await scope.ServiceProvider.GetRequiredService<UserManager<HarmonyUser>>().FindByEmailAsync(email)).ShouldNotBeNull();

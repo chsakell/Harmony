@@ -300,16 +300,23 @@ namespace Harmony.Api.Extensions
             this IServiceCollection services,
             IConfiguration configuration)
             => services
-                .AddDbContext<HarmonyContext>(options =>
+                .AddDbContext<HarmonyContext>((provider, options) =>
                 {
                     options.UseSqlServer(configuration.GetConnectionString("HarmonyConnection"),
                         options => options.MigrationsAssembly("Harmony.Persistence.Migrations.SqlServer"));
 
                     options.LogTo(s => System.Diagnostics.Debug.WriteLine(s));
                     options.EnableDetailedErrors(true);
-                    options.EnableSensitiveDataLogging(true);
+                    options.EnableSensitiveDataLogging(SensitiveDataLogging(provider));
                 })
                 .AddSeeders();
+
+        /// <summary>
+        /// SQL parameter values in the logs only in Development: elsewhere they would log the email submitted at
+        /// sign-in and other personal data (spec #44, NFR-303).
+        /// </summary>
+        private static bool SensitiveDataLogging(IServiceProvider provider) =>
+            provider.GetRequiredService<IHostEnvironment>().IsDevelopment();
 
         /// <summary>The startup seeders, run in <see cref="IDatabaseSeeder.Order"/> (spec #44, FR-310 to FR-317).</summary>
         private static IServiceCollection AddSeeders(this IServiceCollection services)
@@ -327,7 +334,7 @@ namespace Harmony.Api.Extensions
         {
             AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
             return services
-                        .AddDbContext<HarmonyContext>(options =>
+                        .AddDbContext<HarmonyContext>((provider, options) =>
                         {
                             options.UseNpgsql(configuration
                                 .GetConnectionString("HarmonyConnection"),
@@ -335,7 +342,7 @@ namespace Harmony.Api.Extensions
 
                             options.LogTo(s => System.Diagnostics.Debug.WriteLine(s));
                             options.EnableDetailedErrors(true);
-                            options.EnableSensitiveDataLogging(true);
+                            options.EnableSensitiveDataLogging(SensitiveDataLogging(provider));
                         })
                         .AddSeeders();
         }

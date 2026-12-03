@@ -20,18 +20,20 @@ namespace Harmony.Infrastructure.Services.Identity
 
         /// <summary>
         /// Counts a failed sign-in; at <c>LockoutAttempts</c> the account is locked for <c>LockoutMinutes</c> and its
-        /// count goes back to 0 (FR-333).
+        /// count goes back to 0 (FR-333). Returns whether this failure locked the account.
         /// </summary>
-        public async Task RecordFailureAsync(HarmonyUser user)
+        public async Task<bool> RecordFailureAsync(HarmonyUser user)
         {
             user.AccessFailedCount++;
-            if (user.AccessFailedCount >= _settings.LockoutAttempts)
+            var locks = user.AccessFailedCount >= _settings.LockoutAttempts;
+            if (locks)
             {
                 user.LockoutEnd = time.GetUtcNow().AddMinutes(_settings.LockoutMinutes);
                 user.AccessFailedCount = 0;
             }
 
             await users.UpdateAsync(user);
+            return locks;
         }
 
         /// <summary>Sets the failed count back to 0 after a correct password (FR-356).</summary>
