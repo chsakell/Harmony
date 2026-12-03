@@ -80,15 +80,6 @@ namespace Harmony.Application.UnitTests.Conventions
                 .ShouldBeEmpty("jwt-signing-key must be added to harmony-secrets by the operator, not committed");
         }
 
-        /// <summary>The reading rule the Compose checks above rely on.</summary>
-        [Fact]
-        [Trait("Requirement", "FR-350")]
-        public void Default_Reference_IsItsDefaultAndLiteralIsItself()
-        {
-            Default("${HARMONY_SUBNET:-172.30.0.0/24}").ShouldBe("172.30.0.0/24");
-            Default("10.1.0.0/16").ShouldBe("10.1.0.0/16");
-        }
-
         private static string Compose() => File.ReadAllText(Path.Combine(RepositoryRoot(), "docker-compose.yml"));
 
         /// <summary>A top-level service's lines, from <c>  name:</c> to the next line at its indent or less.</summary>

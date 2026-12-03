@@ -25,7 +25,8 @@
 #      on the network HARMONY_SUBNET (default 172.30.0.0/24); other containers get addresses from HARMONY_IP_RANGE
 #      (default 172.30.0.0/25). Run `docker compose down` once, so the network is re-created; if the subnet is in use,
 #      set all three. Docker Desktop shows every caller to the containers as the network's Docker gateway address,
-#      so there all callers share one sign-in rate limit; on Linux the gateway sees each caller's own address.
+#      so there all callers share one sign-in rate limit. On Linux the gateway sees a remote caller's own address,
+#      but callers on the host itself (through docker-proxy) also arrive from that Docker gateway address.
 #   4. `docker compose up -d`. The Api migrates the database, then refuses tokens signed with the old key: every user
 #      signs in once.
 #   5. Remove AppConfiguration__Secret from any custom configuration; it is ignored.
