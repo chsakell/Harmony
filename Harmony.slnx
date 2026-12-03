@@ -95,6 +95,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Harmony.Api.IntegrationTests/Harmony.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Harmony.ApiGateway.UnitTests/Harmony.ApiGateway.UnitTests.csproj" />
     <Project Path="tests/Harmony.Application.UnitTests/Harmony.Application.UnitTests.csproj" />
     <Project Path="tests/Harmony.Infrastructure.IntegrationTests/Harmony.Infrastructure.IntegrationTests.csproj" />
     <Project Path="tests/Harmony.Infrastructure.UnitTests/Harmony.Infrastructure.UnitTests.csproj" />
