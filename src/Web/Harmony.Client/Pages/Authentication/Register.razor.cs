@@ -1,4 +1,4 @@
-﻿using Harmony.Application.Requests.Identity;
+﻿using Harmony.Client.Infrastructure.Models.Account;
 using MudBlazor;
 
 
@@ -7,13 +7,13 @@ namespace Harmony.Client.Pages.Authentication
     public partial class Register
     {
         private bool _signingUp = false;
-        private RegisterRequest _registerUserModel = new();
+        private RegisterModel _registerUserModel = new();
 
         private async Task SubmitAsync()
         {
             _signingUp = true;
 
-            var response = await _userManager.RegisterUserAsync(_registerUserModel);
+            var response = await _userManager.RegisterUserAsync(_registerUserModel.ToRequest());
 
             _signingUp = false;
 
@@ -21,7 +21,7 @@ namespace Harmony.Client.Pages.Authentication
             {
                 _snackBar.Add(response.Messages[0], Severity.Success);
                 _navigationManager.NavigateTo("/login");
-                _registerUserModel = new RegisterRequest();
+                _registerUserModel = new RegisterModel();
             }
             else
             {

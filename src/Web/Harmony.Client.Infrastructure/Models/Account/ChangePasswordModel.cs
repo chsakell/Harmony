@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Harmony.Shared.Constants.User;
 
 namespace Harmony.Client.Infrastructure.Models.Account
 {
@@ -7,8 +8,10 @@ namespace Harmony.Client.Infrastructure.Models.Account
         [Required]
         public string CurrentPassword { get; set; }
 
+        /// <summary>Checked for length before anything is sent (spec #44, FR-345).</summary>
         [Required]
-        [MinLength(6)]
+        [MinLength(PasswordPolicy.MinimumLength, ErrorMessage = PasswordPolicy.TooShortMessage)]
+        [MaxLength(PasswordPolicy.MaximumLength, ErrorMessage = PasswordPolicy.TooLongMessage)]
         public string NewPassword { get; set; }
 
         [Required]
