@@ -82,47 +82,21 @@ namespace Harmony.Client.Infrastructure.Managers.Identity.Authentication
             return await Result.SuccessAsync();
         }
 
-        public async Task<string> RefreshToken()
+        public async Task<string> RenewAsync(string accessToken, string renewalToken)
         {
-            var token = await _localStorage.GetItemAsync<string>(StorageConstants.Local.AuthToken);
-            var refreshToken = await _localStorage.GetItemAsync<string>(StorageConstants.Local.RefreshToken);
-
-            var response = await _httpClient.PostAsJsonAsync(Routes.TokenEndpoints.Refresh, new RefreshTokenRequest { Token = token, RefreshToken = refreshToken });
-
+            var response = await _httpClient.PostAsJsonAsync(Routes.TokenEndpoints.Refresh,
+                new RefreshTokenRequest { Token = accessToken, RefreshToken = renewalToken });
             var result = await response.ToResult<TokenResponse>();
-
             if (!result.Succeeded)
             {
-                throw new ApplicationException(_localizer["Something went wrong during the refresh token action"]);
+                return null;
             }
 
-            token = result.Data.Token;
-            refreshToken = result.Data.RefreshToken;
+            var token = result.Data.Token;
             await _localStorage.SetItemAsync(StorageConstants.Local.AuthToken, token);
-            await _localStorage.SetItemAsync(StorageConstants.Local.RefreshToken, refreshToken);
+            await _localStorage.SetItemAsync(StorageConstants.Local.RefreshToken, result.Data.RefreshToken);
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             return token;
-        }
-
-        public async Task<string> TryRefreshToken()
-        {
-            //check if token exists
-            var availableToken = await _localStorage.GetItemAsync<string>(StorageConstants.Local.RefreshToken);
-            if (string.IsNullOrEmpty(availableToken)) return string.Empty;
-            var authState = await _authenticationStateProvider.GetAuthenticationStateAsync();
-            var user = authState.User;
-            var exp = user.FindFirst(c => c.Type.Equals("exp"))?.Value;
-            var expTime = DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(exp));
-            var timeUTC = DateTime.UtcNow;
-            var diff = expTime - timeUTC;
-            if (diff.TotalMinutes <= 1)
-                return await RefreshToken();
-            return string.Empty;
-        }
-
-        public async Task<string> TryForceRefreshToken()
-        {
-            return await RefreshToken();
         }
     }
 }

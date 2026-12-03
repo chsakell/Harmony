@@ -1,10 +1,8 @@
-using System.Net.Http.Headers;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using Grpc.Net.Client;
 using Harmony.Infrastructure.IntegrationTests.Harness;
 using Harmony.Integrations.SourceControl.Protos;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -26,7 +24,8 @@ namespace Harmony.Api.IntegrationTests.Harness
         private string? previousDirectory;
         private HarmonyApiFactory? factory;
         private string? databaseName;
-        private string? secret;
+        private string? signingKey;
+        private readonly List<HarmonyApiFactory> extraFactories = [];
         private TestUser? owner;
         private TestUser? nonMember;
         private TestUser? observer;
@@ -45,8 +44,8 @@ namespace Harmony.Api.IntegrationTests.Harness
         /// <summary>The name of this run's database on the container.</summary>
         public string DatabaseName => Started(databaseName);
 
-        /// <summary>The JWT signing secret generated for this run (FR-007).</summary>
-        public string Secret => Started(secret);
+        /// <summary>The JWT signing key generated for this run (FR-007; spec #44, FR-301).</summary>
+        public string SigningKey => Started(signingKey);
 
         public string ContainerName => Started(container).Name;
 
@@ -90,6 +89,9 @@ namespace Harmony.Api.IntegrationTests.Harness
         /// <summary>Counts the database commands of a block of test code (spec #27, NFR-203).</summary>
         public CommandCounter Commands => Started(factory).Commands;
 
+        /// <summary>Counts password-hash verifications by password (spec #44, NFR-304).</summary>
+        public PasswordHashCounter PasswordHashes => Started(factory).PasswordHashes;
+
         /// <summary>
         /// Starts a PostgreSQL container through <see cref="DockerGuard"/>; <paramref name="configure"/> lets a test
         /// point it at an unreachable Docker endpoint (FR-003).
@@ -111,21 +113,7 @@ namespace Harmony.Api.IntegrationTests.Harness
         /// A client for the in-memory server. HTTPS base address and no redirects, so UseHttpsRedirection never
         /// answers in place of the endpoint. With a <paramref name="token"/>, every request carries it as a bearer token.
         /// </summary>
-        public HttpClient CreateClient(string? token = null)
-        {
-            var client = Started(factory).CreateClient(new WebApplicationFactoryClientOptions
-            {
-                BaseAddress = new Uri("https://localhost"),
-                AllowAutoRedirect = false,
-            });
-
-            if (token is not null)
-            {
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            }
-
-            return client;
-        }
+        public HttpClient CreateClient(string? token = null) => Started(factory).CreateApiClient(token);
 
         /// <summary>
         /// A gRPC channel to the in-memory server, with no credentials (FR-105). HTTPS address, for the same reason as
@@ -134,9 +122,63 @@ namespace Harmony.Api.IntegrationTests.Harness
         public GrpcChannel CreateGrpcChannel() =>
             GrpcChannel.ForAddress("https://localhost", new GrpcChannelOptions { HttpHandler = Started(factory).Server.CreateHandler() });
 
+        /// <summary>
+        /// The settings every host of the run gets, on top of the factory's own: the run's signing key (spec #44,
+        /// FR-301).
+        /// </summary>
+        public Dictionary<string, string?> DefaultSettings() => new()
+        {
+            ["IdentityConfiguration:SigningKey"] = Started(signingKey),
+            // Every test signs in from the same (null) address; the rate-limit tests remove this (spec #44, FR-330).
+            ["IdentityConfiguration:SignInRequestsPerMinute"] = "10000",
+        };
+
+        /// <summary>
+        /// A second Api host on its own new database on the run's container, for tests that need another environment
+        /// or other settings (spec #44, NFR-311). It starts when a test first reads its <c>Services</c> or creates a
+        /// client, and the run disposes it. <paramref name="configure"/> changes <see cref="DefaultSettings"/>; a
+        /// removed entry is not set at all. With <paramref name="databaseName"/>, the host uses that database instead,
+        /// as a restarted Api would. With a <paramref name="clock"/>, the host reads time from it. Test classes that call
+        /// this belong to <see cref="SeparateHosts"/>.
+        /// </summary>
+        public HarmonyApiFactory CreateFactory(
+            string environmentName,
+            Action<Dictionary<string, string?>>? configure = null,
+            string? databaseName = null,
+            TimeProvider? clock = null)
+        {
+            var settings = DefaultSettings();
+            configure?.Invoke(settings);
+            var connectionString = databaseName is null
+                ? NewDatabaseConnectionString()
+                : new NpgsqlConnectionStringBuilder(Started(container).GetConnectionString()) { Database = databaseName }.ConnectionString;
+            var extra = new HarmonyApiFactory(connectionString, settings, environmentName, clock);
+            lock (extraFactories)
+            {
+                extraFactories.Add(extra);
+            }
+
+            return extra;
+        }
+
+        /// <summary>Whether <paramref name="name"/> exists on the run's container: a host that stopped early made none.</summary>
+        public async Task<bool> DatabaseExistsAsync(string name)
+        {
+            await using var connection = new NpgsqlConnection(Started(container).GetConnectionString());
+            await connection.OpenAsync();
+            await using var command = new NpgsqlCommand("SELECT 1 FROM pg_database WHERE datname = @name", connection);
+            command.Parameters.AddWithValue("name", name);
+            return await command.ExecuteScalarAsync() is not null;
+        }
+
         public ValueTask DisposeAsync() => RunAllAsync(
             async () =>
             {
+                foreach (var extra in extraFactories)
+                {
+                    await extra.DisposeAsync();
+                }
+
                 if (factory is not null)
                 {
                     await factory.DisposeAsync();
@@ -207,16 +249,14 @@ namespace Harmony.Api.IntegrationTests.Harness
             previousDirectory = Directory.GetCurrentDirectory();
             Directory.SetCurrentDirectory(folder);
 
-            databaseName = "h_" + Guid.NewGuid().ToString("N")[..8];
-            var connectionString = new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = databaseName }.ConnectionString;
-            secret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
-
-            factory = new HarmonyApiFactory(connectionString, secret);
+            signingKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+            factory = new HarmonyApiFactory(NewDatabaseConnectionString(), DefaultSettings());
+            databaseName = factory.DatabaseName;
 
             // Services starts the server: Program runs to app.Run(), migrating and seeding the database on the way.
             await Task.Run(() => factory.Services);
 
-            tokens = new TestTokens(secret);
+            tokens = new TestTokens(signingKey);
             owner = await TestUsers.CreateAsync(factory.Services, "owner");
             nonMember = await TestUsers.CreateAsync(factory.Services, "nonmember");
             observer = await TestUsers.CreateAsync(factory.Services, "observer");
@@ -224,6 +264,12 @@ namespace Harmony.Api.IntegrationTests.Harness
             workspaceInsider = await TestUsers.CreateAsync(factory.Services, "insider");
             publicReader = await TestUsers.CreateAsync(factory.Services, "publicreader");
         }
+
+        private string NewDatabaseConnectionString() =>
+            new NpgsqlConnectionStringBuilder(Started(container).GetConnectionString())
+            {
+                Database = "h_" + Guid.NewGuid().ToString("N")[..8],
+            }.ConnectionString;
 
         private T Started<T>(T? value)
             where T : class =>

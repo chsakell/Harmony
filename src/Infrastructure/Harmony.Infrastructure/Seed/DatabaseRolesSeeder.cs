@@ -4,7 +4,6 @@ using Harmony.Persistence.DbContext;
 using Harmony.Persistence.Identity;
 using Harmony.Shared.Constants.Permission;
 using Harmony.Shared.Constants.Role;
-using Harmony.Shared.Constants.User;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -12,8 +11,9 @@ using Microsoft.Extensions.Logging;
 namespace Harmony.Infrastructure.Seed
 {
     /// <summary>
-    /// Seeder for admin and basic user roles (optional)
-    /// Adds two users
+    /// Creates the Administrator and Basic roles if missing and gives Administrator every registered permission, in
+    /// every environment (spec #44, FR-310). Accounts are seeded by <see cref="DemoAccountsSeeder"/> (Development) and
+    /// <see cref="InitialAdministratorSeeder"/> (outside Development).
     /// </summary>
     public class DatabaseRolesSeeder : IDatabaseSeeder
     {
@@ -22,17 +22,14 @@ namespace Harmony.Infrastructure.Seed
         private readonly ILogger<DatabaseRolesSeeder> _logger;
         private readonly IStringLocalizer<DatabaseRolesSeeder> _localizer;
         private readonly HarmonyContext _db;
-        private readonly UserManager<HarmonyUser> _userManager;
         private readonly RoleManager<HarmonyRole> _roleManager;
 
         public DatabaseRolesSeeder(
-            UserManager<HarmonyUser> userManager,
             RoleManager<HarmonyRole> roleManager,
             HarmonyContext db,
             ILogger<DatabaseRolesSeeder> logger,
             IStringLocalizer<DatabaseRolesSeeder> localizer)
         {
-            _userManager = userManager;
             _roleManager = roleManager;
             _db = db;
             _logger = logger;
@@ -45,59 +42,25 @@ namespace Harmony.Infrastructure.Seed
 
             try
             {
-                await AddAdministrator();
-                await AddBasicUser();
+                await AddAdministratorRole();
+                await AddBasicRole();
                 await _db.SaveChangesAsync();
             }
             catch (Exception ex)
             {
                 Console.WriteLine(ex);
             }
-            
         }
 
-        private async Task AddAdministrator()
+        private async Task AddAdministratorRole()
         {
-            //Check if Role Exists
-            var adminRole = new HarmonyRole(RoleConstants.AdministratorRole, _localizer["Administrator role with full permissions"]);
             var adminRoleInDb = await _roleManager.FindByNameAsync(RoleConstants.AdministratorRole);
 
             if (adminRoleInDb == null)
             {
-                await _roleManager.CreateAsync(adminRole);
+                await _roleManager.CreateAsync(new HarmonyRole(RoleConstants.AdministratorRole, _localizer["Administrator role with full permissions"]));
                 adminRoleInDb = await _roleManager.FindByNameAsync(RoleConstants.AdministratorRole);
                 _logger.LogInformation(_localizer["Seeded Administrator Role."]);
-            }
-            //Check if User Exists
-            var superUser = new HarmonyUser
-            {
-                FirstName = "John",
-                LastName = "Smith",
-                Email = "admin@harmony.com",
-                UserName = "administrator",
-                EmailConfirmed = true,
-                PhoneNumberConfirmed = true,
-                DateCreated = DateTime.Now,
-                IsActive = true
-            };
-
-            var superUserInDb = await _userManager.FindByEmailAsync(superUser.Email);
-
-            if (superUserInDb == null)
-            {
-                var userCreateResult = await _userManager.CreateAsync(superUser, UserConstants.DefaultPassword);
-                var result = await _userManager.AddToRoleAsync(superUser, RoleConstants.AdministratorRole);
-                if (result.Succeeded)
-                {
-                    _logger.LogInformation(_localizer["Seeded Default SuperAdmin User."]);
-                }
-                else
-                {
-                    foreach (var error in result.Errors)
-                    {
-                        _logger.LogError(error.Description);
-                    }
-                }
             }
 
             foreach (var permission in Permissions.GetRegisteredPermissions())
@@ -106,36 +69,12 @@ namespace Harmony.Infrastructure.Seed
             }
         }
 
-        private async Task AddBasicUser()
+        private async Task AddBasicRole()
         {
-            //Check if Role Exists
-            var basicRole = new HarmonyRole(RoleConstants.BasicRole, _localizer["Basic role with default permissions"]);
-            var basicRoleInDb = await _roleManager.FindByNameAsync(RoleConstants.BasicRole);
-            if (basicRoleInDb == null)
+            if (await _roleManager.FindByNameAsync(RoleConstants.BasicRole) == null)
             {
-                await _roleManager.CreateAsync(basicRole);
+                await _roleManager.CreateAsync(new HarmonyRole(RoleConstants.BasicRole, _localizer["Basic role with default permissions"]));
                 _logger.LogInformation(_localizer["Seeded Basic Role."]);
-            }
-            //Check if User Exists
-            var basicUser = new HarmonyUser
-            {
-                FirstName = "John",
-                LastName = "Doe",
-                Email = "john@harmony.com",
-                UserName = "johndoe",
-                EmailConfirmed = true,
-                PhoneNumberConfirmed = true,
-                DateCreated = DateTime.Now,
-                IsActive = true
-            };
-
-            var basicUserInDb = await _userManager.FindByEmailAsync(basicUser.Email);
-
-            if (basicUserInDb == null)
-            {
-                await _userManager.CreateAsync(basicUser, UserConstants.DefaultPassword);
-                await _userManager.AddToRoleAsync(basicUser, RoleConstants.BasicRole);
-                _logger.LogInformation(_localizer["Seeded User with Basic Role."]);
             }
         }
     }

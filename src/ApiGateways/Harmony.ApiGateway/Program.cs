@@ -1,3 +1,4 @@
+using Harmony.ApiGateway;
 using Ocelot.DependencyInjection;
 using Ocelot.Middleware;
 
@@ -9,7 +10,9 @@ builder.AddServiceDefaults();
 builder.Services.AddCors();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddOcelot();
+builder.Services.AddHttpContextAccessor();
+// Named by the /core route in ocelot.json and ocelot.docker.json (spec #44, FR-332).
+builder.Services.AddOcelot().AddDelegatingHandler<ForwardedForHandler>();
 builder.Services.AddSwaggerForOcelot(builder.Configuration);
 
 builder.Configuration.AddJsonFile("ocelot.json");

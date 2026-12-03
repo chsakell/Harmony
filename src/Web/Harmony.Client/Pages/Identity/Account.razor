@@ -1,5 +1,6 @@
 ﻿@page "/account/"
 @using Harmony.Domain.Enums
+@using Harmony.Shared.Constants.User
 @inject Microsoft.Extensions.Localization.IStringLocalizer<Account> localizer
 
 
@@ -93,7 +94,7 @@
                                         <MudGrid>
                                             <MudItem xs="12" sm="6">
                                                 <MudTextField For="@(() => _changePassword.NewPassword)" InputType="@_passwordInput" Adornment="Adornment.End" AdornmentIcon="@_passwordInputIcon"
-                                                              OnAdornmentClick="TogglePasswordVisibility" @bind-Value="_changePassword.NewPassword" Label="New Password" />
+                                                              OnAdornmentClick="TogglePasswordVisibility" @bind-Value="_changePassword.NewPassword" Label="New Password" HelperText="@PasswordPolicy.HelperText" />
                                             </MudItem>
                                             <MudItem xs="12" sm="6">
                                                 <MudTextField For="@(() => _changePassword.ConfirmPassword)" InputType="InputType.Password" @bind-Value="_changePassword.ConfirmPassword" Label="Confirm new password" />

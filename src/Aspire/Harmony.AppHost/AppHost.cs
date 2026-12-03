@@ -7,8 +7,9 @@
 // services already read (ConnectionStrings__*, BrokerConfiguration__*, MongoDB__ConnectionURI, ...), and collects
 // traces, metrics and logs in the Aspire dashboard.
 //
-// Data survives restarts: containers are Persistent and use named Docker volumes (harmony-*-data). Passwords are
-// generated once and stored in this project's user secrets (Parameters:*) - keep them, the volumes are initialized with them.
+// Data survives restarts: containers are Persistent and use named Docker volumes (harmony-*-data). Passwords and the
+// Api's JWT signing key are generated once and stored in this project's user secrets (Parameters:*) - keep them, the
+// volumes are initialized with them.
 //
 // Configuration (appsettings.json, user secrets, or environment variables like Harmony__DatabaseProvider):
 //   Harmony:DatabaseProvider    SqlServer (default) | PostgreSQL | LocalSqlServer
@@ -146,8 +147,13 @@ if (enableElasticsearch)
 // starts first (it owns the Harmony database) and its calls to Automations / SourceControl happen per request.
 // ElasticConfiguration:Uri is not waited for - the Serilog sink is optional and logs always reach the dashboard.
 // ------------------------------------------------------------------------------------------------------------------
+// The Api's JWT signing key is generated once and kept in user secrets (Parameters:jwt-signing-key), so sign-ins survive
+// restarts (spec #44, FR-304). Deleting it signs everyone out once.
+var jwtSigningKey = builder.AddGeneratedSecret("jwt-signing-key", minLength: 64);
+
 var api = builder.AddProject<Projects.Harmony_Api>("api", launchProfileName: "https")
     .WithHarmonyDefaults(elasticsearchEndpoint)
+    .WithEnvironment("IdentityConfiguration__SigningKey", jwtSigningKey)
     .WithDatabase(harmonyDb, "HarmonyConnection", servicesDatabaseProvider)
     .WithMessageBroker(rabbitmq, rabbitmqUser, rabbitmqPassword)
     .WithRedisCache(redis)
@@ -220,11 +226,11 @@ builder.Build().Run();
 internal static class HarmonyResourceBuilderExtensions
 {
     /// <summary>
-    /// A secret generated on first run and persisted in the AppHost user secrets (Parameters:{name}).
-    /// No special characters, so the value is safe inside URIs and connection strings.
+    /// A secret of at least <paramref name="minLength"/> characters, generated on first run and persisted in the AppHost
+    /// user secrets (Parameters:{name}). No special characters, so the value is safe inside URIs and connection strings.
     /// </summary>
-    public static IResourceBuilder<ParameterResource> AddGeneratedSecret(this IDistributedApplicationBuilder builder, string name) =>
-        builder.AddParameter(name, new GenerateParameterDefault { MinLength = 24, Special = false }, secret: true, persist: true);
+    public static IResourceBuilder<ParameterResource> AddGeneratedSecret(this IDistributedApplicationBuilder builder, string name, int minLength = 24) =>
+        builder.AddParameter(name, new GenerateParameterDefault { MinLength = minLength, Special = false }, secret: true, persist: true);
 
     /// <summary>Health check, OTLP service name and Elasticsearch sink settings shared by all Harmony services.</summary>
     public static IResourceBuilder<ProjectResource> WithHarmonyDefaults(

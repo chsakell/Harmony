@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using System.Text.Json.Serialization;
 using Harmony.Caching.Extensions;
 using Harmony.Integrations.SourceControl.Protos;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 
 Log.Logger = new LoggerConfiguration()
@@ -26,7 +27,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
 // writeToProviders: Serilog events also flow to the OpenTelemetry logger (Aspire dashboard / OTLP)
-builder.Host.UseSerilog(SeriLogger.Configure, writeToProviders: true);
+// preserveStaticLogger: the host keeps its own logger instead of writing through the static Log.Logger, so a second
+// host in the same process (the Api tests start several) neither takes over nor, when disposed, silences its logs.
+builder.Host.UseSerilog(SeriLogger.Configure, preserveStaticLogger: true, writeToProviders: true);
 
 // Add services to the container.
 builder.Services.AddLocalization(options =>
@@ -62,7 +65,10 @@ builder.Services.RegisterSwagger();
 builder.Services.AddInfrastructureMappings();
 builder.Services.AddSqlServerRepositories();
 builder.Services.AddIdentityServices();
-builder.Services.AddJwtAuthentication(builder.Services.GetApplicationSettings(builder.Configuration));
+builder.Services.AddApplicationSettings(builder.Configuration);
+builder.Services.AddIdentitySettings(builder.Configuration);
+builder.Services.AddJwtAuthentication();
+builder.Services.AddSignInProtection();
 
 builder.Services.AddSignalR();
 builder.Services.AddClientNotificationService();
@@ -72,6 +78,8 @@ builder.Services.AddAutoMapper(Assembly.GetExecutingAssembly(), typeof(Automatio
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
 
 builder.Services.AddApplicationServices();
+// Sessions, lockout and the sign-in rate limit read time from here, so tests can move the clock (spec #44).
+builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddMessaging(builder.Configuration);
 
 // gRPC services
@@ -99,6 +107,12 @@ builder.Services.AddHealthChecks()
      .AddDbContextCheck<HarmonyContext>("database", tags: ["ready"]);
 
 var app = builder.Build();
+
+// Before migrations and before listening: a bad identity setting stops the Api here (spec #44).
+app.ValidateIdentitySettings();
+
+// First, so everything after it, the sign-in rate limit included, sees the client address (spec #44, FR-331).
+app.UseForwardedHeaders();
 
 app.UseCors("wasm");
 
