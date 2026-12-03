@@ -12,6 +12,20 @@
 # Credentials come from .env (copy .env.example to .env); the defaults below are for local development only.
 # Database data lives in named volumes (harmony_*-data) and survives `docker compose down` / container re-creation.
 # `docker compose down -v` deletes the volumes (and all data).
+#
+# The Api runs as Production: it creates no demo accounts and needs a signing key. Every compose command stops with a
+# message until HARMONY_JWT_SIGNING_KEY is set in .env. Set HARMONY_ADMIN_EMAIL and HARMONY_ADMIN_PASSWORD (12 to 128
+# characters) to create the first administrator; without them no account exists and nobody can sign in.
+#
+# Upgrading from 3.0.0 or earlier:
+#   1. Generate a key of at least 32 bytes (openssl rand -base64 48) and set HARMONY_JWT_SIGNING_KEY in .env.
+#   2. Set HARMONY_ADMIN_EMAIL to an administrator's email and HARMONY_ADMIN_PASSWORD to a new password; if that
+#      account still has the published password, the Api replaces it at startup.
+#   3. The Api trusts X-Forwarded-For only from the compose network, HARMONY_SUBNET (default 172.30.0.0/24). Run
+#      `docker compose down` once, so the network is re-created with that subnet; set HARMONY_SUBNET if it is in use.
+#   4. `docker compose up -d`. The Api migrates the database, then refuses tokens signed with the old key: every user
+#      signs in once.
+#   5. Remove AppConfiguration__Secret from any custom configuration; it is ignored.
 
 name: harmony
 
@@ -54,8 +68,16 @@ services:
     restart: always
     environment:
       <<: [*harmony-service-env, *broker-env]
+      # Production: no demo accounts, and the signing key is required (spec #44, FR-350).
+      ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_HTTPS_PORT: 7097
       OTEL_SERVICE_NAME: api
+      IdentityConfiguration__SigningKey: ${HARMONY_JWT_SIGNING_KEY:?Set HARMONY_JWT_SIGNING_KEY in .env (openssl rand -base64 48)}
+      # The gateway reaches the Api over this network; X-Forwarded-For is trusted only from it.
+      IdentityConfiguration__TrustedProxies__0: ${HARMONY_SUBNET:-172.30.0.0/24}
+      # Optional: both or neither. Creates the first administrator, or replaces its published password.
+      InitialAdministrator__Email: ${HARMONY_ADMIN_EMAIL:-}
+      InitialAdministrator__Password: ${HARMONY_ADMIN_PASSWORD:-}
       DatabaseProvider: SqlServer
       ConnectionStrings__HarmonyConnection: Server=harmony-sql-server;Database=Harmony;User Id=sa;Password=${SQL_SA_PASSWORD:-%HarmonyTeams100};TrustServerCertificate=True
       AppEndpointConfiguration__AutomationEndpoint: https://harmony-automations:443/
@@ -330,6 +352,13 @@ services:
     ports:
       - "18888:18888"
     restart: unless-stopped
+
+networks:
+  default:
+    # A fixed subnet, so the Api can name the gateway's network in TrustedProxies (spec #44, FR-350).
+    ipam:
+      config:
+        - subnet: ${HARMONY_SUBNET:-172.30.0.0/24}
 
 volumes:
   sqlserver-data:
