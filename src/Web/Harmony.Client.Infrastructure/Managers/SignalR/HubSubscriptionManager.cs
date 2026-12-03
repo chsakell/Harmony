@@ -19,7 +19,7 @@ namespace Harmony.Client.Infrastructure.Managers.SignalR
         private HubConnection _hubConnection;
         public bool IsConnected => _hubConnection.State == HubConnectionState.Connected;
 
-        public async Task<HubConnection> StartAsync(NavigationManager navigationManager, 
+        public async Task<HubConnection> StartAsync(NavigationManager navigationManager,
             ILocalStorageService localStorageService, string signalrHostUrl,
             ResiliencePipeline pipeline)
         {
@@ -42,9 +42,13 @@ namespace Harmony.Client.Infrastructure.Managers.SignalR
                 await _hubConnection.StartAsync();
         }
 
+        /// <summary>Stops the connection, if one was started, so a sign-out never throws here (spec #44, FR-342).</summary>
         public async Task StopAsync()
         {
-            await _hubConnection.StopAsync();
+            if (_hubConnection is not null)
+            {
+                await _hubConnection.StopAsync();
+            }
         }
 
         #region Events
@@ -83,7 +87,7 @@ namespace Harmony.Client.Infrastructure.Managers.SignalR
         #region Listeners
         public async Task ListenForBoardEvents(string boardId)
         {
-            if(_hubConnection == null || _hubConnection.State == HubConnectionState.Disconnected)
+            if (_hubConnection == null || _hubConnection.State == HubConnectionState.Disconnected)
             {
                 await Task.Delay(1000);
             }

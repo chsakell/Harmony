@@ -1,60 +1,48 @@
-﻿using Microsoft.AspNetCore.Components;
-using MudBlazor;
-using System.Net.Http.Headers;
-using Microsoft.Extensions.Localization;
+﻿using System.Net.Http.Headers;
+using Harmony.Client.Infrastructure.Authentication;
+using Harmony.Client.Infrastructure.Routes;
 using Toolbelt.Blazor;
-using Harmony.Client.Infrastructure.Managers.Identity.Authentication;
 
 namespace Harmony.Client.Infrastructure.Interceptors
 {
+    /// <summary>
+    /// Gives every request except sign-in and renewal a fresh access token before it is sent (spec #44, FR-358). The
+    /// renewal, its retries and any sign-out are <see cref="ITokenRenewalCoordinator"/>'s.
+    /// </summary>
     public class HttpInterceptorManager : IHttpInterceptorManager
     {
         private readonly HttpClientInterceptor _interceptor;
-        private readonly IAuthenticationManager _authenticationManager;
-        private readonly NavigationManager _navigationManager;
-        private readonly ISnackbar _snackBar;
-        private readonly IStringLocalizer<HttpInterceptorManager> _localizer;
+        private readonly ITokenRenewalCoordinator _renewal;
 
-        public HttpInterceptorManager(
-            HttpClientInterceptor interceptor,
-            IAuthenticationManager authenticationManager,
-            NavigationManager navigationManager,
-            ISnackbar snackBar,
-            IStringLocalizer<HttpInterceptorManager> localizer)
+        public HttpInterceptorManager(HttpClientInterceptor interceptor, ITokenRenewalCoordinator renewal)
         {
             _interceptor = interceptor;
-            _authenticationManager = authenticationManager;
-            _navigationManager = navigationManager;
-            _snackBar = snackBar;
-            _localizer = localizer;
+            _renewal = renewal;
         }
 
         public void RegisterEvent() => _interceptor.BeforeSendAsync += InterceptBeforeHttpAsync;
 
         public async Task InterceptBeforeHttpAsync(object sender, HttpClientInterceptorEventArgs e)
         {
-            var absPath = e.Request.RequestUri.AbsolutePath;
-            if (!absPath.Contains("token") && !absPath.Contains("accounts"))
+            if (IsTokenRoute(e.Request.RequestUri))
             {
-                try
-                {
-                    var token = await _authenticationManager.TryRefreshToken();
-                    if (!string.IsNullOrEmpty(token))
-                    {
-                        _snackBar.Add(_localizer["Refreshed Token."], Severity.Success);
-                        e.Request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine(ex.Message);
-                    _snackBar.Add(_localizer["You are Logged Out."], Severity.Error);
-                    await _authenticationManager.Logout();
-                    _navigationManager.NavigateTo("/");
-                }
+                return;
+            }
+
+            var token = await _renewal.EnsureFreshTokenAsync();
+            if (!string.IsNullOrEmpty(token))
+            {
+                e.Request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             }
         }
 
         public void DisposeEvent() => _interceptor.BeforeSendAsync -= InterceptBeforeHttpAsync;
+
+        private static bool IsTokenRoute(Uri requestUri)
+        {
+            var path = requestUri.AbsolutePath.TrimEnd('/');
+            return path.EndsWith("/" + TokenEndpoints.Get, StringComparison.OrdinalIgnoreCase)
+                || path.EndsWith("/" + TokenEndpoints.Refresh, StringComparison.OrdinalIgnoreCase);
+        }
     }
 }

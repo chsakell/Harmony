@@ -55,8 +55,7 @@ namespace Harmony.Client.Shared
 
         protected override async Task OnInitializedAsync()
         {
-            _interceptor.RegisterEvent();
-
+            // MainLayout registers the HTTP interceptor; a second registration here ran it twice per request (spec #44).
             var pipeline = ResiliencePipelineProvider.GetPipeline(HarmonyRetryPolicy.WaitAndRetry);
 
             hubConnection = await _hubSubscriptionManager

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Unit tests for Harmony.Client.Infrastructure: no browser, gateway or Api. Local storage, the Api calls, the snackbar
+    and navigation are stand-ins, and the clock and the delays are the test's own.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="coverlet.MTP" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Web\Harmony.Client.Infrastructure\Harmony.Client.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
