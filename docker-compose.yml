@@ -21,8 +21,11 @@
 #   1. Generate a key of at least 32 bytes (openssl rand -base64 48) and set HARMONY_JWT_SIGNING_KEY in .env.
 #   2. Set HARMONY_ADMIN_EMAIL to an administrator's email and HARMONY_ADMIN_PASSWORD to a new password; if that
 #      account still has the published password, the Api replaces it at startup.
-#   3. The Api trusts X-Forwarded-For only from the compose network, HARMONY_SUBNET (default 172.30.0.0/24). Run
-#      `docker compose down` once, so the network is re-created with that subnet; set HARMONY_SUBNET if it is in use.
+#   3. The Api trusts X-Forwarded-For only from the gateway's fixed address, HARMONY_GATEWAY_IP (default 172.30.0.254),
+#      on the network HARMONY_SUBNET (default 172.30.0.0/24); other containers get addresses from HARMONY_IP_RANGE
+#      (default 172.30.0.0/25). Run `docker compose down` once, so the network is re-created; if the subnet is in use,
+#      set all three. Docker Desktop shows every caller to the containers as the network's Docker gateway address,
+#      so there all callers share one sign-in rate limit; on Linux the gateway sees each caller's own address.
 #   4. `docker compose up -d`. The Api migrates the database, then refuses tokens signed with the old key: every user
 #      signs in once.
 #   5. Remove AppConfiguration__Secret from any custom configuration; it is ignored.
@@ -73,8 +76,9 @@ services:
       ASPNETCORE_HTTPS_PORT: 7097
       OTEL_SERVICE_NAME: api
       IdentityConfiguration__SigningKey: ${HARMONY_JWT_SIGNING_KEY:?Set HARMONY_JWT_SIGNING_KEY in .env (openssl rand -base64 48)}
-      # The gateway reaches the Api over this network; X-Forwarded-For is trusted only from it.
-      IdentityConfiguration__TrustedProxies__0: ${HARMONY_SUBNET:-172.30.0.0/24}
+      # X-Forwarded-For is trusted only from the gateway's fixed address, not the whole network: the network's
+      # Docker gateway (.1) is where callers on the host, and every Docker Desktop caller, come from.
+      IdentityConfiguration__TrustedProxies__0: ${HARMONY_GATEWAY_IP:-172.30.0.254}
       # Optional: both or neither. Creates the first administrator, or replaces its published password.
       InitialAdministrator__Email: ${HARMONY_ADMIN_EMAIL:-}
       InitialAdministrator__Password: ${HARMONY_ADMIN_PASSWORD:-}
@@ -220,6 +224,10 @@ services:
       <<: *harmony-service-env
       ASPNETCORE_HTTPS_PORT: 7108
       OTEL_SERVICE_NAME: gateway
+    networks:
+      default:
+        # Fixed, outside HARMONY_IP_RANGE, so the Api can trust this one address (spec #44, FR-350).
+        ipv4_address: ${HARMONY_GATEWAY_IP:-172.30.0.254}
     volumes: *https-cert-volume
     depends_on:
       - api
@@ -355,10 +363,12 @@ services:
 
 networks:
   default:
-    # A fixed subnet, so the Api can name the gateway's network in TrustedProxies (spec #44, FR-350).
+    # A fixed subnet, so the gateway can have a fixed address that the Api trusts (spec #44, FR-350). Other
+    # containers get addresses from ip_range only, so none can take the gateway's.
     ipam:
       config:
         - subnet: ${HARMONY_SUBNET:-172.30.0.0/24}
+          ip_range: ${HARMONY_IP_RANGE:-172.30.0.0/25}
 
 volumes:
   sqlserver-data:

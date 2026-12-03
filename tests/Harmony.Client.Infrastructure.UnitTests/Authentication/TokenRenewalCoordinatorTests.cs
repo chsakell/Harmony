@@ -144,6 +144,37 @@ namespace Harmony.Client.Infrastructure.UnitTests.Authentication
             navigation.Visited.ShouldBe(["https://localhost/"]);
         }
 
+        /// <summary>
+        /// A renewal that cannot complete (network error, HttpClient timeout, unreadable response) counts as a
+        /// refusal, so the request gets null and the user is signed out, instead of the request throwing.
+        /// </summary>
+        [Theory]
+        [Trait("Requirement", "FR-342")]
+        [InlineData("network")]
+        [InlineData("timeout")]
+        [InlineData("unreadable")]
+        public async Task RenewalFails_NoNewerToken_SignsOutOnce(string failure)
+        {
+            Store(TokenExpiringIn(TimeSpan.FromSeconds(30)), "renewal-1");
+            Exception exception = failure switch
+            {
+                "network" => new HttpRequestException("unreachable"),
+                "timeout" => new TaskCanceledException("timed out"),
+                _ => new System.Text.Json.JsonException("not json"),
+            };
+            authentication.RenewAsync(Arg.Any<string>(), Arg.Any<string>()).Returns<Task<string?>>(_ =>
+            {
+                Interlocked.Increment(ref renewals);
+                throw exception;
+            });
+            var token = await CreateCoordinator().EnsureFreshTokenAsync();
+
+            token.ShouldBeNull();
+            renewals.ShouldBe(1);
+            await authentication.Received(1).Logout();
+            SnackbarMessages().ShouldBe(["You are Logged Out."]);
+        }
+
         [Fact]
         [Trait("Requirement", "FR-343")]
         public async Task Renewed_ShowsNoMessage()

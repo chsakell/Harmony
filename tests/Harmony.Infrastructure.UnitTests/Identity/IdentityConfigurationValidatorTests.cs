@@ -1,3 +1,4 @@
+using Harmony.Api.IntegrationTests.Harness;
 using Harmony.Application.Configurations;
 using Harmony.Infrastructure.Services.Identity.Options;
 using Microsoft.Extensions.Hosting;
@@ -15,9 +16,10 @@ namespace Harmony.Infrastructure.UnitTests.Identity
     {
         /// <summary>
         /// The key that was committed in appsettings.json until #44, and so is public. It is needed here only to prove
-        /// that the Api refuses it (FR-352); production code knows it only by its SHA-256 hash (NFR-301).
+        /// that the Api refuses it (FR-352); production code knows it only by its SHA-256 hash (NFR-301). The value
+        /// lives once, in the Api tests' <c>Published.cs</c>, linked into this project.
         /// </summary>
-        internal const string PublishedKey = "JeSvMeXtj/4y0WxPOP8qX4014QO7sgBtxxJqgOYZ7YSmVuKMRz9fmhv5ZW4M7SwJ";
+        private const string PublishedKey = Published.SigningKey;
 
         private const string ValidKey = "a-test-key-that-is-long-enough-for-hs256-0123456789";
 

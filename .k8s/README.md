@@ -75,6 +75,12 @@ Docker Desktop's pod network `10.1.0.0/16`. On another cluster, set it to that c
 `kubectl cluster-info dump | grep -m 1 cluster-cidr` shows it on most clusters). Behind an ingress or load balancer,
 add its network as `IdentityConfiguration__TrustedProxies__1`.
 
+Check what address the gateway sees for callers. If kube-proxy, a NodePort or LoadBalancer Service, or an ingress
+rewrites the source address (SNAT) to one inside the pod network, then trusting the pod network trusts every caller's
+own `X-Forwarded-For`, and the sign-in rate limit can be bypassed (spec #44, FR-351). In that case set
+`externalTrafficPolicy: Local` on the gateway's Service, so the caller's address is kept, or narrow
+`TrustedProxies__0` so that it does not contain the rewritten address.
+
 The GitHub webhook secret has no development default. To receive GitHub webhooks, add `github-webhook-secret=<the
 webhook's Secret on GitHub>` to `base/secrets.env` (or to your own `harmony-secrets`). Until then, SourceControl refuses
 every webhook delivery with 503.

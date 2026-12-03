@@ -115,14 +115,17 @@ namespace Harmony.Client.Infrastructure.Authentication
             return null;
         }
 
-        /// <summary>The new access token, or null when the Api refused the renewal or could not be reached.</summary>
+        /// <summary>
+        /// The new access token, or null when the Api refused the renewal, could not be reached, did not answer in
+        /// time (HttpClient's timeout is a <see cref="TaskCanceledException"/>) or answered with a body that is not JSON.
+        /// </summary>
         private async Task<string> TryRenewAsync(string accessToken, string renewalToken)
         {
             try
             {
                 return await _authentication.RenewAsync(accessToken, renewalToken);
             }
-            catch (HttpRequestException exception)
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
             {
                 Console.WriteLine(exception.Message);
                 return null;

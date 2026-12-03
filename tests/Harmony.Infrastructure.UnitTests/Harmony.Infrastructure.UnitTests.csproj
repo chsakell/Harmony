@@ -21,4 +21,9 @@
     <ProjectReference Include="..\..\src\Infrastructure\Harmony.Infrastructure\Harmony.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The repository's one copy of the published signing key (spec #44, NFR-301 note), shared with the Api tests. -->
+    <Compile Include="..\Harmony.Api.IntegrationTests\Harness\Published.cs" Link="Identity\Published.cs" />
+  </ItemGroup>
+
 </Project>
