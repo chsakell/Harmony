@@ -105,6 +105,7 @@ namespace Harmony.Api.IntegrationTests.Harness
                 testServices.RemoveAll<SourceControlService.SourceControlServiceClient>();
                 testServices.AddSingleton(SourceControlClient);
                 testServices.AddSingleton<IStartupFilter>(Recorder);
+                testServices.AddSingleton<IStartupFilter, RemoteAddressStartupFilter>();
                 testServices.AddSingleton<ILoggerProvider>(Logs);
                 testServices.ConfigureDbContext<HarmonyContext>(options => options.AddInterceptors(Commands));
                 testServices.RemoveAll<IPasswordHasher<HarmonyUser>>();

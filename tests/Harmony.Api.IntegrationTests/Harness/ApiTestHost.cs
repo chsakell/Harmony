@@ -129,6 +129,8 @@ namespace Harmony.Api.IntegrationTests.Harness
         public Dictionary<string, string?> DefaultSettings() => new()
         {
             ["IdentityConfiguration:SigningKey"] = Started(signingKey),
+            // Every test signs in from the same (null) address; the rate-limit tests remove this (spec #44, FR-330).
+            ["IdentityConfiguration:SignInRequestsPerMinute"] = "10000",
         };
 
         /// <summary>

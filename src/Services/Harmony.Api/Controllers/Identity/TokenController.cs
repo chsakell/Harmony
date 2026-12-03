@@ -1,4 +1,5 @@
-﻿using Harmony.Application.Contracts.Services;
+﻿using Harmony.Api.Identity;
+using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.Requests.Identity;
 using Microsoft.AspNetCore.Authorization;
@@ -28,6 +29,7 @@ namespace Harmony.Api.Controllers.Identity
         /// <returns>Status 200 OK</returns>
         [HttpPost]
         [AllowAnonymous]
+        [ServiceFilter(typeof(SignInRateLimitFilter))]
         public async Task<ActionResult> Get(TokenRequest model)
         {
             var response = await _identityService.LoginAsync(model);

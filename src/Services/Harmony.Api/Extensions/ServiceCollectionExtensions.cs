@@ -28,6 +28,7 @@ using Harmony.Shared.Constants.Permission;
 using Harmony.Shared.Wrapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -62,6 +63,38 @@ namespace Harmony.Api.Extensions
             services.AddOptions<InitialAdministratorConfiguration>()
                 .Bind(configuration.GetSection(InitialAdministratorConfiguration.SectionName));
             services.AddSingleton<IValidateOptions<InitialAdministratorConfiguration>, InitialAdministratorValidator>();
+
+            return services;
+        }
+
+        /// <summary>
+        /// The sign-in rate limit and the client address it counts by (spec #44, FR-330, FR-331). The address comes
+        /// from <c>X-Forwarded-For</c> only through proxies in <c>IdentityConfiguration:TrustedProxies</c>, or, when
+        /// that is empty, through the loopback addresses.
+        /// </summary>
+        internal static IServiceCollection AddSignInProtection(this IServiceCollection services)
+        {
+            services.AddSingleton<SignInRateLimiter>();
+            services.AddScoped<SignInRateLimitFilter>();
+            services.AddOptions<ForwardedHeadersOptions>()
+                .Configure<IOptions<IdentityConfiguration>>((options, identity) =>
+                {
+                    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+                    options.ForwardLimit = null;
+                    options.KnownProxies.Clear();
+                    options.KnownIPNetworks.Clear();
+
+                    var proxies = identity.Value.TrustedProxies is { Length: > 0 } configured
+                        ? configured
+                        : ["127.0.0.0/8", "::1/128"];
+                    foreach (var proxy in proxies)
+                    {
+                        if (IdentityConfigurationValidator.TryParseNetwork(proxy, out var network))
+                        {
+                            options.KnownIPNetworks.Add(network);
+                        }
+                    }
+                });
 
             return services;
         }

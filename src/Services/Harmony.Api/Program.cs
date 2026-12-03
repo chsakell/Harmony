@@ -66,6 +66,7 @@ builder.Services.AddIdentityServices();
 builder.Services.AddApplicationSettings(builder.Configuration);
 builder.Services.AddIdentitySettings(builder.Configuration);
 builder.Services.AddJwtAuthentication();
+builder.Services.AddSignInProtection();
 
 builder.Services.AddSignalR();
 builder.Services.AddClientNotificationService();
@@ -107,6 +108,9 @@ var app = builder.Build();
 
 // Before migrations and before listening: a bad identity setting stops the Api here (spec #44).
 app.ValidateIdentitySettings();
+
+// First, so everything after it, the sign-in rate limit included, sees the client address (spec #44, FR-331).
+app.UseForwardedHeaders();
 
 app.UseCors("wasm");
 
