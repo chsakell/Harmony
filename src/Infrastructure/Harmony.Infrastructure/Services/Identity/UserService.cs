@@ -37,7 +37,7 @@ namespace Harmony.Infrastructure.Services.Identity
             _roleManager = roleManager;
         }
 
-        public async Task<IResult<bool>> UpdateUserProfilePicture(string userId, string profilePicture) 
+        public async Task<IResult<bool>> UpdateUserProfilePicture(string userId, string profilePicture)
         {
             var user = await _userManager.FindByIdAsync(userId);
 
@@ -72,7 +72,7 @@ namespace Harmony.Infrastructure.Services.Identity
         public async Task<Result<List<UserResponse>>> Search(string term, int pageNumber, int pageSize)
         {
             var users = await _userManager.Users
-                .Where(u => u.UserName.Contains(term) || u.FirstName.Contains(term) || 
+                .Where(u => u.UserName.Contains(term) || u.FirstName.Contains(term) ||
                     u.LastName.Contains(term) || u.Email.Contains(term))
                 .Skip((pageNumber - 1) * pageSize).Take(pageSize)
                 .ToListAsync();
@@ -128,7 +128,7 @@ namespace Harmony.Infrastructure.Services.Identity
                 {
                     await _userManager.AddToRoleAsync(user, RoleConstants.BasicRole);
 
-                    foreach(var notificationType in Enum.GetValues<EmailNotificationType>())
+                    foreach (var notificationType in Enum.GetValues<EmailNotificationType>())
                     {
                         await _userNotificationRepository.AddEntryAsync(new UserNotification()
                         {
@@ -185,9 +185,9 @@ namespace Harmony.Infrastructure.Services.Identity
                 .Where(u => u.Id == userId)
                 .FirstOrDefaultAsync();
 
-            if(user == null)
+            if (user == null)
             {
-                return  await Result<List<Workspace>>.FailAsync("User not found");
+                return await Result<List<Workspace>>.FailAsync("User not found");
             }
 
             var workspaces = user.AccessWorkspaces.Select(aw => aw.Workspace).ToList();
@@ -306,7 +306,8 @@ namespace Harmony.Infrastructure.Services.Identity
             }
             else
             {
-                return await Result.FailAsync("An Error has occured!");
+                // Says why, for example a password the policy refuses (spec #44, FR-338).
+                return await Result.FailAsync(result.Errors.Select(error => error.Description).ToList());
             }
         }
 

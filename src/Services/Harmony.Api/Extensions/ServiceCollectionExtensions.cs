@@ -177,12 +177,16 @@ namespace Harmony.Api.Extensions
             return services;
         }
 
+        /// <summary>
+        /// ASP.NET Identity. The password rules are <see cref="HarmonyPasswordValidator"/>'s (spec #44, FR-337, FR-338,
+        /// FR-357); Identity's own length rule is 1, so a short password gets one message, not two.
+        /// </summary>
         internal static IServiceCollection AddIdentityServices(this IServiceCollection services)
         {
             services
                 .AddIdentity<HarmonyUser, HarmonyRole>(options =>
                 {
-                    options.Password.RequiredLength = 6;
+                    options.Password.RequiredLength = 1;
                     options.Password.RequireDigit = false;
                     options.Password.RequireLowercase = false;
                     options.Password.RequireNonAlphanumeric = false;
@@ -190,7 +194,8 @@ namespace Harmony.Api.Extensions
                     options.User.RequireUniqueEmail = true;
                 })
                 .AddEntityFrameworkStores<HarmonyContext>()
-                .AddDefaultTokenProviders();
+                .AddDefaultTokenProviders()
+                .AddPasswordValidator<HarmonyPasswordValidator>();
 
             return services;
         }
@@ -333,24 +338,6 @@ namespace Harmony.Api.Extensions
                             options.EnableSensitiveDataLogging(true);
                         })
                         .AddSeeders();
-        }
-
-        internal static IServiceCollection AddIdentity(this IServiceCollection services)
-        {
-            services
-                .AddIdentity<HarmonyUser, HarmonyRole>(options =>
-                {
-                    options.Password.RequiredLength = 6;
-                    options.Password.RequireDigit = false;
-                    options.Password.RequireLowercase = false;
-                    options.Password.RequireNonAlphanumeric = false;
-                    options.Password.RequireUppercase = false;
-                    options.User.RequireUniqueEmail = true;
-                })
-                .AddEntityFrameworkStores<HarmonyContext>()
-                .AddDefaultTokenProviders();
-
-            return services;
         }
 
         internal static IServiceCollection AddCurrentUserService(this IServiceCollection services)
