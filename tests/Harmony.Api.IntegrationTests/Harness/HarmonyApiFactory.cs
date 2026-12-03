@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Infrastructure.IntegrationTests.Harness;
 using Harmony.Integrations.SourceControl.Protos;
@@ -52,6 +53,27 @@ namespace Harmony.Api.IntegrationTests.Harness
         /// <summary>The host's service registrations after the test overrides, for checks on what is registered.</summary>
         public IReadOnlyList<ServiceDescriptor> ServiceDescriptors =>
             services?.ToList() ?? throw new InvalidOperationException("The host has not been built.");
+
+        /// <summary>
+        /// A client for this in-memory server, which it starts if needed. HTTPS base address and no redirects, so
+        /// UseHttpsRedirection never answers in place of the endpoint. With a <paramref name="token"/>, every request
+        /// carries it as a bearer token.
+        /// </summary>
+        public HttpClient CreateApiClient(string? token = null)
+        {
+            var client = CreateClient(new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false,
+            });
+
+            if (token is not null)
+            {
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            }
+
+            return client;
+        }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {

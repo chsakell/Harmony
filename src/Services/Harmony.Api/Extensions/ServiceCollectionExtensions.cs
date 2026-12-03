@@ -1,4 +1,5 @@
 ﻿using Algolia.Search.Clients;
+using Harmony.Api.Identity;
 using Harmony.Api.Services;
 using Harmony.Application.Configurations;
 using Harmony.Application.Constants;
@@ -36,7 +37,6 @@ using Microsoft.OpenApi;
 using System.Net;
 using System.Reflection;
 using System.Security.Claims;
-using System.Text;
 using System.Text.Json;
 
 namespace Harmony.Api.Extensions
@@ -159,8 +159,16 @@ namespace Harmony.Api.Extensions
             return services;
         }
 
+        /// <summary>
+        /// The bearer check (spec #44, FR-305 to FR-307, FR-353). A refused token only fails authentication: an
+        /// anonymous endpoint then runs as anonymous, and an endpoint that requires login gets one 401 from
+        /// <c>OnChallenge</c>, "The Token is expired." for a token that is valid but expired and "You are not
+        /// Authorized." for anything else. No exception text reaches the response.
+        /// </summary>
         internal static IServiceCollection AddJwtAuthentication(this IServiceCollection services)
         {
+            services.AddSingleton<ISigningKeyProvider, SigningKeyProvider>();
+
             services
                 .AddAuthentication(authentication =>
                 {
@@ -171,14 +179,6 @@ namespace Harmony.Api.Extensions
                 {
                     bearer.RequireHttpsMetadata = false;
                     bearer.SaveToken = true;
-                    bearer.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        ValidateIssuerSigningKey = true,
-                        ValidateIssuer = false,
-                        ValidateAudience = false,
-                        RoleClaimType = ClaimTypes.Role,
-                        ClockSkew = TimeSpan.Zero
-                    };
 
                     bearer.Events = new JwtBearerEvents
                     {
@@ -196,42 +196,16 @@ namespace Harmony.Api.Extensions
                             }
                             return Task.CompletedTask;
                         },
-                        OnAuthenticationFailed = c =>
-                        {
-                            if (c.Exception is SecurityTokenExpiredException)
-                            {
-                                c.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
-                                c.Response.ContentType = "application/json";
-                                var result = JsonSerializer.Serialize(Result.Fail("The Token is expired."));
-                                return c.Response.WriteAsync(result);
-                            }
-                            else
-                            {
-#if DEBUG
-                                c.NoResult();
-                                c.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
-                                c.Response.ContentType = "text/plain";
-                                return c.Response.WriteAsync(c.Exception.ToString());
-#else
-                                c.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
-                                c.Response.ContentType = "application/json";
-                                var result = JsonSerializer.Serialize(Result.Fail("An unhandled error has occurred."));
-                                return c.Response.WriteAsync(result);
-#endif
-                            }
-                        },
-                        OnChallenge = context =>
+                        OnChallenge = async context =>
                         {
                             context.HandleResponse();
                             if (!context.Response.HasStarted)
                             {
+                                var message = await BearerChallenge.MessageAsync(context);
                                 context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
                                 context.Response.ContentType = "application/json";
-                                var result = JsonSerializer.Serialize(Result.Fail("You are not Authorized."));
-                                return context.Response.WriteAsync(result);
+                                await context.Response.WriteAsync(JsonSerializer.Serialize(Result.Fail(message)));
                             }
-
-                            return Task.CompletedTask;
                         },
                         OnForbidden = context =>
                         {
@@ -243,12 +217,10 @@ namespace Harmony.Api.Extensions
                     };
                 });
 
-            // After AddJwtBearer, whose configuration replaces TokenValidationParameters.
             services
                 .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-                .Configure<IOptions<IdentityConfiguration>>((bearer, identity) =>
-                    bearer.TokenValidationParameters.IssuerSigningKey =
-                        new SymmetricSecurityKey(Encoding.UTF8.GetBytes(identity.Value.SigningKey)));
+                .Configure<ISigningKeyProvider, IOptions<IdentityConfiguration>>((bearer, keys, identity) =>
+                    bearer.TokenValidationParameters = TokenValidation.Create(keys.Key, identity.Value, validateLifetime: true));
 
             services.AddAuthorization(options =>
             {

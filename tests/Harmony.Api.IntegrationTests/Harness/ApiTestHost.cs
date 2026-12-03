@@ -1,10 +1,8 @@
-using System.Net.Http.Headers;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using Grpc.Net.Client;
 using Harmony.Infrastructure.IntegrationTests.Harness;
 using Harmony.Integrations.SourceControl.Protos;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -112,21 +110,7 @@ namespace Harmony.Api.IntegrationTests.Harness
         /// A client for the in-memory server. HTTPS base address and no redirects, so UseHttpsRedirection never
         /// answers in place of the endpoint. With a <paramref name="token"/>, every request carries it as a bearer token.
         /// </summary>
-        public HttpClient CreateClient(string? token = null)
-        {
-            var client = Started(factory).CreateClient(new WebApplicationFactoryClientOptions
-            {
-                BaseAddress = new Uri("https://localhost"),
-                AllowAutoRedirect = false,
-            });
-
-            if (token is not null)
-            {
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            }
-
-            return client;
-        }
+        public HttpClient CreateClient(string? token = null) => Started(factory).CreateApiClient(token);
 
         /// <summary>
         /// A gRPC channel to the in-memory server, with no credentials (FR-105). HTTPS address, for the same reason as
@@ -148,13 +132,20 @@ namespace Harmony.Api.IntegrationTests.Harness
         /// A second Api host on its own new database on the run's container, for tests that need another environment
         /// or other settings (spec #44, NFR-311). It starts when a test first reads its <c>Services</c> or creates a
         /// client, and the run disposes it. <paramref name="configure"/> changes <see cref="DefaultSettings"/>; a
-        /// removed entry is not set at all. Test classes that call this belong to <see cref="SeparateHosts"/>.
+        /// removed entry is not set at all. With <paramref name="databaseName"/>, the host uses that database instead,
+        /// as a restarted Api would. Test classes that call this belong to <see cref="SeparateHosts"/>.
         /// </summary>
-        public HarmonyApiFactory CreateFactory(string environmentName, Action<Dictionary<string, string?>>? configure = null)
+        public HarmonyApiFactory CreateFactory(
+            string environmentName,
+            Action<Dictionary<string, string?>>? configure = null,
+            string? databaseName = null)
         {
             var settings = DefaultSettings();
             configure?.Invoke(settings);
-            var extra = new HarmonyApiFactory(NewDatabaseConnectionString(), settings, environmentName);
+            var connectionString = databaseName is null
+                ? NewDatabaseConnectionString()
+                : new NpgsqlConnectionStringBuilder(Started(container).GetConnectionString()) { Database = databaseName }.ConnectionString;
+            var extra = new HarmonyApiFactory(connectionString, settings, environmentName);
             lock (extraFactories)
             {
                 extraFactories.Add(extra);

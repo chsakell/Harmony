@@ -4,7 +4,6 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
 using Harmony.Persistence.Identity;
 using Harmony.Application.Configurations;
 using Harmony.Shared.Wrapper;
@@ -21,17 +20,20 @@ namespace Harmony.Infrastructure.Services.Identity
         private readonly UserManager<HarmonyUser> _userManager;
         private readonly RoleManager<HarmonyRole> _roleManager;
         private readonly IdentityConfiguration _identityConfig;
+        private readonly ISigningKeyProvider _signingKey;
         private readonly SignInManager<HarmonyUser> _signInManager;
         //private readonly IStringLocalizer<IdentityService> _localizer;
 
         public IdentityService(
             UserManager<HarmonyUser> userManager, RoleManager<HarmonyRole> roleManager,
-            IOptions<IdentityConfiguration> identityConfig, SignInManager<HarmonyUser> signInManager)
+            IOptions<IdentityConfiguration> identityConfig, ISigningKeyProvider signingKey,
+            SignInManager<HarmonyUser> signInManager)
         //IStringLocalizer<IdentityService> localizer)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _identityConfig = identityConfig.Value;
+            _signingKey = signingKey;
             _signInManager = signInManager;
             //_localizer = localizer;
         }
@@ -150,6 +152,8 @@ namespace Harmony.Infrastructure.Services.Identity
         private string GenerateEncryptedToken(SigningCredentials signingCredentials, IEnumerable<Claim> claims)
         {
             var token = new JwtSecurityToken(
+               issuer: _identityConfig.Issuer,
+               audience: _identityConfig.Audience,
                claims: claims,
                expires: DateTime.UtcNow.AddDays(2),
                signingCredentials: signingCredentials);
@@ -158,33 +162,15 @@ namespace Harmony.Infrastructure.Services.Identity
             return encryptedToken;
         }
 
+        /// <summary>The renewal check: the bearer check's rules, except that an expired token is accepted (FR-323).</summary>
         private ClaimsPrincipal GetPrincipalFromExpiredToken(string token)
         {
-            var tokenValidationParameters = new TokenValidationParameters
-            {
-                ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_identityConfig.SigningKey)),
-                ValidateIssuer = false,
-                ValidateAudience = false,
-                RoleClaimType = ClaimTypes.Role,
-                ClockSkew = TimeSpan.Zero,
-                ValidateLifetime = false
-            };
+            var tokenValidationParameters = TokenValidation.Create(_signingKey.Key, _identityConfig, validateLifetime: false);
             var tokenHandler = new JwtSecurityTokenHandler();
-            var principal = tokenHandler.ValidateToken(token, tokenValidationParameters, out var securityToken);
-            if (securityToken is not JwtSecurityToken jwtSecurityToken || !jwtSecurityToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256,
-                StringComparison.InvariantCultureIgnoreCase))
-            {
-                throw new SecurityTokenException("Invalid token");
-            }
-
-            return principal;
+            return tokenHandler.ValidateToken(token, tokenValidationParameters, out _);
         }
 
-        private SigningCredentials GetSigningCredentials()
-        {
-            var secret = Encoding.UTF8.GetBytes(_identityConfig.SigningKey);
-            return new SigningCredentials(new SymmetricSecurityKey(secret), SecurityAlgorithms.HmacSha256);
-        }
+        private SigningCredentials GetSigningCredentials() =>
+            new(new SymmetricSecurityKey(_signingKey.Key), SecurityAlgorithms.HmacSha256);
     }
 }

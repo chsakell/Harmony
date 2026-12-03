@@ -31,11 +31,10 @@ namespace Harmony.Api.IntegrationTests.Harness
             ((int)response.StatusCode).ShouldNotBe(401);
         }
 
-        /// <summary>
-        /// Today the Api answers 500 here (OnAuthenticationFailed writes to a started response); R-11 owns that status.
-        /// </summary>
+        /// <summary>The Api answered 500 here until R-11 (spec #44, FR-306) made it 401.</summary>
         [Fact]
-        public async Task UserBoards_TokenSignedWithOtherKey_IsNot2xx()
+        [Trait("Requirement", "FR-306")]
+        public async Task UserBoards_TokenSignedWithOtherKey_Returns401()
         {
             var api = await host.GetAsync();
             var otherKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
@@ -43,7 +42,7 @@ namespace Harmony.Api.IntegrationTests.Harness
 
             using var response = await client.GetAsync(UserBoards, TestContext.Current.CancellationToken);
 
-            ((int)response.StatusCode).ShouldNotBeInRange(200, 299);
+            ((int)response.StatusCode).ShouldBe(401);
         }
 
         /// <summary>The harness token carries the permission claims that a real login carries (FR-140).</summary>
