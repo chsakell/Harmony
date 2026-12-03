@@ -1,10 +1,14 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using Harmony.Persistence.Identity;
 using Harmony.Application.Configurations;
+using Harmony.Shared.Constants.Identity;
+using Harmony.Shared.Constants.User;
 using Harmony.Shared.Wrapper;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.Requests.Identity;
@@ -14,65 +18,79 @@ namespace Harmony.Infrastructure.Services.Identity
 {
     public class IdentityService : ITokenService
     {
-        private const string InvalidErrorMessage = "Invalid email or password.";
+        private const string InvalidClientToken = IdentityMessages.InvalidClientToken;
+
+        private static string? _unknownAccountHash;
 
         private readonly UserManager<HarmonyUser> _userManager;
         private readonly RoleManager<HarmonyRole> _roleManager;
         private readonly IdentityConfiguration _identityConfig;
-        private const string InvalidClientToken = "Invalid Client Token.";
-
         private readonly ISigningKeyProvider _signingKey;
         private readonly IUserSessionService _sessions;
+        private readonly SignInLockout _lockout;
+        private readonly IHostEnvironment _environment;
         private readonly TimeProvider _time;
-        private readonly SignInManager<HarmonyUser> _signInManager;
-        //private readonly IStringLocalizer<IdentityService> _localizer;
 
         public IdentityService(
             UserManager<HarmonyUser> userManager, RoleManager<HarmonyRole> roleManager,
             IOptions<IdentityConfiguration> identityConfig, ISigningKeyProvider signingKey,
-            IUserSessionService sessions, TimeProvider time,
-            SignInManager<HarmonyUser> signInManager)
-        //IStringLocalizer<IdentityService> localizer)
+            IUserSessionService sessions, SignInLockout lockout, IHostEnvironment environment, TimeProvider time)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _identityConfig = identityConfig.Value;
             _signingKey = signingKey;
             _sessions = sessions;
+            _lockout = lockout;
+            _environment = environment;
             _time = time;
-            _signInManager = signInManager;
-            //_localizer = localizer;
         }
 
+        /// <summary>
+        /// Signs in (spec #44): account lookup, lock, password, then status, so the answer reveals nothing about an
+        /// account until its correct password is given (FR-333 to FR-336, FR-356). Every generic failure performs
+        /// exactly one password-hash verification (NFR-304).
+        /// </summary>
         public async Task<Result<TokenResponse>> LoginAsync(TokenRequest model)
         {
-            var user = await _userManager.FindByEmailAsync(model.Email);
+            var login = model.Email ?? string.Empty;
+            var password = model.Password ?? string.Empty;
+            var user = await _userManager.FindByEmailAsync(login) ?? await _userManager.FindByNameAsync(login);
 
-            if (user == null)
+            if (user is null)
             {
-                user = await _userManager.FindByNameAsync(model.Email);
-
-                if (user == null)
-                {
-                    return await Result<TokenResponse>.FailAsync("Invalid credentials.");
-                }
+                VerifyAgainstUnknownAccount(password);
+                return await Result<TokenResponse>.FailAsync(IdentityMessages.GenericSignInFailure);
             }
+
+            if (_lockout.IsLocked(user))
+            {
+                // No count and no longer lock (FR-334); the verification only keeps the timing alike.
+                await _userManager.CheckPasswordAsync(user, password);
+                return await Result<TokenResponse>.FailAsync(IdentityMessages.GenericSignInFailure);
+            }
+
+            var passwordValid = await _userManager.CheckPasswordAsync(user, password);
+            var published = !_environment.IsDevelopment()
+                && string.Equals(password, UserConstants.DefaultPassword, StringComparison.Ordinal);
+
+            if (!passwordValid || published)
+            {
+                // Outside Development the published password counts as a wrong one (FR-316).
+                await _lockout.RecordFailureAsync(user);
+                return await Result<TokenResponse>.FailAsync(IdentityMessages.GenericSignInFailure);
+            }
+
+            await _lockout.ResetAsync(user);
 
             if (!user.IsActive)
             {
-                return await Result<TokenResponse>.FailAsync("User Not Active. Please contact the administrator.");
+                return await Result<TokenResponse>.FailAsync(IdentityMessages.UserNotActive);
             }
 
             if (!user.EmailConfirmed)
             {
-                return await Result<TokenResponse>.FailAsync("E-Mail not confirmed.");
-            }
-
-            var passwordValid = await _userManager.CheckPasswordAsync(user, model.Password);
-
-            if (!passwordValid)
-            {
-                return await Result<TokenResponse>.FailAsync("Invalid Credentials.");
+                return await Result<TokenResponse>.FailAsync(IdentityMessages.EmailNotConfirmed);
             }
 
             // A new session per sign-in; the user's other devices keep theirs (FR-321, FR-322).
@@ -112,7 +130,12 @@ namespace Harmony.Infrastructure.Services.Identity
             }
 
             var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
-            var sessionId = userId is null ? null : await _sessions.FindLiveAsync(userId, model.RefreshToken);
+            if (userId is null)
+            {
+                return await Result<TokenResponse>.FailAsync(InvalidClientToken);
+            }
+
+            var sessionId = await _sessions.FindLiveAsync(userId, model.RefreshToken);
             if (sessionId is null)
             {
                 return await Result<TokenResponse>.FailAsync(InvalidClientToken);
@@ -138,6 +161,19 @@ namespace Harmony.Infrastructure.Services.Identity
                 RefreshTokenExpiryTime = renewed.ExpiresUtc,
             };
             return await Result<TokenResponse>.SuccessAsync(response);
+        }
+
+        /// <summary>
+        /// One verification against a hash of a random value, made once per process, so an unknown account costs what a
+        /// wrong password costs (NFR-304). The result is ignored.
+        /// </summary>
+        private void VerifyAgainstUnknownAccount(string password)
+        {
+            var hasher = _userManager.PasswordHasher;
+            var unknown = new HarmonyUser();
+            var hash = LazyInitializer.EnsureInitialized(ref _unknownAccountHash,
+                () => hasher.HashPassword(unknown, Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))));
+            hasher.VerifyHashedPassword(unknown, hash, password);
         }
 
         /// <summary>An access token with the user's current roles and permissions (FR-323).</summary>

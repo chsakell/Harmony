@@ -89,6 +89,9 @@ namespace Harmony.Api.IntegrationTests.Harness
         /// <summary>Counts the database commands of a block of test code (spec #27, NFR-203).</summary>
         public CommandCounter Commands => Started(factory).Commands;
 
+        /// <summary>Counts password-hash verifications by password (spec #44, NFR-304).</summary>
+        public PasswordHashCounter PasswordHashes => Started(factory).PasswordHashes;
+
         /// <summary>
         /// Starts a PostgreSQL container through <see cref="DockerGuard"/>; <paramref name="configure"/> lets a test
         /// point it at an unreachable Docker endpoint (FR-003).

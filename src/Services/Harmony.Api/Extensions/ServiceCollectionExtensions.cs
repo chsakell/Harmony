@@ -82,6 +82,7 @@ namespace Harmony.Api.Extensions
             services.AddScoped<IRoleClaimService, RoleClaimService>();
             services.AddScoped<ITokenService, IdentityService>();
             services.AddScoped<IUserSessionService, UserSessionService>();
+            services.AddScoped<SignInLockout>();
             services.AddScoped<IRoleService, RoleService>();
             services.AddScoped<IAccountService, AccountService>();
             services.AddScoped<IUserService, UserService>();

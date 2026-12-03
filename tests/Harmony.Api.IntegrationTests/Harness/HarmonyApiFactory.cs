@@ -3,6 +3,8 @@ using Harmony.Application.Contracts.Messaging;
 using Harmony.Infrastructure.IntegrationTests.Harness;
 using Harmony.Integrations.SourceControl.Protos;
 using Harmony.Persistence.DbContext;
+using Harmony.Persistence.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -51,6 +53,9 @@ namespace Harmony.Api.IntegrationTests.Harness
 
         /// <summary>Counts the database commands of a block of test code (spec #27, NFR-203); test-only.</summary>
         public CommandCounter Commands { get; } = new();
+
+        /// <summary>Counts password-hash verifications by password (spec #44, NFR-304); test-only.</summary>
+        public PasswordHashCounter PasswordHashes { get; } = new();
 
         /// <summary>The host's service registrations after the test overrides, for checks on what is registered.</summary>
         public IReadOnlyList<ServiceDescriptor> ServiceDescriptors =>
@@ -102,6 +107,9 @@ namespace Harmony.Api.IntegrationTests.Harness
                 testServices.AddSingleton<IStartupFilter>(Recorder);
                 testServices.AddSingleton<ILoggerProvider>(Logs);
                 testServices.ConfigureDbContext<HarmonyContext>(options => options.AddInterceptors(Commands));
+                testServices.RemoveAll<IPasswordHasher<HarmonyUser>>();
+                testServices.AddSingleton(PasswordHashes);
+                testServices.AddScoped<IPasswordHasher<HarmonyUser>, PasswordHashCounter.CountingHasher>();
                 if (clock is not null)
                 {
                     testServices.RemoveAll<TimeProvider>();
