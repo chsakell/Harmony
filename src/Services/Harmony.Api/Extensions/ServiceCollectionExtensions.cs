@@ -61,6 +61,7 @@ namespace Harmony.Api.Extensions
             services.AddSingleton<IValidateOptions<IdentityConfiguration>, IdentityConfigurationValidator>();
             services.AddOptions<InitialAdministratorConfiguration>()
                 .Bind(configuration.GetSection(InitialAdministratorConfiguration.SectionName));
+            services.AddSingleton<IValidateOptions<InitialAdministratorConfiguration>, InitialAdministratorValidator>();
 
             return services;
         }
@@ -268,7 +269,14 @@ namespace Harmony.Api.Extensions
                     options.EnableDetailedErrors(true);
                     options.EnableSensitiveDataLogging(true);
                 })
+                .AddSeeders();
+
+        /// <summary>The startup seeders, run in <see cref="IDatabaseSeeder.Order"/> (spec #44, FR-310 to FR-317).</summary>
+        private static IServiceCollection AddSeeders(this IServiceCollection services)
+            => services
                 .AddScoped<IDatabaseSeeder, DatabaseRolesSeeder>()
+                .AddScoped<IDatabaseSeeder, DemoAccountsSeeder>()
+                .AddScoped<IDatabaseSeeder, InitialAdministratorSeeder>()
                 .AddScoped<IDatabaseSeeder, DatabaseUsersSeeder>()
                 .AddScoped<IDatabaseSeeder, DatabaseWorkspaceSeeder>();
 
@@ -288,9 +296,7 @@ namespace Harmony.Api.Extensions
                             options.EnableDetailedErrors(true);
                             options.EnableSensitiveDataLogging(true);
                         })
-                        .AddScoped<IDatabaseSeeder, DatabaseRolesSeeder>()
-                        .AddScoped<IDatabaseSeeder, DatabaseUsersSeeder>()
-                        .AddScoped<IDatabaseSeeder, DatabaseWorkspaceSeeder>();
+                        .AddSeeders();
         }
 
         internal static IServiceCollection AddIdentity(this IServiceCollection services)

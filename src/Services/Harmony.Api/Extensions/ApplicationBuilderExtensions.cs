@@ -32,8 +32,9 @@ namespace Harmony.Api.Extensions
         }
 
         /// <summary>
-        /// Reads the identity settings once, right after the app is built, so a bad value stops the Api before it
-        /// migrates the database or listens (spec #44, FR-301, FR-302, FR-352, FR-354). The failures name settings,
+        /// Reads the identity and initial-administrator settings once, right after the app is built, so a bad value
+        /// stops the Api before it migrates the database or listens (spec #44, FR-301, FR-302, FR-352, FR-354,
+        /// FR-315). The failures name settings,
         /// never values; they are logged at Critical (NFR-308) and the exception is rethrown, so the process exits.
         /// It then creates the signing key, so a random Development key is announced at startup (FR-303), and names
         /// an ignored <c>AppConfiguration:Secret</c> (FR-309).
@@ -44,6 +45,7 @@ namespace Harmony.Api.Extensions
             try
             {
                 _ = app.Services.GetRequiredService<IOptions<IdentityConfiguration>>().Value;
+                _ = app.Services.GetRequiredService<IOptions<InitialAdministratorConfiguration>>().Value;
             }
             catch (OptionsValidationException exception)
             {
