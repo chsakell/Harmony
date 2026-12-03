@@ -38,7 +38,7 @@
 | [R-08](#r-08-board-card-and-workspace-authorization) | Board, card and workspace authorization | security | M | high | R-04, R-07 | [#27](https://github.com/chsakell/Harmony/issues/27) | done |
 | [R-09](#r-09-service-to-service-authentication) | Service-to-service authentication | security | M +ADR | high | R-07 | | todo |
 | [R-10](#r-10-authenticate-automations-sourcecontrol-and-signalr) | Authenticate Automations, SourceControl and SignalR | security | M | high | R-07 | | todo |
-| [R-11](#r-11-identity-and-token-hardening) | Identity and token hardening | security | M | high | R-04 | | todo |
+| [R-11](#r-11-identity-and-token-hardening) | Identity and token hardening | security | M | high | R-04 | [#44](https://github.com/chsakell/Harmony/issues/44) | in progress |
 | [R-12](#r-12-github-webhook-signature-and-locking) | GitHub webhook signature and locking | security | S | high | R-01 | [#40](https://github.com/chsakell/Harmony/issues/40) | done |
 | [R-13](#r-13-safe-file-uploads) | Safe file uploads | security | M | high | R-04 | | todo |
 | [R-14](#r-14-replace-automapper) | Replace AutoMapper | security | M +ADR | | R-01 | | todo |
