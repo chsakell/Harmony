@@ -2,9 +2,9 @@
 id: 44
 title: Identity and token hardening
 artifact: spec
-status: draft            # draft | approved | superseded
+status: approved            # draft | approved | superseded
 owner: chsakell
-approved-by:             # <name>, <YYYY-MM-DD> - filled in when the sdlc:spec-approved label is added
+approved-by: chsakell, 2026-12-03
 created: 2026-12-03
 intent: ./intent.md
 ---
