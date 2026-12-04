@@ -20,7 +20,7 @@ namespace Harmony.Infrastructure.Extensions
                 .AddScoped<IBoardRepository, BoardRepository>()
                 .AddScoped<IUserBoardRepository, UserBoardRepository>()
                 .AddScoped<IBoardListRepository, BoardListRepository>()
-				.AddScoped<ICardRepository, CardRepository>()
+                .AddScoped<ICardRepository, CardRepository>()
                 .AddScoped<ICheckListRepository, CheckListRepository>()
                 .AddScoped<ICheckListItemRepository, CheckListItemRepository>()
                 .AddScoped<IBoardLabelRepository, BoardLabelRepository>()

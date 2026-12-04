@@ -151,7 +151,7 @@ namespace Harmony.Infrastructure.Services.Identity
                 }
 
                 var response = await _roleManager.CreateAsync(new HarmonyRole(request.Name, request.Description));
-                
+
                 if (response.Succeeded)
                 {
                     return await Result<string>.SuccessAsync(string.Format("Role {0} Created.", request.Name));
