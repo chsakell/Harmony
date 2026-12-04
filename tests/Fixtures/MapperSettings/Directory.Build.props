@@ -10,6 +10,11 @@
   <PropertyGroup Condition="'$(FixtureArtifacts)' != ''">
     <BaseIntermediateOutputPath>$([MSBuild]::EnsureTrailingSlash('$(FixtureArtifacts)'))obj\</BaseIntermediateOutputPath>
     <BaseOutputPath>$([MSBuild]::EnsureTrailingSlash('$(FixtureArtifacts)'))bin\</BaseOutputPath>
+    <!--
+      An IDE that loads this project builds it in place, into bin and obj here. The SDK excludes only the moved
+      folders, so without this the build would compile the IDE's generated AssemblyInfo files a second time.
+    -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
   </PropertyGroup>
 
 </Project>
