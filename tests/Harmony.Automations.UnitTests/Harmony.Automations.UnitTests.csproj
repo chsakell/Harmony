@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Unit tests for Harmony.Automations: no Docker, MongoDB, broker or network. Mappers run on in-memory objects
+    (spec #46, FR-404); the dispatcher tests of US2 build the host's real registrations with stand-in dependencies.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="coverlet.MTP" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Services\Harmony.Automations\Harmony.Automations.csproj" />
+  </ItemGroup>
+
+</Project>
