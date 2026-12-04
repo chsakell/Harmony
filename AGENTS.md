@@ -20,8 +20,9 @@ If a test fails, fix the code, not the test.
 Clean architecture per service; dependencies point inwards (Domain <- Application <- Infrastructure/Persistence <- hosts).
 
 - `src/Core/Harmony.Domain` - entities and enums; no dependencies.
-- `src/Core/Harmony.Application` - CQRS commands/queries (MediatR), validation, contracts, gRPC protos, broker constants; depends on Domain and Shared.
+- `src/Core/Harmony.Application` - CQRS commands/queries (Mediator), validation, contracts, gRPC protos, broker constants; depends on Domain and Shared.
 - `src/Core/Harmony.Application.SourceControl` - source-control (GitHub) features; depends on Application.
+- `src/Core/Harmony.Application.Automations` - the automation requests, which only Harmony.Automations handles; kept out of Application so the Api's dispatcher does not see them; depends on Application.
 - `src/Shared/Harmony.Shared` - constants, localization and helpers shared by server and client; no project dependencies.
 - `src/Infrastructure/Harmony.Persistence` - EF Core `HarmonyContext`, ASP.NET Identity, JWT; depends on Application and Domain.
 - `src/Infrastructure/Harmony.Persistence.Migrations.SqlServer` / `.PostgreSql` - EF Core migrations per provider; depend on Persistence.

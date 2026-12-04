@@ -18,13 +18,13 @@ The forces:
 
 - **The earlier ADR leaves two rules to fill in:** rule 4 ("the server decides whose data it is") and rule 5 ("membership refusals added by R-08 use 403 or 404").
 - **Many entry points, one shape.**
-  - The 80 endpoints map to about 70 MediatR handlers. Each one checks only that a login exists.
+  - The 80 endpoints map to about 70 request handlers. Each one checks only that a login exists.
   - Only two handlers check board access.
-  - No MediatR pipeline behaviour exists.
+  - No step runs in the request pipeline before the handlers.
 - **The client names the board.**
   - About 25 commands carry a `BoardId` or `WorkspaceId` that the caller chooses, and the handlers trust it. The real board sits behind the card, list, sprint or checklist the request names.
   - A card reaches its board through its list, or through its issue type for a backlog card. A retrospective board takes its access from its parent board.
-- **Internal calls have no user.** The six gRPC services are explicitly anonymous until R-09. One of their methods, `AddUserCard`, sends a MediatR command. The `harmony-trusted-client` header can be sent by anyone.
+- **Internal calls have no user.** The six gRPC services are explicitly anonymous until R-09. One of their methods, `AddUserCard`, sends a command through the request dispatcher. The `harmony-trusted-client` header can be sent by anyone.
 - **The access answer is cached for five minutes,** so a removed member keeps access.
 - **Later items build on this:**
   - R-10 adds board checks to SignalR and Automations;
@@ -35,7 +35,9 @@ No `dotnet-instructions` standard is installed, so nothing here departs from one
 
 ## Decision
 
-Board and workspace access is enforced by **one authorization step in the MediatR request pipeline**, which runs before every handler:
+Board and workspace access is enforced by **one authorization step in the request dispatcher's pipeline**, which runs before every handler:
+
+*Note (2026-12-04, #46):* the dispatcher was MediatR when this was decided and is now Mediator ([2026-12-04 ADR](2026-12-04-source-generated-mapping-and-dispatch.md)). The wording names the dispatcher, not the library; the decision is unchanged.
 
 1. **Requests declare what they need.** Every request type that a resource endpoint sends declares:
    - its **declared IDs**, meaning which of its IDs names a workspace, a board or a board item, and of which kind;
