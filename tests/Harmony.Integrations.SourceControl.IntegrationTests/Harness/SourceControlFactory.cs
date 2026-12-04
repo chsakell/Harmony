@@ -27,7 +27,13 @@ namespace Harmony.Integrations.SourceControl.IntegrationTests.Harness
         public const string WebhookSecretSetting = "GitHubConfiguration:WebhookSecret";
         public const string WebhookLockTimeoutSetting = "GitHubConfiguration:WebhookLockTimeout";
 
+        private IServiceCollection? services;
+
         public RecordingMediator Mediator { get; } = new();
+
+        /// <summary>The host's service registrations after the test overrides, for checks on what is registered.</summary>
+        public IReadOnlyList<ServiceDescriptor> ServiceDescriptors =>
+            services?.ToList() ?? throw new InvalidOperationException("The host has not been built.");
 
         /// <summary>A host whose webhook secret is <paramref name="secret"/>, or that has none when it is null.</summary>
         public static SourceControlFactory WithSecret(string? secret, TimeSpan? lockTimeout = null)
@@ -62,21 +68,23 @@ namespace Harmony.Integrations.SourceControl.IntegrationTests.Harness
                 builder.UseSetting(key, value ?? string.Empty);
             }
 
-            builder.ConfigureTestServices(services =>
+            builder.ConfigureTestServices(testServices =>
             {
                 if (repository is null)
                 {
-                    services.RemoveAll<IMediator>();
-                    services.AddSingleton(Mediator.Mediator);
+                    testServices.RemoveAll<IMediator>();
+                    testServices.AddSingleton(Mediator.Mediator);
                 }
                 else
                 {
-                    services.RemoveAll<ISourceControlRepository>();
-                    services.AddSingleton(repository);
+                    testServices.RemoveAll<ISourceControlRepository>();
+                    testServices.AddSingleton(repository);
                 }
 
-                services.RemoveAll<INotificationsPublisher>();
-                services.AddSingleton(Substitute.For<INotificationsPublisher>());
+                testServices.RemoveAll<INotificationsPublisher>();
+                testServices.AddSingleton(Substitute.For<INotificationsPublisher>());
+
+                services = testServices;
             });
         }
     }

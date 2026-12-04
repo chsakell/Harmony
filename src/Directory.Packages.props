@@ -65,7 +65,7 @@
     <!-- Source-generated request dispatch (MIT, licence shipped as a file; spec #46, Flagged concern 4). -->
     <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />
     <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" />
-    <!-- Source-generated object mapping (Apache-2.0), replacing AutoMapper (spec #46). -->
+    <!-- Source-generated object mapping (Apache-2.0; spec #46). -->
     <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />

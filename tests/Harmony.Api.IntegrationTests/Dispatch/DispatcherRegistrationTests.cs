@@ -17,6 +17,9 @@ namespace Harmony.Api.IntegrationTests.Dispatch
     /// </summary>
     public class DispatcherRegistrationTests(ApiTestHost host)
     {
+        /// <summary>The generated dispatcher class, which is internal to the host.</summary>
+        private const string GeneratedMediator = "Mediator.Mediator";
+
         [Fact]
         [Trait("Requirement", "FR-423")]
         public async Task Api_EveryApplicationRequest_HasHandler()
@@ -48,12 +51,14 @@ namespace Harmony.Api.IntegrationTests.Dispatch
                     || IsClosed(descriptor.ServiceType, typeof(IPipelineBehavior<,>))
                     || descriptor.ServiceType == typeof(IMediator)
                     || descriptor.ServiceType == typeof(ISender)
-                    || descriptor.ServiceType == typeof(IPublisher))
+                    || descriptor.ServiceType == typeof(IPublisher)
+                    || descriptor.ServiceType.FullName == GeneratedMediator)
                 .ToList();
 
             dispatch.ShouldContain(descriptor => IsClosed(descriptor.ServiceType, typeof(IRequestHandler<,>)));
             dispatch.ShouldContain(descriptor => IsClosed(descriptor.ServiceType, typeof(IPipelineBehavior<,>)));
             dispatch.ShouldContain(descriptor => descriptor.ServiceType == typeof(IMediator));
+            dispatch.ShouldContain(descriptor => descriptor.ServiceType.FullName == GeneratedMediator);
             dispatch.Where(descriptor => descriptor.Lifetime != ServiceLifetime.Scoped)
                 .Select(descriptor => $"{descriptor.ServiceType}: {descriptor.Lifetime}")
                 .Distinct()

@@ -19,6 +19,9 @@ namespace Harmony.Automations.UnitTests.Dispatch
     /// </summary>
     public sealed class AutomationsDispatchTests : IDisposable
     {
+        /// <summary>The generated dispatcher class, which is internal to the host.</summary>
+        private const string GeneratedMediator = "Mediator.Mediator";
+
         private readonly IAutomationRepository repository = Substitute.For<IAutomationRepository>();
         private readonly ICacheService cache = Substitute.For<ICacheService>();
         private readonly ServiceCollection services = new();
@@ -57,7 +60,7 @@ namespace Harmony.Automations.UnitTests.Dispatch
         public void Host_FiveAutomationRequests_HaveHandlers()
         {
             var requests = typeof(CreateAutomationCommand).Assembly.GetTypes()
-                .Where(type => type.IsClass && !type.IsAbstract && typeof(IBaseRequest).IsAssignableFrom(type))
+                .Where(type => type.IsClass && !type.IsAbstract && !type.IsGenericTypeDefinition && typeof(IBaseRequest).IsAssignableFrom(type))
                 .ToList();
             using var scope = provider.CreateScope();
 
@@ -76,11 +79,13 @@ namespace Harmony.Automations.UnitTests.Dispatch
         {
             var dispatch = services
                 .Where(descriptor => IsHandlerService(descriptor.ServiceType)
-                    || descriptor.ServiceType == typeof(IMediator) || descriptor.ServiceType == typeof(ISender))
+                    || descriptor.ServiceType == typeof(IMediator) || descriptor.ServiceType == typeof(ISender)
+                    || descriptor.ServiceType == typeof(IPublisher) || descriptor.ServiceType.FullName == GeneratedMediator)
                 .ToList();
 
             dispatch.Count(descriptor => IsClosed(descriptor.ServiceType, typeof(IRequestHandler<,>))).ShouldBe(5);
             dispatch.ShouldContain(descriptor => descriptor.ServiceType == typeof(IMediator));
+            dispatch.ShouldContain(descriptor => descriptor.ServiceType.FullName == GeneratedMediator);
             dispatch.Where(descriptor => descriptor.Lifetime != ServiceLifetime.Scoped)
                 .Select(descriptor => $"{descriptor.ServiceType.Name}: {descriptor.Lifetime}")
                 .ShouldBeEmpty();
