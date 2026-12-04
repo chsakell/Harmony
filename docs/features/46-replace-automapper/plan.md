@@ -127,7 +127,7 @@ Tasks run in order. `[P]` tasks touch no file used by another `[P]` task. Each c
 
 **US1 - mapper (PR #47)**
 
-- [ ] **T1** Mapperly spike (scratchpad project, nothing committed under `src/`). Confirm and record the results in Decisions or the Deviations log:
+- [x] **T1** Mapperly spike (scratchpad project, nothing committed under `src/`). Confirm and record the results in Decisions or the Deviations log:
   - what Mapperly 4.3.1 generates, with nullable disabled, for a null source collection and for a null flattening path;
   - `UseReferenceHandling` in a static mapper;
   - get-only target members (must not raise RMG012);
@@ -355,3 +355,6 @@ Update this table in the same commit as any change that departs from the plan.
 
 | Date | Task | What changed and why |
 |---|---|---|
+| 2026-12-04 | T1 | **Spike results** (Mapperly 4.3.1, `Nullable` disabled, real `Harmony.Application` types, scratchpad only): <br>- A null source collection is passed through as null, as expected; the null-safe list methods are needed. A null flattening path yields the default, with no exception. `Guid? → Guid` leaves `Guid.Empty` for null. A null single source returns null. <br>- `UseReferenceHandling = true` works in a static mapper. <br>- Get-only target members (`GetWorkspaceBoardResponse.TotalItems`, `CardMemberDto.FullName`) raise no RMG012. <br>- `UpdateListsPositionsResponse` maps through its constructor, but receives the **same** dictionary instance; a user copy method is needed (AutoMapper copies). `short → byte` is an explicit cast. <br>- `WarningsAsErrors` turns RMG012, RMG004 and RMG021 into errors. A same-type mapping (`A → A`) assigns the reference and maps no members, so it raises none of them: the FR-409 fixture must use two distinct types. <br>- The draft `ManagementMapper` (20 directions, 21 ignores) raises no other RMG diagnostic. |
+| 2026-12-04 | T1 | **Reference handling design** (changes Decisions "Null source collections" and "Cyclic graph"): a user list method that calls a public partial starts a new reference handler for each element, which recurses forever on a real `Card → Sprint → Board → Lists → Cards` cycle. So the four cyclic pairs (`Card → CardDto`, `BoardList → BoardListDto`, `Board → BoardDto`, `Sprint → SprintDto`) are private partials with a `[ReferenceHandler] IReferenceHandler` parameter, which carry the configuration. Their public entry points are user-written wrappers, marked `[UserMapping(Default = false)]`, that create a `PreserveReferenceHandler`. The null-safe list methods on the cycle path take the handler too, so one handler covers a whole graph, as AutoMapper's single resolution context does. Call sites are unchanged. |
+| 2026-12-04 | T1 | **Counts in Files that change:** `ManagementProfile` has 26 directions, of which 20 are ported (6 deleted, see Decisions), not "26 ported". Infrastructure ports 5 directions, not 4: `HarmonyRoleClaim → RoleClaimResponse`, `RoleClaimRequest → HarmonyRoleClaim`, `HarmonyRole → RoleResponse`, `HarmonyUser → UserResponse` and `HarmonyUser → UserPublicInfo`. The total of 36 is unchanged (20 + 5 + 5 + 1 + 5). |
