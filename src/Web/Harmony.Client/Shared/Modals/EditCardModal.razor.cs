@@ -26,6 +26,7 @@ using Harmony.Application.Features.Lists.Queries.GetBoardLists;
 using Harmony.Application.Helpers;
 using Harmony.Application.SourceControl.DTO;
 using Harmony.Application.SourceControl.Messages;
+using Harmony.Client.Infrastructure.Mappings;
 using Harmony.Client.Infrastructure.Models.Board;
 using Harmony.Client.Shared.Components;
 using Harmony.Client.Shared.Dialogs;
@@ -70,7 +71,7 @@ namespace Harmony.Client.Shared.Modals
 
             if (loadCardResult.Succeeded)
             {
-                _card = _mapper.Map<EditableCardModel>(loadCardResult.Data);
+                _card = ClientMapper.ToEditableCardModel(loadCardResult.Data);
                 CreateCommentCommandModel.CardId = CardId;
                 CreateCommentCommandModel.BoardId = BoardId;
 
@@ -606,7 +607,7 @@ namespace Harmony.Client.Shared.Modals
 
             if (result.Data is CheckListDto checkList)
             {
-                var checkListAdded = _mapper.Map<EditableCheckListModel>(checkList);
+                var checkListAdded = ClientMapper.ToEditableCheckListModel(checkList);
                 _card.CheckLists.Add(checkListAdded);
             }
         }
@@ -641,7 +642,7 @@ namespace Harmony.Client.Shared.Modals
 
                 if (response.Succeeded)
                 {
-                    var itemAdded = _mapper.Map<EditableCheckListItemModel>(response.Data);
+                    var itemAdded = ClientMapper.ToEditableCheckListItemModel(response.Data);
                     list.Items.Add(itemAdded);
                 }
             }
