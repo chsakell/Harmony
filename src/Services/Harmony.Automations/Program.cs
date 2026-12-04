@@ -10,7 +10,6 @@ using Harmony.Messaging;
 using Harmony.Persistence.DbContext;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
-using System.Reflection;
 namespace Harmony.Automations
 {
     public class Program
@@ -80,7 +79,6 @@ namespace Harmony.Automations
 
             // Add services to the container.
             builder.Services.AddControllersWithViews();
-            builder.Services.AddAutoMapper(Assembly.GetExecutingAssembly());
 
             builder.Services.AddSingleton<RabbitMqHealthCheck>();
             builder.Services.AddHealthChecks()

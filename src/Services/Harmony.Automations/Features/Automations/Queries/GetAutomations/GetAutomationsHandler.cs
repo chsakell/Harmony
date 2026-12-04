@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Harmony.Application.Contracts.Repositories;
+﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.DTO.Automation;
 using Harmony.Domain.Enums.Automations;
 using Harmony.Shared.Wrapper;
@@ -13,14 +12,11 @@ namespace Harmony.Application.Features.Automations.Queries.GetAutomations
     public class GetAutomationsHandler : IRequestHandler<GetAutomationsQuery, IResult<IEnumerable<IAutomationDto>>>
     {
         private readonly IAutomationRepository _automationRepository;
-        private readonly IMapper _mapper;
 
         public GetAutomationsHandler(
-            IAutomationRepository automationRepository,
-            IMapper mapper)
+            IAutomationRepository automationRepository)
         {
             _automationRepository = automationRepository;
-            _mapper = mapper;
         }
 
         public async Task<IResult<IEnumerable<IAutomationDto>>> Handle(GetAutomationsQuery request, CancellationToken cancellationToken)

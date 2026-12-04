@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Grpc.Core;
+﻿using Grpc.Core;
 using Harmony.Application.DTO.Automation;
 using Harmony.Application.Features.Automations.Commands.CreateAutomation;
 using Harmony.Application.Features.Automations.Commands.RemoveAutomation;
@@ -16,12 +15,10 @@ namespace Harmony.Automations.Services
     public class AutomationService : Protos.AutomationService.AutomationServiceBase
     {
         private readonly IMediator _mediator;
-        private readonly IMapper _mapper;
 
-        public AutomationService(IMediator mediator, IMapper mapper)
+        public AutomationService(IMediator mediator)
         {
             _mediator = mediator;
-            _mapper = mapper;
         }
 
         public async override Task<GetAutomationTemplatesResponse> GetAutomationTemplates(GetAutomationTemplatesRequest request, ServerCallContext context)

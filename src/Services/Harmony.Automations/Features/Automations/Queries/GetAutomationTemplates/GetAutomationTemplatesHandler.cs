@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Automations.Mappings;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
@@ -16,16 +16,13 @@ namespace Harmony.Application.Features.Cards.Queries.GetLabels
     {
         private readonly IAutomationRepository _automationRepository;
         private readonly ICacheService _cacheService;
-        private readonly IMapper _mapper;
 
         public GetAutomationTemplatesHandler(
             IAutomationRepository automationRepository,
-            ICacheService cacheService,
-            IMapper mapper)
+            ICacheService cacheService)
         {
             _automationRepository = automationRepository;
             _cacheService = cacheService;
-            _mapper = mapper;
         }
 
         public async Task<IResult<List<AutomationTemplateDto>>> Handle(GetAutomationTemplatesQuery request, CancellationToken cancellationToken)
@@ -36,7 +33,7 @@ namespace Harmony.Application.Features.Cards.Queries.GetLabels
                 return await _automationRepository.GetTemplates();
             }, TimeSpan.FromMinutes(10));
 
-            var result = _mapper.Map<List<AutomationTemplateDto>>(templates);
+            var result = AutomationMapper.ToAutomationTemplateDtos(templates);
 
             return await Result<List<AutomationTemplateDto>>.SuccessAsync(result);
         }
