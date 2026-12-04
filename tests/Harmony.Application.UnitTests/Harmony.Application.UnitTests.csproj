@@ -2,6 +2,12 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!--
+      The probe dispatcher (Dispatch/ProbeDispatcher.cs) scans this test assembly, which also holds request types that
+      have no handler on purpose: the stand-ins of ResourceAuthorizationBehaviorTests call the step directly. The
+      missing-handler check (MSG0005) is proven in the hosts, where it is an error (spec #46, FR-423).
+    -->
+    <NoWarn>$(NoWarn);MSG0005</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -9,11 +15,14 @@
     <PackageReference Include="coverlet.MTP" />
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="Shouldly" />
+    <!-- Generates the probe dispatcher with the Api's settings (spec #46, FR-421 to FR-430). -->
+    <PackageReference Include="Mediator.SourceGenerator" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Core\Harmony.Application\Harmony.Application.csproj" />
     <ProjectReference Include="..\..\src\Core\Harmony.Application.Automations\Harmony.Application.Automations.csproj" />
+    <ProjectReference Include="..\..\src\Core\Harmony.Application.SourceControl\Harmony.Application.SourceControl.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,4 +1,5 @@
 using Harmony.Application.Contracts.Messaging;
+using Harmony.Application.Contracts.Repositories;
 using Harmony.Infrastructure.IntegrationTests.Harness;
 using MediatR;
 using Microsoft.AspNetCore.Hosting;
@@ -13,9 +14,12 @@ namespace Harmony.Integrations.SourceControl.IntegrationTests.Harness
     /// <summary>
     /// Harmony.Integrations.SourceControl's own Program, run in memory. MediatR is replaced by
     /// <see cref="RecordingMediator"/>, so a test sees which commands a webhook delivery sends and controls how long
-    /// they take, and the broker publisher by a substitute. Nothing connects to MongoDB or RabbitMQ.
+    /// they take, and the broker publisher by a substitute. Nothing connects to MongoDB or RabbitMQ. With a
+    /// <paramref name="repository"/>, the host keeps its real dispatcher and that repository replaces MongoDB's, so a
+    /// test can send requests to the real handlers (spec #46, FR-421).
     /// </summary>
-    public sealed class SourceControlFactory(IReadOnlyDictionary<string, string?> settings) : WebApplicationFactory<Program>
+    public sealed class SourceControlFactory(IReadOnlyDictionary<string, string?> settings, ISourceControlRepository? repository = null)
+        : WebApplicationFactory<Program>
     {
         /// <summary>Not Development, so the deployed pipeline (exception handler, HSTS) applies.</summary>
         public const string EnvironmentName = "Testing";
@@ -38,6 +42,10 @@ namespace Harmony.Integrations.SourceControl.IntegrationTests.Harness
             return new SourceControlFactory(settings);
         }
 
+        /// <summary>A host with its real dispatcher, whose handlers use <paramref name="repository"/>.</summary>
+        public static SourceControlFactory WithDispatcher(ISourceControlRepository repository) =>
+            new(new Dictionary<string, string?> { [WebhookSecretSetting] = "test-webhook-secret" }, repository);
+
         public HttpClient CreateHttpsClient() =>
             CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
@@ -56,8 +64,17 @@ namespace Harmony.Integrations.SourceControl.IntegrationTests.Harness
 
             builder.ConfigureTestServices(services =>
             {
-                services.RemoveAll<IMediator>();
-                services.AddSingleton(Mediator.Mediator);
+                if (repository is null)
+                {
+                    services.RemoveAll<IMediator>();
+                    services.AddSingleton(Mediator.Mediator);
+                }
+                else
+                {
+                    services.RemoveAll<ISourceControlRepository>();
+                    services.AddSingleton(repository);
+                }
+
                 services.RemoveAll<INotificationsPublisher>();
                 services.AddSingleton(Substitute.For<INotificationsPublisher>());
             });
