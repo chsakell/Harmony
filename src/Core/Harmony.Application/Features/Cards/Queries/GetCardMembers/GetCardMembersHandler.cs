@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Cards.Queries.GetCardMembers
 {
@@ -19,7 +19,7 @@ namespace Harmony.Application.Features.Cards.Queries.GetCardMembers
             _userBoardRepository = userBoardRepository;
         }
 
-        public async Task<Result<List<CardMemberResponse>>> Handle(GetCardMembersQuery request, CancellationToken cancellationToken)
+        public async ValueTask<Result<List<CardMemberResponse>>> Handle(GetCardMembersQuery request, CancellationToken cancellationToken)
         {
             var boardId = await _cardRepository.GetBoardId(request.CardId);
 

@@ -1,5 +1,5 @@
 ﻿using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
 using Harmony.Application.Mappings.Management;
@@ -18,7 +18,7 @@ namespace Harmony.Application.Features.Cards.Commands.CreateSprintIssue
             _currentUserService = currentUserService;
             _cardService = cardService;
         }
-        public async Task<Result<CardDto>> Handle(CreateSprintIssueCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<CardDto>> Handle(CreateSprintIssueCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

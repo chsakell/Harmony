@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Constants;
@@ -35,7 +35,7 @@ namespace Harmony.Application.Features.Lists.Commands.UpdateListItemChecked
             _cardSummaryService = cardSummaryService;
             _localizer = localizer;
         }
-        public async Task<Result<bool>> Handle(UpdateListItemCheckedCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(UpdateListItemCheckedCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

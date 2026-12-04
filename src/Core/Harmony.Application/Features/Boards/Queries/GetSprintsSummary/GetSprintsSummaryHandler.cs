@@ -4,7 +4,7 @@ using Harmony.Application.Extensions;
 using Harmony.Application.Features.Sprints.Queries.GetSprintReports;
 using Harmony.Application.Specifications.Sprints;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
@@ -26,7 +26,7 @@ namespace Harmony.Application.Features.Boards.Queries.GetSprintsSummary
             _localizer = localizer;
         }
 
-        public async Task<PaginatedResult<SprintSummary>> Handle(GetSprintsSummaryQuery request,
+        public async ValueTask<PaginatedResult<SprintSummary>> Handle(GetSprintsSummaryQuery request,
             CancellationToken cancellationToken)
         {
             request.PageNumber = request.PageNumber == 0 ? 1 : request.PageNumber;

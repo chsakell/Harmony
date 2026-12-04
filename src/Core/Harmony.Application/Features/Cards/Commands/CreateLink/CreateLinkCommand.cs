@@ -4,7 +4,7 @@ using Harmony.Application.Features.Cards.Commands.AddUserCard;
 using Harmony.Application.Models;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using System.ComponentModel.DataAnnotations;
 
 namespace Harmony.Application.Features.Cards.Commands.CreateLink

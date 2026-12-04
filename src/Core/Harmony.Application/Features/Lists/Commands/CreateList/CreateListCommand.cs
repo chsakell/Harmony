@@ -1,7 +1,7 @@
 ﻿using Harmony.Application.Authorization;
 using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using System.ComponentModel.DataAnnotations;
 
 namespace Harmony.Application.Features.Lists.Commands.CreateList

@@ -1,5 +1,5 @@
 using Harmony.Application.Authorization;
-using MediatR;
+using Mediator;
 using Shouldly;
 using Xunit;
 

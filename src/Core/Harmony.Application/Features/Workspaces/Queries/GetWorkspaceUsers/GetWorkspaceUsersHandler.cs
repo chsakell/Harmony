@@ -3,7 +3,7 @@ using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Workspaces.Queries.GetWorkspaceUsers
@@ -29,7 +29,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetWorkspaceUsers
             _localizer = localizer;
         }
 
-        public async Task<PaginatedResult<UserWorkspaceResponse>> Handle(GetWorkspaceUsersQuery request, CancellationToken cancellationToken)
+        public async ValueTask<PaginatedResult<UserWorkspaceResponse>> Handle(GetWorkspaceUsersQuery request, CancellationToken cancellationToken)
         {
             request.PageNumber = request.PageNumber == 0 ? 1 : request.PageNumber;
             request.PageSize = request.PageSize == 0 ? 10 : request.PageSize;

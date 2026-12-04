@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Authorization;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Workspaces.Commands.RemoveMember
 {

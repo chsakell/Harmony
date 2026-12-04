@@ -12,7 +12,7 @@ using Harmony.Domain.Entities;
 using Harmony.Domain.Enums;
 using Harmony.Domain.Extensions;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
@@ -51,7 +51,7 @@ namespace Harmony.Application.Features.Boards.Queries.Get
             _cacheService = cacheService;
         }
 
-        public async Task<IResult<GetBoardResponse>> Handle(GetBoardQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<GetBoardResponse>> Handle(GetBoardQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
             List<Sprint> activeSprints = null;

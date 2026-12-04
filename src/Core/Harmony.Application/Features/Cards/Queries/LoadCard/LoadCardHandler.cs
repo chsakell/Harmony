@@ -7,7 +7,7 @@ using Harmony.Application.DTO;
 using Harmony.Application.Features.Lists.Queries.GetBoardLists;
 using Harmony.Application.Features.Workspaces.Queries.GetIssueTypes;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Cards.Queries.LoadCard
@@ -42,7 +42,7 @@ namespace Harmony.Application.Features.Cards.Queries.LoadCard
             _localizer = localizer;
         }
 
-        public async Task<IResult<LoadCardResponse>> Handle(LoadCardQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<LoadCardResponse>> Handle(LoadCardQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

@@ -1,7 +1,7 @@
 using System.Net;
 using Harmony.Application.SourceControl.Features.SourceControl.Commands.CreatePush;
 using Harmony.Integrations.SourceControl.IntegrationTests.Harness;
-using MediatR;
+using Mediator;
 using Shouldly;
 using Xunit;
 using static Harmony.Integrations.SourceControl.IntegrationTests.Harness.GitHubDeliveries;

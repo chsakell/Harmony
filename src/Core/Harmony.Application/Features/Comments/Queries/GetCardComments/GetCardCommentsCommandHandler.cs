@@ -3,7 +3,7 @@ using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.DTO;
 using Harmony.Application.Features.Lists.Queries.LoadBoardList;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Comments.Queries.GetCardComments
@@ -26,7 +26,7 @@ namespace Harmony.Application.Features.Comments.Queries.GetCardComments
             _localizer = localizer;
         }
 
-        public async Task<IResult<List<CommentDto>>> Handle(GetCardCommentsCommandQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<CommentDto>>> Handle(GetCardCommentsCommandQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

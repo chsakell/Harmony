@@ -25,7 +25,7 @@ namespace Harmony.Application.UnitTests.Dispatch
             var found = new[] { typeof(IResourceRequest).Assembly, typeof(CreateAutomationCommand).Assembly }
                 .SelectMany(assembly => assembly.GetTypes())
                 .Where(type => type.IsClass && !type.IsAbstract && !type.IsGenericTypeDefinition && typeof(IBaseRequest).IsAssignableFrom(type))
-                .Select(type => type.FullName)
+                .Select(type => type.FullName!)
                 .Order(StringComparer.Ordinal)
                 .ToList();
 

@@ -5,7 +5,7 @@ using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO.Automation;
 using Harmony.Application.Features.Automations.Queries.GetAutomationTemplates;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Cards.Queries.GetLabels
 {
@@ -25,7 +25,7 @@ namespace Harmony.Application.Features.Cards.Queries.GetLabels
             _cacheService = cacheService;
         }
 
-        public async Task<IResult<List<AutomationTemplateDto>>> Handle(GetAutomationTemplatesQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<AutomationTemplateDto>>> Handle(GetAutomationTemplatesQuery request, CancellationToken cancellationToken)
         {
             var templates = await _cacheService.GetOrCreateAsync(CacheKeys.AutomationTemplates,
             async () =>

@@ -3,7 +3,7 @@ using Harmony.Application.Authorization;
 using Harmony.Application.Contracts.Services.Authorization;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Constants;
@@ -36,7 +36,7 @@ namespace Harmony.Application.Features.Boards.Commands.SetUserBoardAccess
             _localizer = localizer;
         }
 
-        public async Task<Result<UpdateUserBoardAccessResponse>> Handle(UpdateUserBoardAccessCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<UpdateUserBoardAccessResponse>> Handle(UpdateUserBoardAccessCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

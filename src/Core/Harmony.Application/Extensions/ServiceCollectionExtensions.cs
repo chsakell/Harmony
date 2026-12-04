@@ -1,7 +1,6 @@
 ﻿using Harmony.Application.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Polly;
-using System.Reflection;
 using static Harmony.Shared.Constants.Application.ApplicationConstants;
 
 
@@ -9,17 +8,12 @@ namespace Harmony.Application.Extensions
 {
     public static class ServiceCollectionExtensions
     {
+        /// <summary>
+        /// The services of the authorization step (ADR 2026-11-30). The dispatcher is generated at compile time, so the
+        /// host registers it with its own <c>AddMediator</c> call, which also adds the step (spec #46).
+        /// </summary>
         public static void AddApplicationLayer(this IServiceCollection services)
         {
-            services.AddMediatR(cfg =>
-            {
-                cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
-
-                // Checks declared requests before their handler runs (ADR 2026-11-30). Needs IResourceAccessService,
-                // which the host registers.
-                cfg.AddOpenBehavior(typeof(ResourceAuthorizationBehavior<,>));
-            });
-
             services.AddScoped<ResourceAuthorizationContext>();
             services.AddScoped<IResourceAuthorizer, ResourceAuthorizer>();
         }

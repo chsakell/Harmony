@@ -2,7 +2,7 @@
 using Harmony.Application.DTO.Automation;
 using Harmony.Domain.Enums.Automations;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Automations.Queries.GetAutomations
 {
@@ -19,7 +19,7 @@ namespace Harmony.Application.Features.Automations.Queries.GetAutomations
             _automationRepository = automationRepository;
         }
 
-        public async Task<IResult<IEnumerable<IAutomationDto>>> Handle(GetAutomationsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<IEnumerable<IAutomationDto>>> Handle(GetAutomationsQuery request, CancellationToken cancellationToken)
         {
             return
                 request.AutomationType switch

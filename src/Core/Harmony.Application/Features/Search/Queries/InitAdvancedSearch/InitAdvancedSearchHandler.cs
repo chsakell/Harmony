@@ -5,7 +5,7 @@ using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.Contracts.Services.Search;
 using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Search.Queries.InitAdvancedSearch
@@ -34,7 +34,7 @@ namespace Harmony.Application.Features.Search.Queries.InitAdvancedSearch
             _localizer = localizer;
         }
 
-        public async Task<IResult<InitAdvancedSearchResponse>> Handle(InitAdvancedSearchQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<InitAdvancedSearchResponse>> Handle(InitAdvancedSearchQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

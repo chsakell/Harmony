@@ -6,7 +6,7 @@ using Harmony.Application.DTO;
 using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.Contracts.Messaging;
-using MediatR;
+using Mediator;
 using Harmony.Application.Notifications.Email;
 using Harmony.Application.Notifications.SearchIndex;
 using Harmony.Application.Notifications;
@@ -38,7 +38,7 @@ public class MoveCardCommandHandler : IRequestHandler<MoveCardCommand, Result<Ca
         _boardService = boardService;
         _localizer = localizer;
     }
-    public async Task<Result<CardDto>> Handle(MoveCardCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Result<CardDto>> Handle(MoveCardCommand request, CancellationToken cancellationToken)
     {
         var userId = _currentUserService.UserId;
 

@@ -1,7 +1,7 @@
 ﻿using Harmony.Application.DTO.Automation;
 using Harmony.Domain.Enums.Automations;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Automations.Queries.GetAutomations
 {

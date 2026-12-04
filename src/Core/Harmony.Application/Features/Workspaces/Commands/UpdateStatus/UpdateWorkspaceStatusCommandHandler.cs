@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Features.Workspaces.Commands.UpdateStatus;
@@ -24,7 +24,7 @@ namespace Harmony.Application.Features.Workspaces.Commands.Update
             _currentUserService = currentUserService;
             _localizer = localizer;
         }
-        public async Task<Result<bool>> Handle(UpdateWorkspaceStatusCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(UpdateWorkspaceStatusCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

@@ -15,7 +15,7 @@ using Harmony.Application.Constants;
 using Harmony.Shared.Utilities;
 using Harmony.Application.Features.Boards.Queries.GetSprintsSummary;
 using Harmony.Application.Mappings.Management;
-using MediatR;
+using Mediator;
 using Harmony.Application.Features.Workspaces.Queries.GetIssueTypes;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Specifications.Cards;

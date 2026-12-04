@@ -2,7 +2,7 @@
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Boards.Queries.GetArchivedItems
@@ -25,7 +25,7 @@ namespace Harmony.Application.Features.Boards.Queries.GetArchivedItems
             _localizer = localizer;
         }
 
-        public async Task<PaginatedResult<GetArchivedItemResponse>> Handle(GetArchivedItemsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<PaginatedResult<GetArchivedItemResponse>> Handle(GetArchivedItemsQuery request, CancellationToken cancellationToken)
         {
             request.PageNumber = request.PageNumber == 0 ? 1 : request.PageNumber;
             request.PageSize = request.PageSize == 0 ? 10 : request.PageSize;

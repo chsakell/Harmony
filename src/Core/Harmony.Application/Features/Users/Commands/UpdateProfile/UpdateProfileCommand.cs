@@ -1,5 +1,5 @@
 ﻿using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Users.Commands.UpdateProfile;
 

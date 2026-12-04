@@ -1,7 +1,7 @@
 ﻿using Harmony.Application.Authorization;
 using Harmony.Application.Models;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Cards.Commands.DeleteChecklist;
 

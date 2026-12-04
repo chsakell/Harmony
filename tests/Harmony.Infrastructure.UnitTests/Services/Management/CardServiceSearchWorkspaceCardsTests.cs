@@ -4,7 +4,7 @@ using Harmony.Domain.Entities;
 using Harmony.Domain.Enums;
 using Harmony.Infrastructure.Services.Management;
 using Harmony.Infrastructure.UnitTests.TestSupport;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Shouldly;

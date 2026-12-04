@@ -2,7 +2,7 @@
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Domain.SourceControl;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.SourceControl.Commands.GetOrCreateRepository
@@ -22,7 +22,7 @@ namespace Harmony.Application.Features.SourceControl.Commands.GetOrCreateReposit
             _localizer = localizer;
         }
 
-        public async Task<Result<Repository>> Handle(GetOrCreateRepositoryCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<Repository>> Handle(GetOrCreateRepositoryCommand request, CancellationToken cancellationToken)
         {
             var repository = await _sourceControlRepository.GetRepository(request.RepositoryId);
 

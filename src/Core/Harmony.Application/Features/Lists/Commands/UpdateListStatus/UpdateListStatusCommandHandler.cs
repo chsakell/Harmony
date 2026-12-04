@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Management;
@@ -38,7 +38,7 @@ namespace Harmony.Application.Features.Lists.Commands.ArchiveList
             _listService = listService;
             _cacheService = cacheService;
         }
-        public async Task<Result<bool>> Handle(UpdateListStatusCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(UpdateListStatusCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
             List<BoardListOrder> newPositions = null;

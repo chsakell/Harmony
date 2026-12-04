@@ -2,7 +2,7 @@ using Grpc.Core;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Features.Cards.Commands.AddUserCard;
 using Harmony.Domain.Entities;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Api.Services.gRPC
 {

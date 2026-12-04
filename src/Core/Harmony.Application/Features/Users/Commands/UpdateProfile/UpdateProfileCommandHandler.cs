@@ -2,7 +2,7 @@
 using Harmony.Application.Contracts.Services.Account;
 using Harmony.Application.Requests.Identity;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Users.Commands.UpdateProfile
 {
@@ -21,7 +21,7 @@ namespace Harmony.Application.Features.Users.Commands.UpdateProfile
             _currentUserService = currentUserService;
         }
 
-        public async Task<Result<UpdateProfileResponse>> Handle(UpdateProfileCommand command, CancellationToken cancellationToken)
+        public async ValueTask<Result<UpdateProfileResponse>> Handle(UpdateProfileCommand command, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

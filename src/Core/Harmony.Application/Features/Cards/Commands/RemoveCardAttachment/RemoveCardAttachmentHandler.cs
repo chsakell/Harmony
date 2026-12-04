@@ -12,7 +12,7 @@ using Harmony.Application.Specifications.Cards;
 using Harmony.Domain.Enums;
 using Harmony.Domain.Extensions;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
@@ -39,7 +39,7 @@ namespace Harmony.Application.Features.Cards.Commands.RemoveCardAttachment
             _cardRepository = cardRepository;
         }
 
-        public async Task<Result<RemoveCardAttachmentResponse>> Handle(RemoveCardAttachmentCommand command, CancellationToken cancellationToken)
+        public async ValueTask<Result<RemoveCardAttachmentResponse>> Handle(RemoveCardAttachmentCommand command, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

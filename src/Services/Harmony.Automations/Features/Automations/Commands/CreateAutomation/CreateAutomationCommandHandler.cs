@@ -2,7 +2,7 @@
 using Harmony.Application.DTO.Automation;
 using Harmony.Domain.Enums.Automations;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using System.Text.Json;
 
 namespace Harmony.Application.Features.Automations.Commands.CreateAutomation
@@ -17,7 +17,7 @@ namespace Harmony.Application.Features.Automations.Commands.CreateAutomation
             _automationRepository = automationRepository;
         }
 
-        public async Task<Result<string>> Handle(CreateAutomationCommand command, CancellationToken cancellationToken)
+        public async ValueTask<Result<string>> Handle(CreateAutomationCommand command, CancellationToken cancellationToken)
         {
             IAutomationDto? automation = command.Type switch
             {

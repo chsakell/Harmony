@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Workspaces.Queries.SearchWorkspaceUsers
 {
@@ -13,7 +13,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.SearchWorkspaceUsers
             _userWorkspaceRepository = userWorkspaceRepository;
         }
 
-        public async Task<IResult<List<SearchWorkspaceUserResponse>>> Handle(SearchWorkspaceUsersQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<SearchWorkspaceUserResponse>>> Handle(SearchWorkspaceUsersQuery request, CancellationToken cancellationToken)
         {
             List<SearchWorkspaceUserResponse> searchResult = new List<SearchWorkspaceUserResponse>();
 

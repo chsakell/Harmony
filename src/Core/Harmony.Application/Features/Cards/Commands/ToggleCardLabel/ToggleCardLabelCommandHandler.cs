@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
@@ -37,7 +37,7 @@ public class ToggleCardLabelCommandHandler : IRequestHandler<ToggleCardLabelComm
         _cardSummaryService = cardSummaryService;
         _localizer = localizer;
     }
-    public async Task<Result<LabelDto>> Handle(ToggleCardLabelCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Result<LabelDto>> Handle(ToggleCardLabelCommand request, CancellationToken cancellationToken)
     {
         var userId = _currentUserService.UserId;
 

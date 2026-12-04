@@ -4,7 +4,7 @@ using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.Contracts.Services.Search;
 using Harmony.Application.DTO.Search;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Search.Queries.GlobalSearch
@@ -33,7 +33,7 @@ namespace Harmony.Application.Features.Search.Queries.GlobalSearch
             _localizer = localizer;
         }
 
-        public async Task<IResult<List<SearchableCard>>> Handle(GlobalSearchQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<SearchableCard>>> Handle(GlobalSearchQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

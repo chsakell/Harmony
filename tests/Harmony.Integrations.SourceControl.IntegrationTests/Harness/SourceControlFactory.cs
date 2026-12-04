@@ -1,7 +1,7 @@
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Infrastructure.IntegrationTests.Harness;
-using MediatR;
+using Mediator;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -12,7 +12,7 @@ using NSubstitute;
 namespace Harmony.Integrations.SourceControl.IntegrationTests.Harness
 {
     /// <summary>
-    /// Harmony.Integrations.SourceControl's own Program, run in memory. MediatR is replaced by
+    /// Harmony.Integrations.SourceControl's own Program, run in memory. The dispatcher is replaced by
     /// <see cref="RecordingMediator"/>, so a test sees which commands a webhook delivery sends and controls how long
     /// they take, and the broker publisher by a substitute. Nothing connects to MongoDB or RabbitMQ. With a
     /// <paramref name="repository"/>, the host keeps its real dispatcher and that repository replaces MongoDB's, so a

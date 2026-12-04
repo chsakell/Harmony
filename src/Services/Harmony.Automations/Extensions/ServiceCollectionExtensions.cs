@@ -7,6 +7,7 @@ using Harmony.Application.Contracts.Persistence;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.Contracts.Services.Management;
+using Harmony.Application.Features.Automations.Commands.CreateAutomation;
 using Harmony.Application.Notifications;
 using Harmony.Automations.Contracts;
 using Harmony.Automations.Services;
@@ -19,7 +20,7 @@ using Harmony.Messaging;
 using Harmony.Persistence.DbContext;
 using Microsoft.EntityFrameworkCore;
 using MongoDB.Driver.Core.Configuration;
-using System.Reflection;
+using Mediator;
 
 namespace Harmony.Automations.Extensions
 {
@@ -143,7 +144,15 @@ namespace Harmony.Automations.Extensions
 
         public static void AddAutomationApplicationLayer(this IServiceCollection services)
         {
-            services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
+            // The 5 automation requests (Harmony.Application.Automations) and their handlers (this assembly); not
+            // Application's, whose dependencies this service does not register (spec #46, Flagged concern 8). Scoped,
+            // so each handler gets the request's own services (FR-428).
+            services.AddMediator((MediatorOptions options) =>
+            {
+                options.Assemblies = [typeof(CreateAutomationCommand), typeof(CreateAutomationCommandHandler)];
+                options.ServiceLifetime = ServiceLifetime.Scoped;
+                options.GenerateTypesAsInternal = true;
+            });
         }
 
         internal static IServiceCollection AddAutomationServices(this IServiceCollection services)

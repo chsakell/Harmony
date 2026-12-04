@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Harmony.Application.Authorization;
 using Harmony.Application.Features.Automations.Commands.CreateAutomation;
-using MediatR;
+using Mediator;
 using Shouldly;
 using Xunit;
 

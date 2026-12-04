@@ -7,7 +7,7 @@ using Harmony.Application.Extensions;
 using Harmony.Application.Features.Workspaces.Queries.GetIssueTypes;
 using Harmony.Domain.Entities;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Localization;
 
@@ -28,7 +28,7 @@ namespace Harmony.Application.Features.Boards.Queries.GetIssueTypes
             _cacheService = cacheService;
         }
 
-        public async Task<IResult<List<IssueTypeDto>>> Handle(GetIssueTypesQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<IssueTypeDto>>> Handle(GetIssueTypesQuery request, CancellationToken cancellationToken)
         {
             var issueTypes = await GetIssueTypes(request.BoardId);
 

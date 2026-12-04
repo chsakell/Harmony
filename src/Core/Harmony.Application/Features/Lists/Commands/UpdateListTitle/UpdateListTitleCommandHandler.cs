@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Constants;
@@ -27,7 +27,7 @@ namespace Harmony.Application.Features.Lists.Commands.UpdateListTitle
             _notificationsPublisher = notificationsPublisher;
             _localizer = localizer;
         }
-        public async Task<Result<UpdateListTitleResponse>> Handle(UpdateListTitleCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<UpdateListTitleResponse>> Handle(UpdateListTitleCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

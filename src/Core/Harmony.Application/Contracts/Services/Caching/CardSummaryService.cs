@@ -2,7 +2,7 @@
 using Harmony.Application.DTO.Summaries;
 using Harmony.Domain.Entities;
 using Harmony.Domain.Extensions;
-using MediatR;
+using Mediator;
 using System.Text.Json;
 
 namespace Harmony.Application.Contracts.Services.Caching

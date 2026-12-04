@@ -2,7 +2,7 @@
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Boards.Queries.GetSprints
 {
@@ -16,7 +16,7 @@ namespace Harmony.Application.Features.Boards.Queries.GetSprints
             _sprintRepository = sprintRepository;
         }
 
-        public async Task<PaginatedResult<SprintDto>> Handle(GetSprintsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<PaginatedResult<SprintDto>> Handle(GetSprintsQuery request, CancellationToken cancellationToken)
         {
             request.PageNumber = request.PageNumber == 0 ? 1 : request.PageNumber;
             request.PageSize = request.PageSize == 0 ? 10 : request.PageSize;

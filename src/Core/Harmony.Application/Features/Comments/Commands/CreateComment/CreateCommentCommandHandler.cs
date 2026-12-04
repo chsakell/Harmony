@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
@@ -39,7 +39,7 @@ namespace Harmony.Application.Features.Comments.Commands.CreateComment
             _cardSummaryService = cardSummaryService;
             _localizer = localizer;
         }
-        public async Task<Result<CreateCommentResponse>> Handle(CreateCommentCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<CreateCommentResponse>> Handle(CreateCommentCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

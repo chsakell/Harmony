@@ -3,7 +3,7 @@ using Harmony.Application.Contracts.Services;
 using Harmony.Application.Features.Users.Commands.UpdateUserNotifications;
 using Harmony.Domain.Entities;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Users.Commands.UpdatePassword
 {
@@ -22,7 +22,7 @@ namespace Harmony.Application.Features.Users.Commands.UpdatePassword
             _currentUserService = currentUserService;
         }
 
-        public async Task<Result<bool>> Handle(UpdateUserNotificationsCommand command, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(UpdateUserNotificationsCommand command, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

@@ -1,7 +1,7 @@
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Exceptions;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Authorization
@@ -17,13 +17,13 @@ namespace Harmony.Application.Authorization
         IResourceAuthorizer authorizer,
         ResourceAuthorizationContext context,
         IStringLocalizer<AccessMessages> localizer) : IPipelineBehavior<TRequest, TResponse>
-        where TRequest : notnull
+        where TRequest : notnull, IMessage
     {
-        public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
+        public async ValueTask<TResponse> Handle(TRequest request, MessageHandlerDelegate<TRequest, TResponse> next, CancellationToken cancellationToken)
         {
             if (request is not IResourceRequest resourceRequest || currentUser.IsInternalCall || context.IsInsideAuthorizedRequest)
             {
-                return await next();
+                return await next(request, cancellationToken);
             }
 
             var requestType = request.GetType().Name;
@@ -42,7 +42,7 @@ namespace Harmony.Application.Authorization
 
             using (context.EnterAuthorizedRequest())
             {
-                return await next();
+                return await next(request, cancellationToken);
             }
         }
     }

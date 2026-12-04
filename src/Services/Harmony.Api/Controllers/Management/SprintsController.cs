@@ -5,7 +5,7 @@ using Harmony.Application.Features.Sprints.Queries.GetSprint;
 using Harmony.Application.Features.Sprints.Queries.GetSprintCards;
 using Harmony.Application.Features.Sprints.Queries.GetSprintReports;
 using Harmony.Domain.Enums;
-using MediatR;
+using Mediator;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Harmony.Api.Controllers.Management

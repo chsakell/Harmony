@@ -3,7 +3,7 @@ using Harmony.Application.DTO;
 using Harmony.Application.Requests;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Cards.Queries.SearchCards
 {

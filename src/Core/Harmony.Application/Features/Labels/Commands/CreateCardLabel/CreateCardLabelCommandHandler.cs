@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Domain.Entities;
@@ -35,7 +35,7 @@ namespace Harmony.Application.Features.Labels.Commands.CreateCardLabel
             _cacheService = cacheService;
             _sender = sender;
         }
-        public async Task<IResult<CreateCardLabelResponse>> Handle(CreateCardLabelCommand request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<CreateCardLabelResponse>> Handle(CreateCardLabelCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

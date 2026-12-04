@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Constants;
@@ -32,7 +32,7 @@ namespace Harmony.Application.Features.Labels.Commands.RemoveCardLabel
             _cacheService = cacheService;
             _localizer = localizer;
         }
-        public async Task<IResult<bool>> Handle(RemoveCardLabelCommand request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<bool>> Handle(RemoveCardLabelCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

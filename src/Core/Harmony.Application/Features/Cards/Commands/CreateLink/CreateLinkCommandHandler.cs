@@ -14,7 +14,7 @@ using Harmony.Domain.Entities;
 using Harmony.Domain.Enums;
 using Harmony.Domain.Extensions;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using System.Text.Json;
@@ -45,7 +45,7 @@ namespace Harmony.Application.Features.Cards.Commands.CreateLink
             _cardSummaryService = cardSummaryService;
             _currentUserService = currentUserService;
         }
-        public async Task<Result<LinkDetailsDto>> Handle(CreateLinkCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<LinkDetailsDto>> Handle(CreateLinkCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
             var result = new LinkDetailsDto();

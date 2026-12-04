@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
@@ -30,7 +30,7 @@ namespace Harmony.Application.Features.Workspaces.Commands.Create
             _currentUserService = currentUserService;
             _localizer = localizer;
         }
-        public async Task<Result<WorkspaceDto>> Handle(CreateOrEditWorkspaceCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<WorkspaceDto>> Handle(CreateOrEditWorkspaceCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

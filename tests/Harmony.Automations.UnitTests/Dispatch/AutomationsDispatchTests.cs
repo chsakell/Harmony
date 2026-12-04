@@ -42,7 +42,7 @@ namespace Harmony.Automations.UnitTests.Dispatch
             var template = new AutomationTemplate { Id = "template-id", Name = "Template name" };
             repository.GetTemplates().Returns([template]);
             cache.GetOrCreateAsync(Arg.Any<string>(), Arg.Any<Func<Task<List<AutomationTemplate>>>>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
-                .Returns(async call => await call.Arg<Func<Task<List<AutomationTemplate>>>>()());
+                .Returns(async call => (List<AutomationTemplate>?)await call.Arg<Func<Task<List<AutomationTemplate>>>>()());
             using var scope = provider.CreateScope();
 
             var result = await scope.ServiceProvider.GetRequiredService<ISender>()

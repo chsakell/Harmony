@@ -1,5 +1,5 @@
 // Reference handler test: copy this pattern for new handler tests (roadmap R-05, R-15, R-16).
-// - Build the handler directly with NSubstitute doubles; no MediatR pipeline, no DI container.
+// - Build the handler directly with NSubstitute doubles; no dispatcher pipeline, no DI container.
 // - Stub only what the handler reads; assert the result and every outgoing call that matters.
 // - The localizer echoes its key, so failure messages are readable in test output.
 

@@ -8,7 +8,7 @@ using Harmony.Domain.Enums;
 using Harmony.Domain.Enums.SourceControl;
 using Harmony.Domain.SourceControl;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.SourceControl.Features.SourceControl.Commands.CreatePullRequest
@@ -31,7 +31,7 @@ namespace Harmony.Application.SourceControl.Features.SourceControl.Commands.Crea
             _localizer = localizer;
         }
 
-        public async Task<Result<bool>> Handle(CreatePullRequestCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(CreatePullRequestCommand request, CancellationToken cancellationToken)
         {
             await _mediator.Send(new GetOrCreateRepositoryCommand()
             {
