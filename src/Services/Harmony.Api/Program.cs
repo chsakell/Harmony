@@ -132,9 +132,12 @@ else
 app.UseHttpsRedirection();
 
 app.UseStaticFiles();
+// UploadService saves uploads under the same folder. A fresh clone or a container has none yet, and
+// PhysicalFileProvider throws for a folder that does not exist (#48).
+var filesFolder = Directory.CreateDirectory(Path.Combine(Directory.GetCurrentDirectory(), "Files")).FullName;
 app.UseStaticFiles(new StaticFileOptions
 {
-    FileProvider = new PhysicalFileProvider(Path.Combine(Directory.GetCurrentDirectory(), @"Files")),
+    FileProvider = new PhysicalFileProvider(filesFolder),
     RequestPath = new PathString("/Files")
 });
 
