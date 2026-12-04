@@ -281,7 +281,7 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
 - **Notes:**
   - ADR to close the open licence decision.
   - Keep the R-01 mapping test as the safety net.
-  - MediatR is pinned at its last open-source version (12.5.0); note this in the same ADR.
+  - MediatR is pinned at its last open-source version (12.5.0). Scope widened on 2026-12-04 (#46): MediatR is replaced too, by Mediator (source-generated, MIT), in a second pull request. Both choices go in the same ADR. See [spec #46](features/46-replace-automapper/spec.md).
 
 ## Phase 2: Make what exists correct
 
