@@ -53,10 +53,10 @@ namespace Harmony.Application.Features.Sprints.Commands.CompleteSprint
 
             var board = await _boardRepository.GetBoardWithLists(request.BoardId);
 
-            if(request.MoveToBacklog)
+            if (request.MoveToBacklog)
             {
                 var pendingCards = await _cardRepository.GetPendingSprintCards(request.SprintId);
-                var moveToBackLogCommand = new MoveToBacklogCommand(request.BoardId, 
+                var moveToBackLogCommand = new MoveToBacklogCommand(request.BoardId,
                         pendingCards.Select(c => c.Id).ToList());
 
                 operationResult = await _mediator.Send(moveToBackLogCommand);
@@ -72,7 +72,7 @@ namespace Harmony.Application.Features.Sprints.Commands.CompleteSprint
 
                 var createSprintResult = await _mediator.Send(createNewSprintCommand);
 
-                if(createSprintResult.Succeeded)
+                if (createSprintResult.Succeeded)
                 {
                     var sprintCreated = createSprintResult.Data;
 
@@ -119,7 +119,7 @@ namespace Harmony.Application.Features.Sprints.Commands.CompleteSprint
                 return await Result<bool>.FailAsync("TODO or IN PROGRESS board lists not found in the new sprint");
             }
 
-            var moveToSprintCommand = new MoveToSprintCommand(request.BoardId, moveToSprintId, 
+            var moveToSprintCommand = new MoveToSprintCommand(request.BoardId, moveToSprintId,
                 moveToList.Id, pendingCards.Select(c => c.Id).ToList());
 
             return await _mediator.Send(moveToSprintCommand);

@@ -45,7 +45,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetAllForUser
 
             var userAccessWorkspaces = await _userService.GetAccessWorkspacesAsync(userId);
 
-            if(!userAccessWorkspaces.Succeeded)
+            if (!userAccessWorkspaces.Succeeded)
             {
                 return await Result<List<WorkspaceDto>>.FailAsync(userAccessWorkspaces.Messages);
             }
@@ -54,7 +54,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetAllForUser
             {
                 var workspaceBoards = await _boardService.GetUserBoards(workspace.Id, userId);
 
-                if(workspaceBoards.Any())
+                if (workspaceBoards.Any())
                 {
                     workspace.Boards = workspaceBoards;
                 }

@@ -48,7 +48,7 @@ namespace Harmony.Application.Features.Search.Queries.GlobalSearch
 
             var userBoards = await _boardService.GetUserBoards(null, userId);
 
-            if(!userBoards.Any())
+            if (!userBoards.Any())
             {
                 return await Result<List<SearchableCard>>
                     .FailAsync(_localizer["There are no boards that you can access at the moment"]);

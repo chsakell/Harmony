@@ -62,7 +62,7 @@ namespace Harmony.Application.Features.Labels.Commands.CreateCardLabel
                         CacheKeys.Board(request.BoardId),
                         CacheKeys.BoardLabels(request.BoardId));
 
-                if(!boardLabels.Any(l => l.Id == label.Id))
+                if (!boardLabels.Any(l => l.Id == label.Id))
                 {
                     boardLabels.Add(label);
 
@@ -79,7 +79,7 @@ namespace Harmony.Application.Features.Labels.Commands.CreateCardLabel
                     Title = request.Title
                 };
 
-                if(request.CardId.HasValue)
+                if (request.CardId.HasValue)
                 {
                     var createCardLabelResult = await _sender
                         .Send(new ToggleCardLabelCommand(request.CardId.Value, label.Id)

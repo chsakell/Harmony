@@ -11,7 +11,7 @@ using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Sprints.Queries.GetSprint
 {
-    public class GetSprintHandler : IRequestHandler<GetSprintQuery, 
+    public class GetSprintHandler : IRequestHandler<GetSprintQuery,
             IResult<SprintDto>>
     {
         private readonly ISprintRepository _sprintRepository;

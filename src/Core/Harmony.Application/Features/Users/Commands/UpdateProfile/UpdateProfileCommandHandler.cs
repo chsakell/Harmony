@@ -36,7 +36,7 @@ namespace Harmony.Application.Features.Users.Commands.UpdateProfile
                         PhoneNumber = command.PhoneNumber
                     }, userId);
 
-            if(updateResult.Succeeded)
+            if (updateResult.Succeeded)
             {
                 return Result<UpdateProfileResponse>.Success(new UpdateProfileResponse(), "Profile updated");
             }

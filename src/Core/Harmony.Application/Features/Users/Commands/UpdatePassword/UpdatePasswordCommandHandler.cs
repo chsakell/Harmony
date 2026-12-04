@@ -35,7 +35,7 @@ namespace Harmony.Application.Features.Users.Commands.UpdatePassword
                         ConfirmNewPassword = command.ConfirmNewPassword,
                     }, userId);
 
-            if(updateResult.Succeeded)
+            if (updateResult.Succeeded)
             {
                 return Result<UpdatePasswordResponse>.Success(new UpdatePasswordResponse(), "Password updated");
             }

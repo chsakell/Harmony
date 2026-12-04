@@ -7,7 +7,7 @@ using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Sprints.Queries.GetSprintReports
 {
-    public class GetSprintReportsHandler : IRequestHandler<GetSprintReportsQuery, 
+    public class GetSprintReportsHandler : IRequestHandler<GetSprintReportsQuery,
             IResult<GetSprintReportsResponse>>
     {
         private readonly ISprintRepository _sprintRepository;

@@ -51,7 +51,7 @@ namespace Harmony.Application.Features.Retrospectives.Commands.Create
             }
 
             // check if sprint already has a retrospective
-            if(request.SprintId.HasValue)
+            if (request.SprintId.HasValue)
             {
                 var filter = new RetrospectiveFilterSpecification()
                 {
@@ -65,7 +65,7 @@ namespace Harmony.Application.Features.Retrospectives.Commands.Create
                     .Entities.Specify(filter)
                     .FirstOrDefaultAsync();
 
-                if(sprintRetro != null)
+                if (sprintRetro != null)
                 {
                     return await Result<RetrospectiveDto>.FailAsync($"The sprint already contains the '{sprintRetro.Name}' retrospective");
                 }

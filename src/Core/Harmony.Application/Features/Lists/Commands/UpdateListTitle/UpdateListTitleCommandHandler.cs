@@ -49,7 +49,7 @@ namespace Harmony.Application.Features.Lists.Commands.UpdateListTitle
             if (dbResult > 0)
             {
                 var result = new UpdateListTitleResponse(request.BoardId, list.Id, list.Title);
-                
+
                 var message = new BoardListTitleChangedMessage(request.BoardId, list.Id, list.Title);
 
                 await _notificationsPublisher.PublishMessageAsync(message,

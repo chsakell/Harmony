@@ -57,7 +57,7 @@ namespace Harmony.Application.Features.Cards.Queries.GetLabels
                 labels.Add(_mapper.Map<LabelDto>(label));
             }
 
-            foreach(var cardLabel in cardLabels)
+            foreach (var cardLabel in cardLabels)
             {
                 var label = labels.FirstOrDefault(l => l.Id == cardLabel.Label.Id);
                 if (label != null)

@@ -35,7 +35,7 @@ namespace Harmony.Application.Features.Labels.Commands.UpdateTitle
 
             var label = await _boardLabelRepository.GetLabel(request.LabelId);
 
-            if(label == null)
+            if (label == null)
             {
                 return await Result.FailAsync(_localizer["Label not found"]);
             }

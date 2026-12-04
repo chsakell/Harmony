@@ -19,7 +19,7 @@ namespace Harmony.Application.Features.Users.Commands.UploadProfilePicture
 
         public UploadProfilePictureCommandHandler(IUploadService uploadService,
             IUserService userService,
-            
+
             ICurrentUserService currentUserService,
             IMapper mapper)
         {

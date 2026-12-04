@@ -36,13 +36,13 @@ namespace Harmony.Application.Features.Workspaces.Queries.LoadWorkspace
             _mapper = mapper;
         }
 
-        public async Task<IResult<List<BoardDto> >> Handle(LoadWorkspaceQuery request, CancellationToken cancellationToken)
+        public async Task<IResult<List<BoardDto>>> Handle(LoadWorkspaceQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
             if (string.IsNullOrEmpty(userId))
             {
-                return await Result<List<BoardDto> >.FailAsync(_localizer["Login required to complete this operator"]);
+                return await Result<List<BoardDto>>.FailAsync(_localizer["Login required to complete this operator"]);
             }
 
             var userBoards = await _boardService.GetUserBoards(request.WorkspaceId, userId);
@@ -52,7 +52,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.LoadWorkspace
 
             var result = _mapper.Map<List<BoardDto>>(boardInfos);
 
-            return await Result<List<BoardDto> >.SuccessAsync(result);
+            return await Result<List<BoardDto>>.SuccessAsync(result);
         }
     }
 }

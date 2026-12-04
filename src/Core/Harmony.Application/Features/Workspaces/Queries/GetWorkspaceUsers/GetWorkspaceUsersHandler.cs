@@ -37,8 +37,8 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetWorkspaceUsers
         {
             request.PageNumber = request.PageNumber == 0 ? 1 : request.PageNumber;
             request.PageSize = request.PageSize == 0 ? 10 : request.PageSize;
-            
-            var totalWorkspaceUsers = request.MembersOnly ? 
+
+            var totalWorkspaceUsers = request.MembersOnly ?
                 await _userWorkspaceRepository.CountWorkspaceUsers(request.WorkspaceId) :
                 await _userService.GetCountAsync();
 

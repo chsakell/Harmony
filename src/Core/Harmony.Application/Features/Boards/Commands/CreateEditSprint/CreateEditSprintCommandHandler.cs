@@ -39,7 +39,7 @@ namespace Harmony.Application.Features.Boards.Commands.CreateSprint
                 return await Result<SprintDto>.FailAsync(_localizer["Login required to complete this operator"]);
             }
 
-            if(request.StartDate.HasValue && request.EndDate.HasValue
+            if (request.StartDate.HasValue && request.EndDate.HasValue
                 && request.StartDate > request.EndDate)
             {
                 return await Result<SprintDto>.FailAsync(_localizer["Due date must be greater than start date"]);
@@ -78,7 +78,7 @@ namespace Harmony.Application.Features.Boards.Commands.CreateSprint
             {
                 var result = _mapper.Map<SprintDto>(sprint);
 
-                return await Result<SprintDto>.SuccessAsync(result, 
+                return await Result<SprintDto>.SuccessAsync(result,
                     request.SprintId.HasValue ? _localizer["Sprint updated"] : _localizer["Sprint created"]);
             }
 

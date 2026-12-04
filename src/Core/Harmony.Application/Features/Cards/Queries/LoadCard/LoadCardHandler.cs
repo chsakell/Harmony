@@ -62,14 +62,14 @@ namespace Harmony.Application.Features.Cards.Queries.LoadCard
 
             var issueTypesResult = await _sender.Send(new GetIssueTypesQuery(result.BoardId));
 
-            if(issueTypesResult.Succeeded)
+            if (issueTypesResult.Succeeded)
             {
                 result.IssueTypes = issueTypesResult.Data;
             }
 
             var boardLists = await _sender.Send(new GetBoardListsQuery(result.BoardId));
-            
-            if(boardLists.Succeeded)
+
+            if (boardLists.Succeeded)
             {
                 result.BoardLists = boardLists.Data;
             }

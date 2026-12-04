@@ -101,7 +101,7 @@ namespace Harmony.Application.Features.Cards.Commands.RemoveUserCard
                     var cardUrl = $"{_endpointsConfiguration.Value.FrontendUrl}/boards/{board.Id}/{slug}/{request.CardId}";
 
                     await _notificationsPublisher.PublishEmailNotificationAsync(new MemberRemovedFromCardNotification(request.BoardId, request.CardId, request.UserId, cardUrl));
-                    
+
                     var members = await _userCardRepository.GetCardMembers(request.CardId);
 
                     await _notificationsPublisher

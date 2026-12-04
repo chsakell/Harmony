@@ -10,7 +10,7 @@ using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Sprints.Queries.GetPendingSprintCards
 {
-    public class GetPendingSprintCardsHandler : IRequestHandler<GetPendingSprintCardsQuery, 
+    public class GetPendingSprintCardsHandler : IRequestHandler<GetPendingSprintCardsQuery,
             IResult<GetPendingSprintCardsResponse>>
     {
         private readonly ISprintRepository _sprintRepository;

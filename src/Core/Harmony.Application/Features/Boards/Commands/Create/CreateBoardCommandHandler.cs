@@ -117,13 +117,13 @@ namespace Harmony.Application.Features.Boards.Commands.Create
                     .PublishSearchIndexNotificationAsync(new BoardCreatedIndexNotification()
                     {
                         ObjectID = board.Id.ToString(),
-                        SearchableAttributes = new List<string> 
-                        { 
+                        SearchableAttributes = new List<string>
+                        {
                             "title",
                             "description",
-                            "serialKey", 
-                            "listId", 
-                            "issueType", 
+                            "serialKey",
+                            "listId",
+                            "issueType",
                             "status",
                             "comments",
                             "members",

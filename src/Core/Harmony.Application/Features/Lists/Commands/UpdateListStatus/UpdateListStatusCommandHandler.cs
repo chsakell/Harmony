@@ -56,7 +56,7 @@ namespace Harmony.Application.Features.Lists.Commands.ArchiveList
 
             list.Status = request.Status;
 
-            if(request.Status == BoardListStatus.Archived)
+            if (request.Status == BoardListStatus.Archived)
             {
                 newPositions = await _listService.ReorderAfterArchive(list);
             }
@@ -65,7 +65,7 @@ namespace Harmony.Application.Features.Lists.Commands.ArchiveList
 
             if (dbResult > 0)
             {
-                if(request.Status == BoardListStatus.Archived)
+                if (request.Status == BoardListStatus.Archived)
                 {
                     var lists = await _cacheService.HashGetAsync<List<BoardList>>(
                         CacheKeys.Board(request.BoardId), CacheKeys.BoardLists(request.BoardId));
@@ -75,7 +75,7 @@ namespace Harmony.Application.Features.Lists.Commands.ArchiveList
                     if (archivedList != null)
                     {
                         lists.Remove(archivedList);
-                        await _cacheService.HashHSetAsync(CacheKeys.Board(request.BoardId), 
+                        await _cacheService.HashHSetAsync(CacheKeys.Board(request.BoardId),
                             CacheKeys.BoardLists(request.BoardId), lists.SerializeLists());
                     }
 

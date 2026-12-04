@@ -85,7 +85,7 @@ namespace Harmony.Application.Features.Cards.Commands.CreateLink
 
             var link = await _linkRepository.GetLink(request.SourceCardId, request.TargetCardId.Value, request.Type);
 
-            if(link != null)
+            if (link != null)
             {
                 return Result<LinkDetailsDto>.Fail($"{request.Type.GetDescription()} linking already existing for this card");
             }
@@ -150,13 +150,13 @@ namespace Harmony.Application.Features.Cards.Commands.CreateLink
                 });
 
                 result.Id = sourceLink.Id;
-                if(targetLink != null)
+                if (targetLink != null)
                 {
                     counterPartResult.Id = targetLink.Id;
                 }
-                
+
                 await _notificationsPublisher.PublishMessageAsync(LinkMessageExtensions.GetCreateMessageFromLink(result),
-                    NotificationType.CardLinkCreated, 
+                    NotificationType.CardLinkCreated,
                     routingKey: BrokerConstants.RoutingKeys.SignalR);
 
                 await _notificationsPublisher.PublishMessageAsync(LinkMessageExtensions.GetCreateMessageFromLink(counterPartResult),

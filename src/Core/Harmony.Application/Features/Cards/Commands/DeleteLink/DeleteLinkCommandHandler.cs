@@ -63,7 +63,7 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
 
             var sourceLink = await _linkRepository.GetLink(request.LinkId);
 
-            if(sourceLink == null)
+            if (sourceLink == null)
             {
                 return await Result<List<Guid>>.FailAsync("Link not found");
             }
@@ -77,7 +77,7 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
 
             targetCardLinkFilter.Build();
 
-            var targetCardLink= await _linkRepository
+            var targetCardLink = await _linkRepository
                 .Entities.Specify(targetCardLinkFilter)
                 .FirstOrDefaultAsync();
 
@@ -86,7 +86,7 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
                 _linkRepository.Remove(targetCardLink);
                 deletedLinks.Add(targetCardLink.Id);
             }
-            
+
             var dbResult = await _linkRepository.Delete(sourceLink);
 
             if (dbResult > 0)
@@ -115,7 +115,7 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
 
         private async Task PublishRemovedLink(Link link)
         {
-            if(link == null)
+            if (link == null)
             {
                 return;
             }
@@ -131,7 +131,7 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
                .Entities.Specify(filter)
                .FirstOrDefaultAsync();
 
-            if(card == null)
+            if (card == null)
             {
                 return;
             }

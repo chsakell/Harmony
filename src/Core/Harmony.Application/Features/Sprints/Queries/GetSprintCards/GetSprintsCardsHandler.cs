@@ -50,9 +50,9 @@ namespace Harmony.Application.Features.Sprints.Queries.GetSprintCards
             };
 
             var filter = new SprintCardFilterSpecification(
-                sprintId: request.SprintId, 
-                includes, 
-                status: request.Status, 
+                sprintId: request.SprintId,
+                includes,
+                status: request.Status,
                 title: request.SearchTerm);
 
             var cards = await _cardRepository
