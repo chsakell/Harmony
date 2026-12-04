@@ -26,6 +26,7 @@ using Harmony.Application.Features.Lists.Queries.GetBoardLists;
 using Harmony.Application.Helpers;
 using Harmony.Application.SourceControl.DTO;
 using Harmony.Application.SourceControl.Messages;
+using Harmony.Client.Infrastructure.Helper;
 using Harmony.Client.Infrastructure.Mappings;
 using Harmony.Client.Infrastructure.Models.Board;
 using Harmony.Client.Shared.Components;
@@ -223,8 +224,12 @@ namespace Harmony.Client.Shared.Modals
 
                 var extension = Path.GetExtension(file.Name);
                 var fileName = file.Name;
-                var buffer = new byte[file.Size];
-                await file.OpenReadStream(maxAllowedImageSize).ReadAsync(buffer);
+                byte[] buffer;
+                await using (var stream = file.OpenReadStream(maxAllowedImageSize))
+                {
+                    buffer = await StreamHelper.ReadAllBytesAsync(stream, file.Size);
+                }
+
                 var request = new UploadCardFileCommand
                 {
                     Data = buffer,
