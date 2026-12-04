@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Infrastructure.Mappings;
 using Harmony.Application.Responses;
 using Harmony.Shared.Wrapper;
 using System.Text;
@@ -21,18 +21,15 @@ namespace Harmony.Infrastructure.Services.Identity
     {
         private readonly UserManager<HarmonyUser> _userManager;
         private readonly RoleManager<HarmonyRole> _roleManager;
-        private readonly IMapper _mapper;
         private readonly IUserNotificationRepository _userNotificationRepository;
 
         public UserService(
             UserManager<HarmonyUser> userManager,
-            IMapper mapper,
             IUserNotificationRepository userNotificationRepository,
             RoleManager<HarmonyRole> roleManager
             )
         {
             _userManager = userManager;
-            _mapper = mapper;
             _userNotificationRepository = userNotificationRepository;
             _roleManager = roleManager;
         }
@@ -55,7 +52,7 @@ namespace Harmony.Infrastructure.Services.Identity
         public async Task<Result<List<UserResponse>>> GetAllAsync()
         {
             var users = await _userManager.Users.ToListAsync();
-            var result = _mapper.Map<List<UserResponse>>(users);
+            var result = UserMapper.ToUserResponses(users);
             return await Result<List<UserResponse>>.SuccessAsync(result);
         }
 
@@ -65,7 +62,7 @@ namespace Harmony.Infrastructure.Services.Identity
                 .Where(u => ids.Contains(u.Id))
                 .ToListAsync();
 
-            var result = _mapper.Map<List<UserResponse>>(users);
+            var result = UserMapper.ToUserResponses(users);
             return await Result<List<UserResponse>>.SuccessAsync(result);
         }
 
@@ -77,7 +74,7 @@ namespace Harmony.Infrastructure.Services.Identity
                 .Skip((pageNumber - 1) * pageSize).Take(pageSize)
                 .ToListAsync();
 
-            var result = _mapper.Map<List<UserResponse>>(users);
+            var result = UserMapper.ToUserResponses(users);
             return await Result<List<UserResponse>>.SuccessAsync(result);
         }
 
@@ -89,7 +86,7 @@ namespace Harmony.Infrastructure.Services.Identity
                 .Take(40)
                 .ToListAsync();
 
-            var result = _mapper.Map<List<UserResponse>>(users);
+            var result = UserMapper.ToUserResponses(users);
             return await Result<List<UserResponse>>.SuccessAsync(result);
         }
 
@@ -166,14 +163,14 @@ namespace Harmony.Infrastructure.Services.Identity
         public async Task<IResult<UserResponse>> GetAsync(string userId)
         {
             var user = await _userManager.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
-            var result = _mapper.Map<UserResponse>(user);
+            var result = UserMapper.ToUserResponse(user);
             return await Result<UserResponse>.SuccessAsync(result);
         }
 
         public async Task<IResult<UserPublicInfo>> GetPublicInfoAsync(string userId)
         {
             var user = await _userManager.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
-            var result = _mapper.Map<UserPublicInfo>(user);
+            var result = UserMapper.ToUserPublicInfo(user);
             return await Result<UserPublicInfo>.SuccessAsync(result);
         }
 

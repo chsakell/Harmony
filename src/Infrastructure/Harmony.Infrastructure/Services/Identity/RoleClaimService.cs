@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Infrastructure.Mappings;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.Requests.Identity;
@@ -13,18 +13,15 @@ namespace Harmony.Infrastructure.Services.Identity
     public class RoleClaimService : IRoleClaimService
     {
         //private readonly IStringLocalizer<RoleClaimService> _localizer;
-        private readonly IMapper _mapper;
         private readonly ICurrentUserService _currentUserService;
         private readonly HarmonyContext _db;
 
         public RoleClaimService(
             //IStringLocalizer<RoleClaimService> localizer,
-            IMapper mapper,
             ICurrentUserService currentUserService,
             HarmonyContext db)
         {
             //_localizer = localizer;
-            _mapper = mapper;
             _currentUserService = currentUserService;
             _db = db;
         }
@@ -32,7 +29,7 @@ namespace Harmony.Infrastructure.Services.Identity
         public async Task<Result<List<RoleClaimResponse>>> GetAllAsync()
         {
             var roleClaims = await _db.RoleClaims.ToListAsync();
-            var roleClaimsResponse = _mapper.Map<List<RoleClaimResponse>>(roleClaims);
+            var roleClaimsResponse = RoleClaimMapper.ToRoleClaimResponses(roleClaims);
             return await Result<List<RoleClaimResponse>>.SuccessAsync(roleClaimsResponse);
         }
 
@@ -46,7 +43,7 @@ namespace Harmony.Infrastructure.Services.Identity
         {
             var roleClaim = await _db.RoleClaims
                 .SingleOrDefaultAsync(x => x.Id == id);
-            var roleClaimResponse = _mapper.Map<RoleClaimResponse>(roleClaim);
+            var roleClaimResponse = RoleClaimMapper.ToRoleClaimResponse(roleClaim);
             return await Result<RoleClaimResponse>.SuccessAsync(roleClaimResponse);
         }
 
@@ -56,7 +53,7 @@ namespace Harmony.Infrastructure.Services.Identity
                 .Include(x => x.Role)
                 .Where(x => x.RoleId == roleId)
                 .ToListAsync();
-            var roleClaimsResponse = _mapper.Map<List<RoleClaimResponse>>(roleClaims);
+            var roleClaimsResponse = RoleClaimMapper.ToRoleClaimResponses(roleClaims);
             return await Result<List<RoleClaimResponse>>.SuccessAsync(roleClaimsResponse);
         }
 
@@ -77,7 +74,7 @@ namespace Harmony.Infrastructure.Services.Identity
                 {
                     return await Result<string>.FailAsync("Similar Role Claim already exists.");
                 }
-                var roleClaim = _mapper.Map<HarmonyRoleClaim>(request);
+                var roleClaim = RoleClaimMapper.ToHarmonyRoleClaim(request);
                 await _db.RoleClaims.AddAsync(roleClaim);
                 await _db.SaveChangesAsync(); // TODO: add _currentUserService.UserId
                 return await Result<string>.SuccessAsync(string.Format("Role Claim {0} created.", request.Value));
