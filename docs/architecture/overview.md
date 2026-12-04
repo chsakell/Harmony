@@ -40,7 +40,7 @@ Dependencies are project references taken from the `.csproj` files.
 | Project | Responsibility | Depends on |
 |---|---|---|
 | `Core/Harmony.Domain` | Entities and enums | - |
-| `Core/Harmony.Application` | CQRS commands/queries (MediatR), FluentValidation, AutoMapper, gRPC protos, broker constants, contracts | Domain, Shared |
+| `Core/Harmony.Application` | CQRS commands/queries (MediatR), FluentValidation, Mapperly mappers, gRPC protos, broker constants, contracts | Domain, Shared |
 | `Core/Harmony.Application.SourceControl` | Source-control features (branches, pushes, pull requests) | Application |
 | `Shared/Harmony.Shared` | Constants, localization, helpers shared with the client | - |
 | `Infrastructure/Harmony.Persistence` | EF Core `HarmonyContext`, ASP.NET Identity, JWT bearer | Application, Domain |
@@ -130,7 +130,7 @@ Recorded from one run on 2026-11-25 (`dotnet build Harmony.slnx`, SDK 10.0.404);
 
 - **Unit tests cover only part of the Application layer** (added 2026-11-26, #5). `tests/Harmony.Application.UnitTests` (xUnit v3 on Microsoft.Testing.Platform, see the testing-strategy ADR) covers:
   - the card helpers, the issue-type filter and the query-filter builder;
-  - the six AutoMapper mappings with custom rules, plus a ratchet on the 28 unmapped members;
+  - the mappings with custom rules. Since #46 they run on Mapperly: a destination member that nothing fills is a build error, a test lists the 21 members left unmapped on purpose, and tests pin each mapping's output as AutoMapper produced it;
   - one reference handler test (`UpdateCardTitleCommandHandler`).
 
   The CI workflow (`.github/workflows/ci.yml`, R-02) builds and runs them on every pull request. Still missing: tests against the broker, the other services and the Blazor client.
@@ -164,10 +164,7 @@ Recorded from one run on 2026-11-25 (`dotnet build Harmony.slnx`, SDK 10.0.404);
   - loading a board ignores the cards-per-list limit (R-22);
   - workspace card search is case-sensitive on PostgreSQL and case-insensitive on SQL Server;
   - the next card serial number is a count of the board's cards, so it would repeat if a card were deleted (R-22).
-- **675 build warnings, 0 errors** on a clean build, on Windows and Linux: 585 from code and 90 NuGet audit warnings (NU1903, see below). CI fails a pull request whose code warnings exceed the baseline of 585. NuGet warnings are reported but not counted, because they depend on the live advisory database. The count includes duplicates: the unused-import warnings in `automations.proto` are reported once per project that compiles it, and NU1903 once per project and once for the solution. Mostly nullable reference types (CS8618 x262, CS8602 x136, CS8632, CS8604, CS8625, CS8600, CS8603, CS8601), plus unused fields (CS0169, CS0414), CA2022 (inexact `Stream.ReadAsync` in `Account.razor.cs` and `EditCardModal.razor.cs`) and MUD0002 (attribute casing in `Board.razor`).
-- **Vulnerable package:** `AutoMapper` 14.0.0 raises NU1903 for three high-severity denial-of-service advisories: [GHSA-rvv3-g6hj-g44x](https://github.com/advisories/GHSA-rvv3-g6hj-g44x), [GHSA-6vhm-j9h7-f9gh](https://github.com/advisories/GHSA-6vhm-j9h7-f9gh) and [GHSA-gpwp-5797-mjff](https://github.com/advisories/GHSA-gpwp-5797-mjff). The fixes are only in the commercially licensed 15.1.x and 16.x releases.
-  - Replacing AutoMapper is R-14.
-  - `tests/Directory.Build.props` suppresses the three advisories for test projects only, so `TreatWarningsAsErrors` can stay on there. `src/` projects still report them.
+- **585 build warnings, 0 errors** on a clean build, on Windows and Linux, all from code. CI fails a pull request whose code warnings exceed the baseline of 585. NuGet audit warnings are reported but not counted, because they depend on the live advisory database; there are none since #46 removed AutoMapper and its 90 NU1903 warnings. The count includes duplicates: the unused-import warnings in `automations.proto` are reported once per project that compiles it. Mostly nullable reference types (CS8618 x262, CS8602 x136, CS8632, CS8604, CS8625, CS8600, CS8603, CS8601), plus unused fields (CS0169, CS0414), CA2022 (inexact `Stream.ReadAsync` in `Account.razor.cs` and `EditCardModal.razor.cs`, #49) and MUD0002 (attribute casing in `Board.razor`).
 - **Formatting:** `dotnet format --verify-no-changes` fails with 1,017 whitespace diagnostics in 220 files; there is no `.editorconfig`.
 - **gRPC clients accept any server certificate** (`DangerousAcceptAnyServerCertificateValidator`) in the Api and Automations.
 - **CORS allows any origin with credentials** (`SetIsOriginAllowed(_ => true)`) in the Api, SignalR and the gateway.
@@ -185,3 +182,4 @@ Recorded from one run on 2026-11-25 (`dotnet build Harmony.slnx`, SDK 10.0.404);
 | [2026-11-27-api-authorization-model](../adr/2026-11-27-api-authorization-model.md) | The core API requires a login by default (fallback policy), opens endpoints only by explicit marker, and guards administration with permission policies | accepted (R-07, #25) |
 | [2026-11-30-board-and-workspace-membership-authorization](../adr/2026-11-30-board-and-workspace-membership-authorization.md) | Board and workspace access is checked in one MediatR pipeline step on server-resolved resources: 404 when the caller cannot see the resource, 403 when their access level does not allow the request; requests declare their required access (fail closed) | accepted (R-08, #27) |
 | [2026-12-03-identity-tokens-and-sessions](../adr/2026-12-03-identity-tokens-and-sessions.md) | The Api issues 15-minute HS256 access tokens signed with a key from secrets (issuer, audience and algorithm validated) and renews them through hashed per-device sessions; sign-in is rate-limited per client address in the Api and locked out per account | accepted (R-11, #44) |
+| [2026-12-04-source-generated-mapping-and-dispatch](../adr/2026-12-04-source-generated-mapping-and-dispatch.md) | Only OSI-licensed packages; objects are mapped with Mapperly (unmapped members are build errors) and requests dispatched with Mediator (handlers per request scope), both generating their code at build time | proposed (R-14, #46) |
