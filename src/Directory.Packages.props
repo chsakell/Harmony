@@ -65,6 +65,8 @@
     <!-- AutoMapper 15+ and MediatR 13+ are commercially licensed; these are the last OSS (MIT / Apache-2.0) releases. -->
     <PackageVersion Include="AutoMapper" Version="14.0.0" />
     <PackageVersion Include="MediatR" Version="12.5.0" />
+    <!-- Source-generated object mapping (Apache-2.0), replacing AutoMapper (spec #46). -->
+    <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageVersion Include="Polly.Core" Version="8.9.1" />
