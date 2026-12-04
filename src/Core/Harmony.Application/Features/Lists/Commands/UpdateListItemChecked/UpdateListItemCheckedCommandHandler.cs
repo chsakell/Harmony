@@ -57,7 +57,7 @@ namespace Harmony.Application.Features.Lists.Commands.UpdateListItemChecked
 
                     if (checkList != null)
                     {
-                        if(!request.IsChecked && checkList.TotalItemsChecked == 0)
+                        if (!request.IsChecked && checkList.TotalItemsChecked == 0)
                         {
                             return;
                         }
@@ -65,7 +65,7 @@ namespace Harmony.Application.Features.Lists.Commands.UpdateListItemChecked
                     }
                 });
 
-                var message = new CardItemCheckedChangedMessage(request.BoardId, request.CardId, 
+                var message = new CardItemCheckedChangedMessage(request.BoardId, request.CardId,
                     listItem.Id, listItem.IsChecked);
 
                 await _notificationsPublisher.PublishMessageAsync(message,

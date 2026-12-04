@@ -18,56 +18,56 @@ namespace Harmony.Application.Features.Cards.Commands.UpdateCardStatus;
 
 public class UpdateCardStatusCommandHandler : IRequestHandler<UpdateCardStatusCommand, Result<bool>>
 {
-	private readonly ICardRepository _cardRepository;
-	private readonly ICurrentUserService _currentUserService;
+    private readonly ICardRepository _cardRepository;
+    private readonly ICurrentUserService _currentUserService;
     private readonly ICardService _cardService;
     private readonly INotificationsPublisher _notificationsPublisher;
     private readonly IBoardService _boardService;
     private readonly ICardSummaryService _cardSummaryService;
     private readonly IStringLocalizer<UpdateCardStatusCommandHandler> _localizer;
 
-	public UpdateCardStatusCommandHandler(
-		ICardRepository cardRepository,
-		ICurrentUserService currentUserService,
-		ICardService cardService,
-		INotificationsPublisher notificationsPublisher,
-		IBoardService boardService,
-		ICardSummaryService cardSummaryService,
-		IStringLocalizer<UpdateCardStatusCommandHandler> localizer)
-	{
-		_cardRepository = cardRepository;
-		_currentUserService = currentUserService;
+    public UpdateCardStatusCommandHandler(
+        ICardRepository cardRepository,
+        ICurrentUserService currentUserService,
+        ICardService cardService,
+        INotificationsPublisher notificationsPublisher,
+        IBoardService boardService,
+        ICardSummaryService cardSummaryService,
+        IStringLocalizer<UpdateCardStatusCommandHandler> localizer)
+    {
+        _cardRepository = cardRepository;
+        _currentUserService = currentUserService;
         _cardService = cardService;
         _notificationsPublisher = notificationsPublisher;
         _boardService = boardService;
         _cardSummaryService = cardSummaryService;
         _localizer = localizer;
-	}
-	public async Task<Result<bool>> Handle(UpdateCardStatusCommand request, CancellationToken cancellationToken)
-	{
-		var userId = _currentUserService.UserId;
+    }
+    public async Task<Result<bool>> Handle(UpdateCardStatusCommand request, CancellationToken cancellationToken)
+    {
+        var userId = _currentUserService.UserId;
 
-		if (string.IsNullOrEmpty(userId))
-		{
-			return await Result<bool>.FailAsync(_localizer["Login required to complete this operator"]);
-		}
+        if (string.IsNullOrEmpty(userId))
+        {
+            return await Result<bool>.FailAsync(_localizer["Login required to complete this operator"]);
+        }
 
-		var card = await _cardRepository.Get(request.CardId);
+        var card = await _cardRepository.Get(request.CardId);
 
-		card.Status = request.Status;
+        card.Status = request.Status;
 
-		if (card.BoardListId.HasValue && !card.ParentCardId.HasValue)
-		{
-			await _cardService.ReorderCardsAfterArchive(card.BoardListId.Value, card.Position);
-		}
+        if (card.BoardListId.HasValue && !card.ParentCardId.HasValue)
+        {
+            await _cardService.ReorderCardsAfterArchive(card.BoardListId.Value, card.Position);
+        }
         // commit all the changes
-		var updateResult = await _cardRepository.Update(card);
+        var updateResult = await _cardRepository.Update(card);
 
-		if (updateResult > 0)
-		{
-			if(request.Status == CardStatus.Archived)
-			{
-				await _cardSummaryService.DeleteCardSummary(request.BoardId, card.Id);
+        if (updateResult > 0)
+        {
+            if (request.Status == CardStatus.Archived)
+            {
+                await _cardSummaryService.DeleteCardSummary(request.BoardId, card.Id);
             }
 
             var board = await _boardService.GetBoardInfo(request.BoardId);
@@ -85,8 +85,8 @@ public class UpdateCardStatusCommandHandler : IRequestHandler<UpdateCardStatusCo
                 NotificationType.CardStatusChanged, routingKey: BrokerConstants.RoutingKeys.SignalR);
 
             return await Result<bool>.SuccessAsync(true, _localizer["Status updated"]);
-		}
+        }
 
-		return await Result<bool>.FailAsync(_localizer["Operation failed"]);
-	}
+        return await Result<bool>.FailAsync(_localizer["Operation failed"]);
+    }
 }

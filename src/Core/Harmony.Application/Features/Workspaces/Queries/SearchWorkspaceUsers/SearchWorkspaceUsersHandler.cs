@@ -20,7 +20,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.SearchWorkspaceUsers
             var workspaceUsers = await _userWorkspaceRepository
                 .SearchWorkspaceUsers(request.WorkspaceId, request.SearchTerm);
 
-            foreach ( var workspaceUser in workspaceUsers )
+            foreach (var workspaceUser in workspaceUsers)
             {
                 var user = new SearchWorkspaceUserResponse()
                 {
@@ -28,11 +28,11 @@ namespace Harmony.Application.Features.Workspaces.Queries.SearchWorkspaceUsers
                     FirstName = workspaceUser.FirstName,
                     LastName = workspaceUser.LastName,
                     Email = workspaceUser.Email,
-                    ProfilePicture   = workspaceUser.ProfilePicture,
+                    ProfilePicture = workspaceUser.ProfilePicture,
                     EmailConfirmed = workspaceUser.EmailConfirmed,
                     UserName = workspaceUser.UserName,
                 };
-                
+
                 searchResult.Add(user);
             }
 

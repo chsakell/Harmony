@@ -28,7 +28,7 @@ namespace Harmony.Application.Features.Cards.Queries.GetCardMembers
 
             var members = new List<CardMemberResponse>();
 
-            foreach(var boardMember in boardMembers)
+            foreach (var boardMember in boardMembers)
             {
                 var isCardMember = cardMembers.Any(mem => mem.Id == boardMember.Id);
 

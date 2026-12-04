@@ -31,7 +31,7 @@ namespace Harmony.Application.Features.Boards.Queries.GetBacklog
             request.PageNumber = request.PageNumber == 0 ? 1 : request.PageNumber;
             request.PageSize = request.PageSize == 0 ? 10 : request.PageSize;
 
-            var totalBacklogItems = 
+            var totalBacklogItems =
                 await _cardRepository.CountBacklogCards(request.BoardId);
 
             var result = await _cardService.SearchBacklog(request.BoardId,

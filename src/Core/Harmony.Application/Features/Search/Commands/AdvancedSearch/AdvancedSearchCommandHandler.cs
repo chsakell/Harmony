@@ -16,7 +16,7 @@ namespace Harmony.Application.Features.Search.Commands.AdvancedSearch
         private readonly ICurrentUserService _currentUserService;
         private readonly IStringLocalizer<GlobalSearchHandler> _localizer;
 
-        public AdvancedSearchCommandHandler(ISearchService searchService, 
+        public AdvancedSearchCommandHandler(ISearchService searchService,
             IBoardService boardService,
             ICurrentUserService currentUserService,
             IStringLocalizer<GlobalSearchHandler> localizer)

@@ -14,6 +14,6 @@ namespace Harmony.Application.Features.Search.Queries.GlobalSearch
             Term = term;
         }
 
-        public string Term { get; set; }    
+        public string Term { get; set; }
     }
 }

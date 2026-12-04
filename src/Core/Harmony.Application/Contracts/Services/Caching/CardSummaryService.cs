@@ -38,7 +38,7 @@ namespace Harmony.Application.Contracts.Services.Caching
 
         public async Task SaveCardSummaries(Guid boardId, Dictionary<Guid, CardSummary> summaries)
         {
-            await _cache.HashMSetAsync(CacheKeys.ActiveCardSummaries(boardId), summaries, 
+            await _cache.HashMSetAsync(CacheKeys.ActiveCardSummaries(boardId), summaries,
                 CacheKeys.ActiveCardSummariesExpiration);
         }
 

@@ -68,7 +68,7 @@ namespace Harmony.Application.SourceControl.Features.SourceControl.Commands.Crea
 
             var serialKey = CardHelper.GetSerialKey(branch.Name);
 
-            if(!string.IsNullOrEmpty(serialKey))
+            if (!string.IsNullOrEmpty(serialKey))
             {
                 var message = new TagPushedMessage()
                 {
@@ -94,7 +94,7 @@ namespace Harmony.Application.SourceControl.Features.SourceControl.Commands.Crea
                 HeadCommitId = request.HeadCommit?.Id
             });
 
-            await _sourceControlRepository.CreatePush(request.Repository.RepositoryId, 
+            await _sourceControlRepository.CreatePush(request.Repository.RepositoryId,
                 request.Ref, request.Commits, request.HeadCommit?.Id);
 
             if (!string.IsNullOrEmpty(request.SerialKey) && request.Commits.Any())

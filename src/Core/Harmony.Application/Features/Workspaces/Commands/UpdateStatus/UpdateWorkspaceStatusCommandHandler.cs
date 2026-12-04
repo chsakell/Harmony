@@ -28,14 +28,14 @@ namespace Harmony.Application.Features.Workspaces.Commands.Update
         {
             var userId = _currentUserService.UserId;
 
-            if(string.IsNullOrEmpty(userId))
+            if (string.IsNullOrEmpty(userId))
             {
                 return await Result<bool>.FailAsync(_localizer["Login required to complete this operator"]);
             }
 
             var workspace = await _workspaceRepository.GetAsync(request.Id);
 
-            if(workspace == null)
+            if (workspace == null)
             {
                 return await Result<bool>.FailAsync(_localizer["Workspace not found"]);
             }

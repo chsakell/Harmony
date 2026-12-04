@@ -81,7 +81,7 @@ namespace Harmony.Application.Features.Comments.Commands.CreateComment
                 };
 
                 await _notificationsPublisher.PublishMessageAsync(cardCommentCreatedMessage,
-                    NotificationType.CardCommentCreated, 
+                    NotificationType.CardCommentCreated,
                     routingKey: BrokerConstants.RoutingKeys.SignalR);
 
                 return await Result<CreateCommentResponse>.SuccessAsync(result, _localizer["Comment added to card"]);

@@ -28,9 +28,9 @@ namespace Harmony.Application.Features.Users.Commands.UpdatePassword
 
             var userNotifications = await _userNotificationRepository.GetAllForUser(userId);
 
-            foreach(var notification in command.Notifications)
+            foreach (var notification in command.Notifications)
             {
-                if(userNotifications.Any(un => un.NotificationType == notification))
+                if (userNotifications.Any(un => un.NotificationType == notification))
                 {
                     continue;
                 }
@@ -44,9 +44,9 @@ namespace Harmony.Application.Features.Users.Commands.UpdatePassword
                 }
             }
 
-            foreach(var userNotification in userNotifications)
+            foreach (var userNotification in userNotifications)
             {
-                if(!command.Notifications
+                if (!command.Notifications
                     .Any(notification => notification == userNotification.NotificationType))
                 {
                     _userNotificationRepository.DeleteEntry(userNotification);
@@ -54,7 +54,7 @@ namespace Harmony.Application.Features.Users.Commands.UpdatePassword
             }
 
             var updateResult = await _userNotificationRepository.Commit();
-            
+
             return Result<bool>.Success(true, "Notifications updated");
         }
     }

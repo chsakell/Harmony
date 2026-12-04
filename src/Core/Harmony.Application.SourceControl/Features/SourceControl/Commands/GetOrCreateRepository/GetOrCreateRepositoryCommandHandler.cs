@@ -26,7 +26,7 @@ namespace Harmony.Application.Features.SourceControl.Commands.GetOrCreateReposit
         {
             var repository = await _sourceControlRepository.GetRepository(request.RepositoryId);
 
-            if(repository == null)
+            if (repository == null)
             {
                 repository = new Repository()
                 {
