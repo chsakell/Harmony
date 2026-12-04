@@ -24,7 +24,7 @@ namespace Harmony.Application.SourceControl.Features.SourceControl.Queries.GetCa
 
             var branches = await _sourceControlRepository.SearchBranches(request.SerialKey);
 
-            if(!branches.Any())
+            if (!branches.Any())
             {
                 return Result<List<BranchDto>>.Success(result);
             }
@@ -33,7 +33,7 @@ namespace Harmony.Application.SourceControl.Features.SourceControl.Queries.GetCa
 
             var repositories = await _sourceControlRepository.GetRepositories(repositoryIds);
 
-            foreach(var branch in branches)
+            foreach (var branch in branches)
             {
                 var branchRepository = repositories
                     .FirstOrDefault(repo => repo.RepositoryId == branch.RepositoryId);
