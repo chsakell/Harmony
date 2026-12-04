@@ -62,9 +62,7 @@
 
   <!-- Application -->
   <ItemGroup>
-    <!-- MediatR 13+ is commercially licensed; 12.5.0 is the last OSS (Apache-2.0) release, until spec #46 (US2) replaces it. -->
-    <PackageVersion Include="MediatR" Version="12.5.0" />
-    <!-- Source-generated request dispatch (MIT, licence shipped as a file; spec #46, Flagged concern 4), replacing MediatR. -->
+    <!-- Source-generated request dispatch (MIT, licence shipped as a file; spec #46, Flagged concern 4). -->
     <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />
     <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" />
     <!-- Source-generated object mapping (Apache-2.0), replacing AutoMapper (spec #46). -->

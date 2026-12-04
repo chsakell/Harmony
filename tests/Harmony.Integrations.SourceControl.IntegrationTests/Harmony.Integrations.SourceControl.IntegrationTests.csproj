@@ -2,7 +2,7 @@
 
   <!--
     SourceControl integration tests: Harmony.Integrations.SourceControl's own startup run in memory
-    (WebApplicationFactory), with MediatR and the broker publisher replaced by stand-ins, and requests sent over HTTP.
+    (WebApplicationFactory), with the dispatcher and the broker publisher replaced by stand-ins, and requests sent over HTTP.
     They need no Docker, database, broker or network, so unlike the other two integration test projects this one is
     not opt-in: the test command (AGENTS.md, Commands) runs it. See #40.
   -->

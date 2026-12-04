@@ -18,6 +18,36 @@ namespace Harmony.Application.UnitTests.Conventions
             ("Riok.Mapperly", "4.3.1", "Apache-2.0"),
         ];
 
+        /// <summary>
+        /// The packages spec #46 adds that ship their licence as a file, not an expression, with the version it approves
+        /// (NFR-402). The file must be the MIT licence (NFR-401, Flagged concern 4).
+        /// </summary>
+        private static readonly (string Id, string Version)[] AddedPackagesWithLicenceFile =
+        [
+            ("Mediator.Abstractions", "3.0.2"),
+            ("Mediator.SourceGenerator", "3.0.2"),
+        ];
+
+        /// <summary>The MIT licence (opensource.org/license/mit) without its copyright line.</summary>
+        private const string MitLicence = """
+            MIT License
+
+            Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+            documentation files (the "Software"), to deal in the Software without restriction, including without
+            limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+            Software, and to permit persons to whom the Software is furnished to do so, subject to the following
+            conditions:
+
+            The above copyright notice and this permission notice shall be included in all copies or substantial portions
+            of the Software.
+
+            THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+            TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+            THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+            CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+            DEALINGS IN THE SOFTWARE.
+            """;
+
         /// <summary>The advisories of AutoMapper 14.0.0 that the test projects suppressed until it was removed.</summary>
         private static readonly string[] AutoMapperAdvisories =
         [
@@ -38,6 +68,13 @@ namespace Harmony.Application.UnitTests.Conventions
         }
 
         [Fact]
+        [Trait("Requirement", "FR-420")]
+        public void ProjectsAndPackageLists_ReferenceNoMediatR()
+        {
+            References("MediatR").ShouldBeEmpty("MediatR 13 and later are commercially licensed; dispatch with Mediator");
+        }
+
+        [Fact]
         [Trait("Requirement", "FR-403")]
         public void TestProps_SuppressNoAutoMapperAdvisory()
         {
@@ -54,7 +91,7 @@ namespace Harmony.Application.UnitTests.Conventions
         [Trait("Requirement", "NFR-402")]
         public void AddedPackages_PinnedToApprovedStableVersion()
         {
-            foreach (var (id, version, _) in AddedPackages)
+            foreach (var (id, version) in AddedPackages.Select(package => (package.Id, package.Version)).Concat(AddedPackagesWithLicenceFile))
             {
                 var pins = BuildFiles(Path.Combine(RepositoryRoot(), "src"))
                     .Concat(BuildFiles(Path.Combine(RepositoryRoot(), "tests")))
@@ -89,6 +126,34 @@ namespace Harmony.Application.UnitTests.Conventions
                     () => element.Value.ShouldBe(licence));
             }
         }
+
+        /// <summary>
+        /// A package whose nuspec names a licence file instead of an expression: the file is the MIT licence, apart from
+        /// its copyright line and line breaks.
+        /// </summary>
+        [Fact]
+        [Trait("Requirement", "NFR-401")]
+        public void AddedPackagesWithLicenceFile_ShipMitLicence()
+        {
+            foreach (var (id, version) in AddedPackagesWithLicenceFile)
+            {
+                var folder = Path.Combine(GlobalPackagesFolder(), id.ToLowerInvariant(), version);
+                var nuspec = Path.Combine(folder, $"{id.ToLowerInvariant()}.nuspec");
+                File.Exists(nuspec).ShouldBeTrue($"{nuspec} exists after restore");
+
+                var element = XDocument.Load(nuspec).Descendants().Single(element => element.Name.LocalName == "license");
+                ((string?)element.Attribute("type")).ShouldBe("file", $"{id} names a licence file");
+
+                var lines = File.ReadAllLines(Path.Combine(folder, element.Value))
+                    .Where(line => !line.TrimStart().StartsWith("Copyright", StringComparison.OrdinalIgnoreCase));
+
+                Words(string.Join(' ', lines)).ShouldBe(Words(MitLicence), $"{id}'s licence file is the MIT licence");
+            }
+        }
+
+        /// <summary>The text as single-spaced words, so line breaks and indentation do not count.</summary>
+        private static string Words(string text) =>
+            string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
         /// <summary>
         /// Every package item for <paramref name="package"/> or one of its sub-packages (such as
