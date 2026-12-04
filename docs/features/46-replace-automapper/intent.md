@@ -2,9 +2,9 @@
 id: 46
 title: Replace AutoMapper and MediatR
 artifact: intent
-status: draft            # draft | approved | superseded
+status: approved         # draft | approved | superseded
 owner: chsakell
-approved-by:             # first approved by chsakell, 2026-12-04, before MediatR moved into scope; needs re-approval
+approved-by: chsakell, 2026-12-04   # first approved before MediatR moved into scope; re-approved the same day with MediatR in scope
 created: 2026-12-04
 source: "#46 (roadmap R-14)"
 ---

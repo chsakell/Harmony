@@ -1,6 +1,6 @@
 ---
 title: Harmony maps objects with Mapperly and dispatches requests with Mediator, two open-source libraries that generate their code at build time
-status: proposed         # proposed | accepted | rejected | superseded | deprecated
+status: accepted         # proposed | accepted | rejected | superseded | deprecated
 date: 2026-12-04
 deciders: chsakell
 work-item: "#46"
