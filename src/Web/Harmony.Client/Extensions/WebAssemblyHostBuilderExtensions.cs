@@ -93,33 +93,33 @@ namespace Harmony.Client.Extensions
             return services;
         }
 
-		public static IServiceCollection AddStores(this IServiceCollection services)
-		{
-			var managers = typeof(IStore);
+        public static IServiceCollection AddStores(this IServiceCollection services)
+        {
+            var managers = typeof(IStore);
 
-			var types = managers
-				.Assembly
-				.GetExportedTypes()
-				.Where(t => t.IsClass && !t.IsAbstract)
-				.Select(t => new
-				{
-					Service = t.GetInterface($"I{t.Name}"),
-					Implementation = t
-				})
-				.Where(t => t.Service != null);
+            var types = managers
+                .Assembly
+                .GetExportedTypes()
+                .Where(t => t.IsClass && !t.IsAbstract)
+                .Select(t => new
+                {
+                    Service = t.GetInterface($"I{t.Name}"),
+                    Implementation = t
+                })
+                .Where(t => t.Service != null);
 
-			foreach (var type in types)
-			{
-				if (managers.IsAssignableFrom(type.Service))
-				{
-					services.AddScoped(type.Service, type.Implementation);
-				}
-			}
+            foreach (var type in types)
+            {
+                if (managers.IsAssignableFrom(type.Service))
+                {
+                    services.AddScoped(type.Service, type.Implementation);
+                }
+            }
 
-			return services;
-		}
+            return services;
+        }
 
-		private static void RegisterPermissionClaims(AuthorizationOptions options)
+        private static void RegisterPermissionClaims(AuthorizationOptions options)
         {
             foreach (var prop in typeof(Permissions).GetNestedTypes().SelectMany(c => c.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)))
             {
