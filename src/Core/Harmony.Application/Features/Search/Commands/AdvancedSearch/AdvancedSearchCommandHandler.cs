@@ -4,19 +4,19 @@ using Harmony.Application.Contracts.Services.Search;
 using Harmony.Application.DTO.Search;
 using Harmony.Application.Features.Search.Queries.GlobalSearch;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Search.Commands.AdvancedSearch
 {
-    internal class AdvancedSearchCommandHandler : IRequestHandler<AdvancedSearchCommand, IResult<List<SearchableCard>>>
+    public class AdvancedSearchCommandHandler : IRequestHandler<AdvancedSearchCommand, IResult<List<SearchableCard>>>
     {
         private readonly ISearchService _searchService;
         private readonly IBoardService _boardService;
         private readonly ICurrentUserService _currentUserService;
         private readonly IStringLocalizer<GlobalSearchHandler> _localizer;
 
-        public AdvancedSearchCommandHandler(ISearchService searchService, 
+        public AdvancedSearchCommandHandler(ISearchService searchService,
             IBoardService boardService,
             ICurrentUserService currentUserService,
             IStringLocalizer<GlobalSearchHandler> localizer)
@@ -27,7 +27,7 @@ namespace Harmony.Application.Features.Search.Commands.AdvancedSearch
             _localizer = localizer;
         }
 
-        public async Task<IResult<List<SearchableCard>>> Handle(AdvancedSearchCommand request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<SearchableCard>>> Handle(AdvancedSearchCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

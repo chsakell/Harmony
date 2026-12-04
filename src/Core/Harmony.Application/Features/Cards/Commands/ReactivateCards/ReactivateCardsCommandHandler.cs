@@ -1,9 +1,9 @@
 ﻿using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Services.Management;
 
 namespace Harmony.Application.Features.Cards.Commands.ReactivateCards
@@ -15,19 +15,17 @@ namespace Harmony.Application.Features.Cards.Commands.ReactivateCards
     {
         private readonly ICurrentUserService _currentUserService;
         private readonly ICardService _cardService;
-        private readonly IMapper _mapper;
         private readonly IStringLocalizer<ReactivateCardsCommandHandler> _localizer;
 
         public ReactivateCardsCommandHandler(ICurrentUserService currentUserService,
             ICardService cardService,
-            IMapper mapper, IStringLocalizer<ReactivateCardsCommandHandler> localizer)
+            IStringLocalizer<ReactivateCardsCommandHandler> localizer)
         {
             _currentUserService = currentUserService;
             _cardService = cardService;
-            _mapper = mapper;
             _localizer = localizer;
         }
-        public async Task<IResult<List<CardDto>>> Handle(ReactivateCardsCommand request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<CardDto>>> Handle(ReactivateCardsCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -40,7 +38,7 @@ namespace Harmony.Application.Features.Cards.Commands.ReactivateCards
 
             if (operationResult.Succeeded)
             {
-                var result = _mapper.Map<List<CardDto>>(operationResult.Data);
+                var result = ManagementMapper.ToCardDtos(operationResult.Data);
 
                 return await Result<List<CardDto>>.SuccessAsync(result, "Cards moved successfully");
             }

@@ -1,6 +1,6 @@
 ﻿using Harmony.Domain.Enums.SourceControl;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 
 namespace Harmony.Application.Features.SourceControl.Commands.DeleteBranch

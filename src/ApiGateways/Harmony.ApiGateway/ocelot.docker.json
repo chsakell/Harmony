@@ -4,6 +4,7 @@
       "SwaggerKey": "harmonyapi",
       "UpstreamPathTemplate": "/core/{anything}",
       "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Options" ],
+      "DelegatingHandlers": [ "ForwardedForHandler" ],
       "DownstreamPathTemplate": "/{anything}",
       "DownstreamScheme": "https",
       "DownstreamHostAndPorts": [

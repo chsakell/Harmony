@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Identity;
@@ -7,7 +7,7 @@ using Harmony.Application.DTO;
 using Harmony.Application.Features.Lists.Queries.GetBoardLists;
 using Harmony.Application.Features.Workspaces.Queries.GetIssueTypes;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Cards.Queries.LoadCard
@@ -24,7 +24,6 @@ namespace Harmony.Application.Features.Cards.Queries.LoadCard
         private readonly ILinkService _linkService;
         private readonly IBoardRepository _boardRepository;
         private readonly IStringLocalizer<LoadCardHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public LoadCardHandler(ICardRepository CardRepository,
             ICurrentUserService currentUserService,
@@ -32,8 +31,7 @@ namespace Harmony.Application.Features.Cards.Queries.LoadCard
             ISender sender,
             ILinkService linkService,
             IBoardRepository boardRepository,
-            IStringLocalizer<LoadCardHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<LoadCardHandler> localizer)
         {
             _cardRepository = CardRepository;
             _currentUserService = currentUserService;
@@ -42,10 +40,9 @@ namespace Harmony.Application.Features.Cards.Queries.LoadCard
             _linkService = linkService;
             _boardRepository = boardRepository;
             _localizer = localizer;
-            _mapper = mapper;
         }
 
-        public async Task<IResult<LoadCardResponse>> Handle(LoadCardQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<LoadCardResponse>> Handle(LoadCardQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -56,20 +53,20 @@ namespace Harmony.Application.Features.Cards.Queries.LoadCard
 
             var card = await _cardRepository.Load(request.CardId);
 
-            var result = _mapper.Map<LoadCardResponse>(card);
+            var result = ManagementMapper.ToLoadCardResponse(card);
 
             result.Links = await _linkService.GetLinksForCard(request.CardId);
 
             var issueTypesResult = await _sender.Send(new GetIssueTypesQuery(result.BoardId));
 
-            if(issueTypesResult.Succeeded)
+            if (issueTypesResult.Succeeded)
             {
                 result.IssueTypes = issueTypesResult.Data;
             }
 
             var boardLists = await _sender.Send(new GetBoardListsQuery(result.BoardId));
-            
-            if(boardLists.Succeeded)
+
+            if (boardLists.Succeeded)
             {
                 result.BoardLists = boardLists.Data;
             }
@@ -81,7 +78,7 @@ namespace Harmony.Application.Features.Cards.Queries.LoadCard
 
             var cardUsers = (await _userService.GetAllAsync(cardUserIds)).Data;
 
-            result.Members = _mapper.Map<List<CardMemberDto>>(cardUsers);
+            result.Members = ManagementMapper.ToCardMemberDtos(cardUsers);
 
             return await Result<LoadCardResponse>.SuccessAsync(result);
         }

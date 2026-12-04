@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.DTO;
@@ -6,7 +6,7 @@ using Harmony.Application.Extensions;
 using Harmony.Application.Features.Sprints.Queries.GetSprintReports;
 using Harmony.Application.Specifications.Cards;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
@@ -18,26 +18,23 @@ namespace Harmony.Application.Features.Sprints.Queries.GetSprintCards
         private readonly IBoardService _boardService;
         private readonly ISprintRepository _sprintRepository;
         private readonly ICardRepository _cardRepository;
-        private readonly IMapper _mapper;
         private readonly ISprintService _sprintService;
         private readonly IStringLocalizer<GetSprintReportsHandler> _localizer;
 
         public GetSprintCardsQueryHandler(IBoardService boardService,
             ISprintRepository sprintRepository,
             ICardRepository cardRepository,
-            IMapper mapper,
             ISprintService sprintService,
             IStringLocalizer<GetSprintReportsHandler> localizer)
         {
             _boardService = boardService;
             _sprintRepository = sprintRepository;
             _cardRepository = cardRepository;
-            _mapper = mapper;
             _sprintService = sprintService;
             _localizer = localizer;
         }
 
-        public async Task<PaginatedResult<CardDto>> Handle(GetSprintCardsQuery request,
+        public async ValueTask<PaginatedResult<CardDto>> Handle(GetSprintCardsQuery request,
             CancellationToken cancellationToken)
         {
             request.PageNumber = request.PageNumber == 0 ? 1 : request.PageNumber;
@@ -50,9 +47,9 @@ namespace Harmony.Application.Features.Sprints.Queries.GetSprintCards
             };
 
             var filter = new SprintCardFilterSpecification(
-                sprintId: request.SprintId, 
-                includes, 
-                status: request.Status, 
+                sprintId: request.SprintId,
+                includes,
+                status: request.Status,
                 title: request.SearchTerm);
 
             var cards = await _cardRepository
@@ -61,7 +58,7 @@ namespace Harmony.Application.Features.Sprints.Queries.GetSprintCards
                                     .Take(request.PageSize)
                 .ToListAsync();
 
-            var result = _mapper.Map<List<CardDto>>(cards);
+            var result = ManagementMapper.ToCardDtos(cards);
 
             return PaginatedResult<CardDto>
                 .Success(result, cards.Count, request.PageNumber, request.PageSize);

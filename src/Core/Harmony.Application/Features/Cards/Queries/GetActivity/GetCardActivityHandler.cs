@@ -1,10 +1,9 @@
-﻿using AutoMapper;
-using Harmony.Application.Contracts.Repositories;
+﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Cards.Queries.GetActivity
@@ -15,23 +14,20 @@ namespace Harmony.Application.Features.Cards.Queries.GetActivity
         private readonly IStringLocalizer<GetCardActivityHandler> _localizer;
         private readonly ICardActivityRepository _cardActivityRepository;
         private readonly ICardActivityService _cardActivityService;
-        private readonly IMapper _mapper;
 
         public GetCardActivityHandler(ICurrentUserService currentUserService,
             IStringLocalizer<GetCardActivityHandler> localizer,
             ICardActivityRepository cardActivityRepository,
-            ICardActivityService cardActivityService,
-            IMapper mapper)
+            ICardActivityService cardActivityService)
         {
 
             _currentUserService = currentUserService;
             _localizer = localizer;
             _cardActivityRepository = cardActivityRepository;
             _cardActivityService = cardActivityService;
-            _mapper = mapper;
         }
 
-        public async Task<IResult<List<CardActivityDto>>> Handle(GetCardActivityQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<CardActivityDto>>> Handle(GetCardActivityQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

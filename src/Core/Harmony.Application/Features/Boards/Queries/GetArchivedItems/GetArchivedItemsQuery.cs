@@ -1,7 +1,7 @@
 ﻿using Harmony.Application.Authorization;
 using Harmony.Application.Requests;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Boards.Queries.GetArchivedItems
 {

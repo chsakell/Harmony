@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
@@ -7,7 +7,7 @@ using Harmony.Application.Extensions;
 using Harmony.Application.Features.Workspaces.Queries.GetIssueTypes;
 using Harmony.Domain.Entities;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Localization;
 
@@ -18,23 +18,21 @@ namespace Harmony.Application.Features.Boards.Queries.GetIssueTypes
         private readonly IIssueTypeRepository _issueTypeRepository;
         private readonly IStringLocalizer<GetIssueTypesHandler> _localizer;
         private readonly ICacheService _cacheService;
-        private readonly IMapper _mapper;
 
         public GetIssueTypesHandler(IIssueTypeRepository issueTypeRepository,
             IStringLocalizer<GetIssueTypesHandler> localizer,
-            ICacheService cacheService, IMapper mapper)
+            ICacheService cacheService)
         {
             _issueTypeRepository = issueTypeRepository;
             _localizer = localizer;
             _cacheService = cacheService;
-            _mapper = mapper;
         }
 
-        public async Task<IResult<List<IssueTypeDto>>> Handle(GetIssueTypesQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<IssueTypeDto>>> Handle(GetIssueTypesQuery request, CancellationToken cancellationToken)
         {
             var issueTypes = await GetIssueTypes(request.BoardId);
 
-            var result = _mapper.Map<List<IssueTypeDto>>(issueTypes);
+            var result = ManagementMapper.ToIssueTypeDtos(issueTypes);
 
             return await Result<List<IssueTypeDto>>.SuccessAsync(request.NormalOnly ? result.Normal() : result);
         }

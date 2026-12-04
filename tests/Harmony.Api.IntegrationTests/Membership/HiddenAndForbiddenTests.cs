@@ -73,6 +73,7 @@ namespace Harmony.Api.IntegrationTests.Membership
 
         [Fact]
         [Trait("Requirement", "NFR-206")]
+        [Trait("Requirement", "NFR-408")]
         public async Task Refusal_Logged_OnceAtInformationWithoutPersonalData()
         {
             var api = await host.GetAsync();

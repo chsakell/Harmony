@@ -1,4 +1,5 @@
 ﻿using Algolia.Search.Clients;
+using Harmony.Api.Identity;
 using Harmony.Api.Services;
 using Harmony.Application.Configurations;
 using Harmony.Application.Constants;
@@ -16,6 +17,7 @@ using Harmony.Infrastructure.Seed;
 using Harmony.Infrastructure.Services;
 using Harmony.Infrastructure.Services.Authorization;
 using Harmony.Infrastructure.Services.Identity;
+using Harmony.Infrastructure.Services.Identity.Options;
 using Harmony.Infrastructure.Services.Management;
 using Harmony.Infrastructure.Services.Search;
 using Harmony.Messaging;
@@ -26,6 +28,7 @@ using Harmony.Shared.Constants.Permission;
 using Harmony.Shared.Wrapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -35,7 +38,6 @@ using Microsoft.OpenApi;
 using System.Net;
 using System.Reflection;
 using System.Security.Claims;
-using System.Text;
 using System.Text.Json;
 
 namespace Harmony.Api.Extensions
@@ -45,13 +47,56 @@ namespace Harmony.Api.Extensions
     /// </summary>
     public static class ServiceCollectionExtensions
     {
-        internal static AppConfiguration GetApplicationSettings(
+        internal static IServiceCollection AddApplicationSettings(
            this IServiceCollection services,
            IConfiguration configuration)
+            => services.Configure<AppConfiguration>(configuration.GetSection(nameof(AppConfiguration)));
+
+        /// <summary>
+        /// Binds <see cref="IdentityConfiguration"/> and <see cref="InitialAdministratorConfiguration"/> with their
+        /// startup checks (spec #44). <c>ValidateIdentitySettings</c> runs the checks right after the app is built.
+        /// </summary>
+        internal static IServiceCollection AddIdentitySettings(this IServiceCollection services, IConfiguration configuration)
         {
-            var applicationSettingsConfiguration = configuration.GetSection(nameof(AppConfiguration));
-            services.Configure<AppConfiguration>(applicationSettingsConfiguration);
-            return applicationSettingsConfiguration.Get<AppConfiguration>();
+            services.AddOptions<IdentityConfiguration>().Bind(configuration.GetSection(IdentityConfiguration.SectionName));
+            services.AddSingleton<IValidateOptions<IdentityConfiguration>, IdentityConfigurationValidator>();
+            services.AddOptions<InitialAdministratorConfiguration>()
+                .Bind(configuration.GetSection(InitialAdministratorConfiguration.SectionName));
+            services.AddSingleton<IValidateOptions<InitialAdministratorConfiguration>, InitialAdministratorValidator>();
+
+            return services;
+        }
+
+        /// <summary>
+        /// The sign-in rate limit and the client address it counts by (spec #44, FR-330, FR-331). The address comes
+        /// from <c>X-Forwarded-For</c> only through proxies in <c>IdentityConfiguration:TrustedProxies</c>, or, when
+        /// that is empty, through the loopback addresses.
+        /// </summary>
+        internal static IServiceCollection AddSignInProtection(this IServiceCollection services)
+        {
+            services.AddSingleton<SignInRateLimiter>();
+            services.AddScoped<SignInRateLimitFilter>();
+            services.AddOptions<ForwardedHeadersOptions>()
+                .Configure<IOptions<IdentityConfiguration>>((options, identity) =>
+                {
+                    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+                    options.ForwardLimit = null;
+                    options.KnownProxies.Clear();
+                    options.KnownIPNetworks.Clear();
+
+                    var proxies = identity.Value.TrustedProxies is { Length: > 0 } configured
+                        ? configured
+                        : ["127.0.0.0/8", "::1/128"];
+                    foreach (var proxy in proxies)
+                    {
+                        if (IdentityConfigurationValidator.TryParseNetwork(proxy, out var network))
+                        {
+                            options.KnownIPNetworks.Add(network);
+                        }
+                    }
+                });
+
+            return services;
         }
 
         internal static IServiceCollection AddEndpointConfiguration(this IServiceCollection services,
@@ -69,6 +114,8 @@ namespace Harmony.Api.Extensions
         {
             services.AddScoped<IRoleClaimService, RoleClaimService>();
             services.AddScoped<ITokenService, IdentityService>();
+            services.AddScoped<IUserSessionService, UserSessionService>();
+            services.AddScoped<SignInLockout>();
             services.AddScoped<IRoleService, RoleService>();
             services.AddScoped<IAccountService, AccountService>();
             services.AddScoped<IUserService, UserService>();
@@ -130,12 +177,16 @@ namespace Harmony.Api.Extensions
             return services;
         }
 
+        /// <summary>
+        /// ASP.NET Identity. The password rules are <see cref="HarmonyPasswordValidator"/>'s (spec #44, FR-337, FR-338,
+        /// FR-357); Identity's own length rule is 1, so a short password gets one message, not two.
+        /// </summary>
         internal static IServiceCollection AddIdentityServices(this IServiceCollection services)
         {
             services
                 .AddIdentity<HarmonyUser, HarmonyRole>(options =>
                 {
-                    options.Password.RequiredLength = 6;
+                    options.Password.RequiredLength = 1;
                     options.Password.RequireDigit = false;
                     options.Password.RequireLowercase = false;
                     options.Password.RequireNonAlphanumeric = false;
@@ -143,34 +194,32 @@ namespace Harmony.Api.Extensions
                     options.User.RequireUniqueEmail = true;
                 })
                 .AddEntityFrameworkStores<HarmonyContext>()
-                .AddDefaultTokenProviders();
+                .AddDefaultTokenProviders()
+                .AddPasswordValidator<HarmonyPasswordValidator>();
 
             return services;
         }
 
-        internal static IServiceCollection AddJwtAuthentication(
-            this IServiceCollection services, AppConfiguration config)
+        /// <summary>
+        /// The bearer check (spec #44, FR-305 to FR-307, FR-353). A refused token only fails authentication: an
+        /// anonymous endpoint then runs as anonymous, and an endpoint that requires login gets one 401 from
+        /// <c>OnChallenge</c>, "The Token is expired." for a token that is valid but expired and "You are not
+        /// Authorized." for anything else. No exception text reaches the response.
+        /// </summary>
+        internal static IServiceCollection AddJwtAuthentication(this IServiceCollection services)
         {
-            var key = Encoding.UTF8.GetBytes(config.Secret);
+            services.AddSingleton<ISigningKeyProvider, SigningKeyProvider>();
+
             services
                 .AddAuthentication(authentication =>
                 {
                     authentication.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
                     authentication.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
                 })
-                .AddJwtBearer(async bearer =>
+                .AddJwtBearer(bearer =>
                 {
                     bearer.RequireHttpsMetadata = false;
                     bearer.SaveToken = true;
-                    bearer.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = new SymmetricSecurityKey(key),
-                        ValidateIssuer = false,
-                        ValidateAudience = false,
-                        RoleClaimType = ClaimTypes.Role,
-                        ClockSkew = TimeSpan.Zero
-                    };
 
                     bearer.Events = new JwtBearerEvents
                     {
@@ -188,42 +237,16 @@ namespace Harmony.Api.Extensions
                             }
                             return Task.CompletedTask;
                         },
-                        OnAuthenticationFailed = c =>
-                        {
-                            if (c.Exception is SecurityTokenExpiredException)
-                            {
-                                c.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
-                                c.Response.ContentType = "application/json";
-                                var result = JsonSerializer.Serialize(Result.Fail("The Token is expired."));
-                                return c.Response.WriteAsync(result);
-                            }
-                            else
-                            {
-#if DEBUG
-                                c.NoResult();
-                                c.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
-                                c.Response.ContentType = "text/plain";
-                                return c.Response.WriteAsync(c.Exception.ToString());
-#else
-                                c.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
-                                c.Response.ContentType = "application/json";
-                                var result = JsonSerializer.Serialize(Result.Fail("An unhandled error has occurred."));
-                                return c.Response.WriteAsync(result);
-#endif
-                            }
-                        },
-                        OnChallenge = context =>
+                        OnChallenge = async context =>
                         {
                             context.HandleResponse();
                             if (!context.Response.HasStarted)
                             {
+                                var message = await BearerChallenge.MessageAsync(context);
                                 context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
                                 context.Response.ContentType = "application/json";
-                                var result = JsonSerializer.Serialize(Result.Fail("You are not Authorized."));
-                                return context.Response.WriteAsync(result);
+                                await context.Response.WriteAsync(JsonSerializer.Serialize(Result.Fail(message)));
                             }
-
-                            return Task.CompletedTask;
                         },
                         OnForbidden = context =>
                         {
@@ -234,6 +257,11 @@ namespace Harmony.Api.Extensions
                         },
                     };
                 });
+
+            services
+                .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+                .Configure<ISigningKeyProvider, IOptions<IdentityConfiguration>>((bearer, keys, identity) =>
+                    bearer.TokenValidationParameters = TokenValidation.Create(keys.Key, identity.Value, validateLifetime: true));
 
             services.AddAuthorization(options =>
             {
@@ -272,18 +300,33 @@ namespace Harmony.Api.Extensions
             this IServiceCollection services,
             IConfiguration configuration)
             => services
-                .AddDbContext<HarmonyContext>(options =>
+                .AddDbContext<HarmonyContext>((provider, options) =>
                 {
                     options.UseSqlServer(configuration.GetConnectionString("HarmonyConnection"),
                         options => options.MigrationsAssembly("Harmony.Persistence.Migrations.SqlServer"));
 
                     options.LogTo(s => System.Diagnostics.Debug.WriteLine(s));
                     options.EnableDetailedErrors(true);
-                    options.EnableSensitiveDataLogging(true);
+                    options.EnableSensitiveDataLogging(SensitiveDataLogging(provider));
                 })
+                .AddSeeders();
+
+        /// <summary>
+        /// SQL parameter values in the logs only in Development: elsewhere they would log the email submitted at
+        /// sign-in and other personal data (spec #44, NFR-303).
+        /// </summary>
+        private static bool SensitiveDataLogging(IServiceProvider provider) =>
+            provider.GetRequiredService<IHostEnvironment>().IsDevelopment();
+
+        /// <summary>The startup seeders, run in <see cref="IDatabaseSeeder.Order"/> (spec #44, FR-310 to FR-317).</summary>
+        private static IServiceCollection AddSeeders(this IServiceCollection services)
+            => services
                 .AddScoped<IDatabaseSeeder, DatabaseRolesSeeder>()
+                .AddScoped<IDatabaseSeeder, DemoAccountsSeeder>()
+                .AddScoped<IDatabaseSeeder, InitialAdministratorSeeder>()
                 .AddScoped<IDatabaseSeeder, DatabaseUsersSeeder>()
-                .AddScoped<IDatabaseSeeder, DatabaseWorkspaceSeeder>();
+                .AddScoped<IDatabaseSeeder, DatabaseWorkspaceSeeder>()
+                .AddScoped<IDatabaseSeeder, ExpiredSessionCleanup>();
 
         internal static IServiceCollection AddPostgreDatabase(
             this IServiceCollection services,
@@ -291,7 +334,7 @@ namespace Harmony.Api.Extensions
         {
             AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
             return services
-                        .AddDbContext<HarmonyContext>(options =>
+                        .AddDbContext<HarmonyContext>((provider, options) =>
                         {
                             options.UseNpgsql(configuration
                                 .GetConnectionString("HarmonyConnection"),
@@ -299,29 +342,9 @@ namespace Harmony.Api.Extensions
 
                             options.LogTo(s => System.Diagnostics.Debug.WriteLine(s));
                             options.EnableDetailedErrors(true);
-                            options.EnableSensitiveDataLogging(true);
+                            options.EnableSensitiveDataLogging(SensitiveDataLogging(provider));
                         })
-                        .AddScoped<IDatabaseSeeder, DatabaseRolesSeeder>()
-                        .AddScoped<IDatabaseSeeder, DatabaseUsersSeeder>()
-                        .AddScoped<IDatabaseSeeder, DatabaseWorkspaceSeeder>();
-        }
-
-        internal static IServiceCollection AddIdentity(this IServiceCollection services)
-        {
-            services
-                .AddIdentity<HarmonyUser, HarmonyRole>(options =>
-                {
-                    options.Password.RequiredLength = 6;
-                    options.Password.RequireDigit = false;
-                    options.Password.RequireLowercase = false;
-                    options.Password.RequireNonAlphanumeric = false;
-                    options.Password.RequireUppercase = false;
-                    options.User.RequireUniqueEmail = true;
-                })
-                .AddEntityFrameworkStores<HarmonyContext>()
-                .AddDefaultTokenProviders();
-
-            return services;
+                        .AddSeeders();
         }
 
         internal static IServiceCollection AddCurrentUserService(this IServiceCollection services)

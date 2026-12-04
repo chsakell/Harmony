@@ -1,11 +1,11 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Authorization;
 
 namespace Harmony.Application.Features.Workspaces.Commands.Create
@@ -16,24 +16,21 @@ namespace Harmony.Application.Features.Workspaces.Commands.Create
     public class CreateOrEditWorkspaceCommandHandler : IRequestHandler<CreateOrEditWorkspaceCommand, Result<WorkspaceDto>>
     {
         private readonly IWorkspaceRepository _workspaceRepository;
-        private readonly IMapper _mapper;
         private readonly IUserWorkspaceRepository _userWorkspaceRepository;
         private readonly ICurrentUserService _currentUserService;
         private readonly IStringLocalizer<CreateOrEditWorkspaceCommandHandler> _localizer;
 
         public CreateOrEditWorkspaceCommandHandler(IWorkspaceRepository workspaceRepository,
-            IMapper mapper,
             IUserWorkspaceRepository userWorkspaceRepository,
             ICurrentUserService currentUserService,
             IStringLocalizer<CreateOrEditWorkspaceCommandHandler> localizer)
         {
             _workspaceRepository = workspaceRepository;
-            _mapper = mapper;
             _userWorkspaceRepository = userWorkspaceRepository;
             _currentUserService = currentUserService;
             _localizer = localizer;
         }
-        public async Task<Result<WorkspaceDto>> Handle(CreateOrEditWorkspaceCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<WorkspaceDto>> Handle(CreateOrEditWorkspaceCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -56,7 +53,7 @@ namespace Harmony.Application.Features.Workspaces.Commands.Create
 
                     if (updateResult > 0)
                     {
-                        var result = _mapper.Map<WorkspaceDto>(workspaceDb);
+                        var result = ManagementMapper.ToWorkspaceDto(workspaceDb);
 
                         return await Result<WorkspaceDto>.SuccessAsync(result, _localizer["Workspace updated"]);
                     }
@@ -88,7 +85,7 @@ namespace Harmony.Application.Features.Workspaces.Commands.Create
 
             if (dbResult > 0)
             {
-                var result = _mapper.Map<WorkspaceDto>(workspace);
+                var result = ManagementMapper.ToWorkspaceDto(workspace);
 
                 return await Result<WorkspaceDto>.SuccessAsync(result, _localizer["Workspace created"]);
             }

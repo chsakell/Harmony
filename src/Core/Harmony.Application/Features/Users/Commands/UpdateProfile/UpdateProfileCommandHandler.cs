@@ -1,9 +1,8 @@
-﻿using AutoMapper;
-using Harmony.Application.Contracts.Services;
+﻿using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Account;
 using Harmony.Application.Requests.Identity;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Users.Commands.UpdateProfile
 {
@@ -16,14 +15,13 @@ namespace Harmony.Application.Features.Users.Commands.UpdateProfile
         private readonly ICurrentUserService _currentUserService;
 
         public UpdateProfileCommandHandler(IAccountService accountService,
-            ICurrentUserService currentUserService,
-            IMapper mapper)
+            ICurrentUserService currentUserService)
         {
             _accountService = accountService;
             _currentUserService = currentUserService;
         }
 
-        public async Task<Result<UpdateProfileResponse>> Handle(UpdateProfileCommand command, CancellationToken cancellationToken)
+        public async ValueTask<Result<UpdateProfileResponse>> Handle(UpdateProfileCommand command, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -36,7 +34,7 @@ namespace Harmony.Application.Features.Users.Commands.UpdateProfile
                         PhoneNumber = command.PhoneNumber
                     }, userId);
 
-            if(updateResult.Succeeded)
+            if (updateResult.Succeeded)
             {
                 return Result<UpdateProfileResponse>.Success(new UpdateProfileResponse(), "Profile updated");
             }

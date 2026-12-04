@@ -3,7 +3,7 @@ using Harmony.Application.DTO;
 using Harmony.Application.Models;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using System.ComponentModel.DataAnnotations;
 
 namespace Harmony.Application.Features.Retrospectives.Commands.Create

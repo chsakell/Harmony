@@ -1,6 +1,7 @@
 ﻿using Harmony.Application.Features.Users.Commands.UpdatePassword;
 using Harmony.Application.Features.Users.Commands.UpdateProfile;
 using Harmony.Application.Features.Users.Commands.UploadProfilePicture;
+using Harmony.Client.Infrastructure.Mappings;
 using Harmony.Client.Infrastructure.Models.Account;
 using Harmony.Client.Shared.Dialogs;
 using Harmony.Domain.Enums;
@@ -43,7 +44,7 @@ namespace Harmony.Client.Pages.Identity
             {
                 var userNotificationsResult = await _userNotificationManager.GetNotificationsAsync();
 
-                _user = _mapper.Map<UserModel>(result.Data);
+                _user = ClientMapper.ToUserModel(result.Data);
 
                 if (userNotificationsResult.Succeeded)
                 {

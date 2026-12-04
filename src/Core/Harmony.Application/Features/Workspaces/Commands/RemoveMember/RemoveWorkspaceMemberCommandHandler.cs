@@ -1,7 +1,7 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Authorization;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Constants;
@@ -37,7 +37,7 @@ namespace Harmony.Application.Features.Workspaces.Commands.RemoveMember
             _cacheService = cacheService;
             _localizer = localizer;
         }
-        public async Task<Result<bool>> Handle(RemoveWorkspaceMemberCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(RemoveWorkspaceMemberCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

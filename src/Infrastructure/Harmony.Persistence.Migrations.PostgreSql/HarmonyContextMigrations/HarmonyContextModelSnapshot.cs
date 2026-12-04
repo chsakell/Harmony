@@ -17,7 +17,7 @@ namespace Harmony.Persistence.Migrations.PostgreSql.HarmonyContextMigrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.4")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -526,8 +526,7 @@ namespace Harmony.Persistence.Migrations.PostgreSql.HarmonyContextMigrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
-                    b.Property<Guid?>("ParentBoardId")
-                        .IsRequired()
+                    b.Property<Guid>("ParentBoardId")
                         .HasColumnType("uuid");
 
                     b.Property<bool>("ShowCardsAuthor")
@@ -882,6 +881,43 @@ namespace Harmony.Persistence.Migrations.PostgreSql.HarmonyContextMigrations
                         .HasDatabaseName("UserNameIndex");
 
                     b.ToTable("Users", "identity");
+                });
+
+            modelBuilder.Entity("Harmony.Persistence.Identity.UserSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AbsoluteExpiresUtc")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("IdleExpiresUtc")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("LastUsedUtc")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("StartedUtc")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserSessions", "identity");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
@@ -1262,6 +1298,15 @@ namespace Harmony.Persistence.Migrations.PostgreSql.HarmonyContextMigrations
                         .IsRequired();
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("Harmony.Persistence.Identity.UserSession", b =>
+                {
+                    b.HasOne("Harmony.Persistence.Identity.HarmonyUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>

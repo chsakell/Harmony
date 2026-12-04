@@ -64,6 +64,7 @@
     <Project Path="src/Aspire/Harmony.ServiceDefaults/Harmony.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/src/Core/">
+    <Project Path="src/Core/Harmony.Application.Automations/Harmony.Application.Automations.csproj" />
     <Project Path="src/Core/Harmony.Application.SourceControl/Harmony.Application.SourceControl.csproj" />
     <Project Path="src/Core/Harmony.Application/Harmony.Application.csproj" />
     <Project Path="src/Core/Harmony.Domain/Harmony.Domain.csproj" />
@@ -95,7 +96,10 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Harmony.Api.IntegrationTests/Harmony.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Harmony.ApiGateway.UnitTests/Harmony.ApiGateway.UnitTests.csproj" />
     <Project Path="tests/Harmony.Application.UnitTests/Harmony.Application.UnitTests.csproj" />
+    <Project Path="tests/Harmony.Automations.UnitTests/Harmony.Automations.UnitTests.csproj" />
+    <Project Path="tests/Harmony.Client.Infrastructure.UnitTests/Harmony.Client.Infrastructure.UnitTests.csproj" />
     <Project Path="tests/Harmony.Infrastructure.IntegrationTests/Harmony.Infrastructure.IntegrationTests.csproj" />
     <Project Path="tests/Harmony.Infrastructure.UnitTests/Harmony.Infrastructure.UnitTests.csproj" />
     <Project Path="tests/Harmony.Integrations.SourceControl.IntegrationTests/Harmony.Integrations.SourceControl.IntegrationTests.csproj" />

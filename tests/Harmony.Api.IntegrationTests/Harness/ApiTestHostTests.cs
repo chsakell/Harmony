@@ -20,9 +20,6 @@ namespace Harmony.Api.IntegrationTests.Harness
 {
     public class ApiTestHostTests(ApiTestHost host)
     {
-        /// <summary>The secret committed in src/Services/Harmony.Api/appsettings.json, which the run must not use.</summary>
-        private const string CommittedSecret = "JeSvMeXtj/4y0WxPOP8qX4014QO7sgBtxxJqgOYZ7YSmVuKMRz9fmhv5ZW4M7SwJ";
-
         [Fact]
         [Trait("Requirement", "FR-001")]
         public async Task HealthReady_HostStarted_Returns200()
@@ -67,12 +64,13 @@ namespace Harmony.Api.IntegrationTests.Harness
         }
 
         /// <summary>
-        /// Program reads the provider and the secret from builder.Configuration before Build(), so this proves the
-        /// harness settings reach that early code (NFR-003), not only the options read later.
+        /// Program reads the provider from builder.Configuration before Build(), so this proves the harness settings
+        /// reach that early code (NFR-003), and that the bearer check uses the run's signing key (spec #44, FR-301).
         /// </summary>
         [Fact]
         [Trait("Requirement", "NFR-003")]
-        public async Task Database_HostStarted_UsesNpgsqlAndRunSecret()
+        [Trait("Requirement", "NFR-311")]
+        public async Task Database_HostStarted_UsesNpgsqlAndRunSigningKey()
         {
             var api = await host.GetAsync();
             using var scope = api.Services.CreateScope();
@@ -81,11 +79,11 @@ namespace Harmony.Api.IntegrationTests.Harness
             context.Database.ProviderName.ShouldBe("Npgsql.EntityFrameworkCore.PostgreSQL");
             new NpgsqlConnectionStringBuilder(context.Database.GetConnectionString()).Database.ShouldBe(api.DatabaseName);
 
-            api.Secret.ShouldNotBe(CommittedSecret);
-            api.Services.GetRequiredService<IOptions<AppConfiguration>>().Value.Secret.ShouldBe(api.Secret);
+            api.SigningKey.ShouldNotBe(Published.SigningKey);
+            api.Services.GetRequiredService<IOptions<IdentityConfiguration>>().Value.SigningKey.ShouldBe(api.SigningKey);
             var bearer = api.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
             bearer.TokenValidationParameters.IssuerSigningKey.ShouldBeOfType<SymmetricSecurityKey>()
-                .Key.ShouldBe(Encoding.UTF8.GetBytes(api.Secret));
+                .Key.ShouldBe(Encoding.UTF8.GetBytes(api.SigningKey));
         }
 
         /// <summary>

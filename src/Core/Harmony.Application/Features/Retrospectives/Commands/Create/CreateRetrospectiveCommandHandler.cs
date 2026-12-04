@@ -1,13 +1,13 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Shared.Constants.Application;
 using Harmony.Domain.Enums;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Specifications.Cards;
 using Harmony.Application.Extensions;
@@ -23,25 +23,23 @@ namespace Harmony.Application.Features.Retrospectives.Commands.Create
         private readonly ICurrentUserService _currentUserService;
         private readonly IRetrospectiveRepository _retrospectiveRepository;
         private readonly IBoardRepository _boardRepository;
-        private readonly IMapper _mapper;
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly IStringLocalizer<CreateRetrospectiveCommandHandler> _localizer;
 
         public CreateRetrospectiveCommandHandler(ICurrentUserService currentUserService,
             IRetrospectiveRepository retrospectiveRepository,
             IBoardRepository boardRepository,
-            IMapper mapper, INotificationsPublisher notificationsPublisher,
+            INotificationsPublisher notificationsPublisher,
             IStringLocalizer<CreateRetrospectiveCommandHandler> localizer)
         {
             _currentUserService = currentUserService;
             _retrospectiveRepository = retrospectiveRepository;
             _boardRepository = boardRepository;
-            _mapper = mapper;
             _notificationsPublisher = notificationsPublisher;
             _localizer = localizer;
         }
 
-        public async Task<Result<RetrospectiveDto>> Handle(CreateRetrospectiveCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<RetrospectiveDto>> Handle(CreateRetrospectiveCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -51,7 +49,7 @@ namespace Harmony.Application.Features.Retrospectives.Commands.Create
             }
 
             // check if sprint already has a retrospective
-            if(request.SprintId.HasValue)
+            if (request.SprintId.HasValue)
             {
                 var filter = new RetrospectiveFilterSpecification()
                 {
@@ -65,7 +63,7 @@ namespace Harmony.Application.Features.Retrospectives.Commands.Create
                     .Entities.Specify(filter)
                     .FirstOrDefaultAsync();
 
-                if(sprintRetro != null)
+                if (sprintRetro != null)
                 {
                     return await Result<RetrospectiveDto>.FailAsync($"The sprint already contains the '{sprintRetro.Name}' retrospective");
                 }
@@ -122,7 +120,7 @@ namespace Harmony.Application.Features.Retrospectives.Commands.Create
             if (dbResult > 0)
             {
 
-                var result = _mapper.Map<RetrospectiveDto>(retrospective);
+                var result = ManagementMapper.ToRetrospectiveDto(retrospective);
 
                 return await Result<RetrospectiveDto>.SuccessAsync(result, _localizer["Retrospective created"]);
             }

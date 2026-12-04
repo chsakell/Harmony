@@ -1,10 +1,9 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Domain.Enums;
-using AutoMapper;
 
 namespace Harmony.Application.Features.Sprints.Commands.StartSprint
 {
@@ -15,20 +14,17 @@ namespace Harmony.Application.Features.Sprints.Commands.StartSprint
     {
         private readonly ICurrentUserService _currentUserService;
         private readonly ISprintRepository _sprintRepository;
-        private readonly IMapper _mapper;
         private readonly IStringLocalizer<StartSprintCommandHandler> _localizer;
 
         public StartSprintCommandHandler(ICurrentUserService currentUserService,
             ISprintRepository sprintRepository,
-            IMapper mapper,
             IStringLocalizer<StartSprintCommandHandler> localizer)
         {
             _currentUserService = currentUserService;
             _sprintRepository = sprintRepository;
-            _mapper = mapper;
             _localizer = localizer;
         }
-        public async Task<Result<bool>> Handle(StartSprintCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(StartSprintCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

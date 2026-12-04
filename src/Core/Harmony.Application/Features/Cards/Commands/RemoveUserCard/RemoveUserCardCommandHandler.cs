@@ -1,11 +1,11 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Shared.Utilities;
 using Harmony.Application.Notifications.Email;
@@ -31,7 +31,6 @@ namespace Harmony.Application.Features.Cards.Commands.RemoveUserCard
         private readonly IUserService _userService;
         private readonly IBoardService _boardService;
         private readonly ICardSummaryService _cardSummaryService;
-        private readonly IMapper _mapper;
         private readonly IOptions<AppEndpointConfiguration> _endpointsConfiguration;
         private readonly IStringLocalizer<RemoveUserCardCommandHandler> _localizer;
 
@@ -41,7 +40,7 @@ namespace Harmony.Application.Features.Cards.Commands.RemoveUserCard
             IUserService userService,
             IBoardService boardService,
             ICardSummaryService cardSummaryService,
-            IMapper mapper, IOptions<AppEndpointConfiguration> endpointsConfiguration,
+            IOptions<AppEndpointConfiguration> endpointsConfiguration,
             IStringLocalizer<RemoveUserCardCommandHandler> localizer)
         {
             _currentUserService = currentUserService;
@@ -50,11 +49,10 @@ namespace Harmony.Application.Features.Cards.Commands.RemoveUserCard
             _userService = userService;
             _boardService = boardService;
             _cardSummaryService = cardSummaryService;
-            _mapper = mapper;
             _endpointsConfiguration = endpointsConfiguration;
             _localizer = localizer;
         }
-        public async Task<Result<RemoveUserCardResponse>> Handle(RemoveUserCardCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<RemoveUserCardResponse>> Handle(RemoveUserCardCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -87,7 +85,7 @@ namespace Harmony.Application.Features.Cards.Commands.RemoveUserCard
                         FirstName = user.FirstName,
                         LastName = user.LastName
                     };
-                    var member = _mapper.Map<CardMemberDto>(user);
+                    var member = ManagementMapper.ToCardMemberDto(user);
 
                     var message = new CardMemberRemovedMessage(request.BoardId, request.CardId, member);
 
@@ -101,7 +99,7 @@ namespace Harmony.Application.Features.Cards.Commands.RemoveUserCard
                     var cardUrl = $"{_endpointsConfiguration.Value.FrontendUrl}/boards/{board.Id}/{slug}/{request.CardId}";
 
                     await _notificationsPublisher.PublishEmailNotificationAsync(new MemberRemovedFromCardNotification(request.BoardId, request.CardId, request.UserId, cardUrl));
-                    
+
                     var members = await _userCardRepository.GetCardMembers(request.CardId);
 
                     await _notificationsPublisher

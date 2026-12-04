@@ -25,7 +25,7 @@ The source code of the [Harmony](https://chsakell.gitbook.io/harmony/) project m
 | **Data access** 	| **Patterns**       	| **Messaging** 	|
 |-----------------	|--------------------	|---------------	|
 | EF Core         	| Clean **Microservice** Architecture 	| RabbitMQ      	|
-|                 	| CQRS MediatR        	|               	|
+|                 	| CQRS Mediator       	|               	|
 
 | **Orchestration & observability** |
 |-----------------------------------|

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Infrastructure.Mappings;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,18 +21,15 @@ namespace Harmony.Infrastructure.Services.Identity
         private readonly IRoleClaimService _roleClaimService;
         //private readonly IStringLocalizer<RoleService> _localizer;
         private readonly ICurrentUserService _currentUserService;
-        private readonly IMapper _mapper;
 
         public RoleService(
             RoleManager<HarmonyRole> roleManager,
-            IMapper mapper,
             UserManager<HarmonyUser> userManager,
             IRoleClaimService roleClaimService,
             //IStringLocalizer<RoleService> localizer,
             ICurrentUserService currentUserService)
         {
             _roleManager = roleManager;
-            _mapper = mapper;
             _userManager = userManager;
             _roleClaimService = roleClaimService;
             //_localizer = localizer;
@@ -72,7 +69,7 @@ namespace Harmony.Infrastructure.Services.Identity
         public async Task<Result<List<RoleResponse>>> GetAllAsync()
         {
             var roles = await _roleManager.Roles.ToListAsync();
-            var rolesResponse = _mapper.Map<List<RoleResponse>>(roles);
+            var rolesResponse = RoleMapper.ToRoleResponses(roles);
             return await Result<List<RoleResponse>>.SuccessAsync(rolesResponse);
         }
 
@@ -135,8 +132,8 @@ namespace Harmony.Infrastructure.Services.Identity
         public async Task<Result<RoleResponse>> GetByIdAsync(string id)
         {
             var roles = await _roleManager.Roles.SingleOrDefaultAsync(x => x.Id == id);
-            var rolesResponse = _mapper.Map<RoleResponse>(roles);
-            return await Result<RoleResponse>.SuccessAsync(rolesResponse);
+            var rolesResponse = RoleMapper.ToRoleResponse(roles);
+            return await Result<RoleResponse>.SuccessAsync(rolesResponse!);
         }
 
         public async Task<Result<string>> SaveAsync(RoleRequest request)
@@ -151,7 +148,7 @@ namespace Harmony.Infrastructure.Services.Identity
                 }
 
                 var response = await _roleManager.CreateAsync(new HarmonyRole(request.Name, request.Description));
-                
+
                 if (response.Succeeded)
                 {
                     return await Result<string>.SuccessAsync(string.Format("Role {0} Created.", request.Name));

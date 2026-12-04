@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Harmony.Application.Constants;
+﻿using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
@@ -15,7 +14,7 @@ using Harmony.Domain.Entities;
 using Harmony.Domain.Enums;
 using Harmony.Domain.Extensions;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using System.Text.Json;
@@ -27,7 +26,6 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
     {
         private readonly ILinkRepository _linkRepository;
         private readonly IStringLocalizer<DeleteLinkCommandHandler> _localizer;
-        private readonly IMapper _mapper;
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly ICardRepository _cardRepository;
         private readonly ICardSummaryService _cardSummaryService;
@@ -35,7 +33,6 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
 
         public DeleteLinkCommandHandler(ILinkRepository linkRepository,
             IStringLocalizer<DeleteLinkCommandHandler> localizer,
-            IMapper mapper,
             INotificationsPublisher notificationsPublisher,
             ICardRepository cardRepository,
             ICardSummaryService cardSummaryService,
@@ -43,13 +40,12 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
         {
             _linkRepository = linkRepository;
             _localizer = localizer;
-            _mapper = mapper;
             _notificationsPublisher = notificationsPublisher;
             _cardRepository = cardRepository;
             _cardSummaryService = cardSummaryService;
             _currentUserService = currentUserService;
         }
-        public async Task<Result<List<Guid>>> Handle(DeleteLinkCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<List<Guid>>> Handle(DeleteLinkCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -63,7 +59,7 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
 
             var sourceLink = await _linkRepository.GetLink(request.LinkId);
 
-            if(sourceLink == null)
+            if (sourceLink == null)
             {
                 return await Result<List<Guid>>.FailAsync("Link not found");
             }
@@ -77,7 +73,7 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
 
             targetCardLinkFilter.Build();
 
-            var targetCardLink= await _linkRepository
+            var targetCardLink = await _linkRepository
                 .Entities.Specify(targetCardLinkFilter)
                 .FirstOrDefaultAsync();
 
@@ -86,7 +82,7 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
                 _linkRepository.Remove(targetCardLink);
                 deletedLinks.Add(targetCardLink.Id);
             }
-            
+
             var dbResult = await _linkRepository.Delete(sourceLink);
 
             if (dbResult > 0)
@@ -115,7 +111,7 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
 
         private async Task PublishRemovedLink(Link link)
         {
-            if(link == null)
+            if (link == null)
             {
                 return;
             }
@@ -131,7 +127,7 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
                .Entities.Specify(filter)
                .FirstOrDefaultAsync();
 
-            if(card == null)
+            if (card == null)
             {
                 return;
             }

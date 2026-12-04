@@ -1,4 +1,3 @@
-using AutoMapper;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
@@ -33,7 +32,6 @@ namespace Harmony.Application.UnitTests.Features.Cards
         private readonly INotificationsPublisher _notificationsPublisher = Substitute.For<INotificationsPublisher>();
         private readonly ICurrentUserService _currentUserService = Substitute.For<ICurrentUserService>();
         private readonly IBoardService _boardService = Substitute.For<IBoardService>();
-        private readonly IMapper _mapper = Substitute.For<IMapper>();
         private readonly IStringLocalizer<MoveCardCommandHandler> _localizer =
             Substitute.For<IStringLocalizer<MoveCardCommandHandler>>();
 
@@ -54,7 +52,7 @@ namespace Harmony.Application.UnitTests.Features.Cards
                 : throw new NullReferenceException("No board with this ID"));
 
             _handler = new MoveCardCommandHandler(_cardService, _cardRepository, _notificationsPublisher,
-                _currentUserService, _boardService, _localizer, _mapper);
+                _currentUserService, _boardService, _localizer);
         }
 
         [Fact]

@@ -1,10 +1,9 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
-using AutoMapper;
 using Harmony.Domain.Entities;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
@@ -25,23 +24,20 @@ public class ToggleCardLabelCommandHandler : IRequestHandler<ToggleCardLabelComm
     private readonly INotificationsPublisher _notificationsPublisher;
     private readonly ICardSummaryService _cardSummaryService;
     private readonly IStringLocalizer<ToggleCardLabelCommandHandler> _localizer;
-    private readonly IMapper _mapper;
 
     public ToggleCardLabelCommandHandler(ICardLabelRepository cardLabelRepository,
         ICurrentUserService currentUserService,
         INotificationsPublisher notificationsPublisher,
         ICardSummaryService cardSummaryService,
-        IStringLocalizer<ToggleCardLabelCommandHandler> localizer,
-        IMapper mapper)
+        IStringLocalizer<ToggleCardLabelCommandHandler> localizer)
     {
         _cardLabelRepository = cardLabelRepository;
         _currentUserService = currentUserService;
         _notificationsPublisher = notificationsPublisher;
         _cardSummaryService = cardSummaryService;
         _localizer = localizer;
-        _mapper = mapper;
     }
-    public async Task<Result<LabelDto>> Handle(ToggleCardLabelCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Result<LabelDto>> Handle(ToggleCardLabelCommand request, CancellationToken cancellationToken)
     {
         var userId = _currentUserService.UserId;
 

@@ -1,12 +1,11 @@
-﻿using AutoMapper;
-using Harmony.Application.Constants;
+﻿using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Authorization;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Domain.Entities;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Boards.Queries.GetBoardUsers
@@ -22,7 +21,6 @@ namespace Harmony.Application.Features.Boards.Queries.GetBoardUsers
         private readonly IUserService _userService;
         private readonly ICacheService _cacheService;
         private readonly IStringLocalizer<GetBoardUsersHandler> _localizer;
-        private readonly IMapper _mapper;
         private readonly IResourceAccessService _resourceAccessService;
 
         public GetBoardUsersHandler(IUserBoardRepository userBoardRepository,
@@ -31,7 +29,6 @@ namespace Harmony.Application.Features.Boards.Queries.GetBoardUsers
             IUserService userService,
             ICacheService cacheService,
             IStringLocalizer<GetBoardUsersHandler> localizer,
-            IMapper mapper,
             IResourceAccessService resourceAccessService)
         {
             _resourceAccessService = resourceAccessService;
@@ -41,10 +38,9 @@ namespace Harmony.Application.Features.Boards.Queries.GetBoardUsers
             _userService = userService;
             _cacheService = cacheService;
             _localizer = localizer;
-            _mapper = mapper;
         }
 
-        public async Task<Result<List<UserBoardResponse>>> Handle(GetBoardUsersQuery request, CancellationToken cancellationToken)
+        public async ValueTask<Result<List<UserBoardResponse>>> Handle(GetBoardUsersQuery request, CancellationToken cancellationToken)
         {
             // #30: a retrospective board's members are its parent board's (FR-209). Reading them under the parent's key
             // also means the parent's member changes, which clear that key, show here on the next read.

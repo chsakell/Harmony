@@ -8,7 +8,7 @@ using Harmony.Application.SourceControl.Messages;
 using Harmony.Domain.Enums;
 using Harmony.Domain.SourceControl;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.SourceControl.Features.SourceControl.Commands.CreatePush
@@ -31,7 +31,7 @@ namespace Harmony.Application.SourceControl.Features.SourceControl.Commands.Crea
             _localizer = localizer;
         }
 
-        public async Task<Result<bool>> Handle(CreatePushCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(CreatePushCommand request, CancellationToken cancellationToken)
         {
             await _mediator.Send(new GetOrCreateRepositoryCommand()
             {
@@ -68,7 +68,7 @@ namespace Harmony.Application.SourceControl.Features.SourceControl.Commands.Crea
 
             var serialKey = CardHelper.GetSerialKey(branch.Name);
 
-            if(!string.IsNullOrEmpty(serialKey))
+            if (!string.IsNullOrEmpty(serialKey))
             {
                 var message = new TagPushedMessage()
                 {
@@ -94,7 +94,7 @@ namespace Harmony.Application.SourceControl.Features.SourceControl.Commands.Crea
                 HeadCommitId = request.HeadCommit?.Id
             });
 
-            await _sourceControlRepository.CreatePush(request.Repository.RepositoryId, 
+            await _sourceControlRepository.CreatePush(request.Repository.RepositoryId,
                 request.Ref, request.Commits, request.HeadCommit?.Id);
 
             if (!string.IsNullOrEmpty(request.SerialKey) && request.Commits.Any())

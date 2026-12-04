@@ -1,9 +1,8 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
-using AutoMapper;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Domain.Enums;
 using Harmony.Application.Notifications;
@@ -23,23 +22,20 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteChecklist
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly IStringLocalizer<DeleteChecklistCommandHandler> _localizer;
         private readonly ICardSummaryService _cardSummaryService;
-        private readonly IMapper _mapper;
 
         public DeleteChecklistCommandHandler(ICheckListRepository checklistRepository,
             ICurrentUserService currentUserService,
             INotificationsPublisher notificationsPublisher,
             IStringLocalizer<DeleteChecklistCommandHandler> localizer,
-            ICardSummaryService cardSummaryService,
-            IMapper mapper)
+            ICardSummaryService cardSummaryService)
         {
             _checklistRepository = checklistRepository;
             _currentUserService = currentUserService;
             _notificationsPublisher = notificationsPublisher;
             _localizer = localizer;
             _cardSummaryService = cardSummaryService;
-            _mapper = mapper;
         }
-        public async Task<Result<bool>> Handle(DeleteCheckListCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(DeleteCheckListCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

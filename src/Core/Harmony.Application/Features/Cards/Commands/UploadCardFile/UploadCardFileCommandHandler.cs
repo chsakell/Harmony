@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Contracts.Repositories;
@@ -16,7 +16,7 @@ using Harmony.Domain.Entities;
 using Harmony.Domain.Enums;
 using Harmony.Domain.Extensions;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
@@ -27,7 +27,6 @@ namespace Harmony.Application.Features.Cards.Commands.UploadCardFile
         private readonly IUploadService _uploadService;
         private readonly ICardActivityService _cardActivityService;
         private readonly ICurrentUserService _currentUserService;
-        private readonly IMapper _mapper;
         private readonly IBoardService _boardService;
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly ICardSummaryService _cardSummaryService;
@@ -36,7 +35,6 @@ namespace Harmony.Application.Features.Cards.Commands.UploadCardFile
         public UploadCardFileCommandHandler(IUploadService uploadService,
             ICardActivityService cardActivityService,
             ICurrentUserService currentUserService,
-            IMapper mapper,
             IBoardService boardService,
             INotificationsPublisher notificationsPublisher,
             ICardSummaryService cardSummaryService,
@@ -45,14 +43,13 @@ namespace Harmony.Application.Features.Cards.Commands.UploadCardFile
             _uploadService = uploadService;
             _cardActivityService = cardActivityService;
             _currentUserService = currentUserService;
-            _mapper = mapper;
             _boardService = boardService;
             _notificationsPublisher = notificationsPublisher;
             _cardSummaryService = cardSummaryService;
             _cardRepository = cardRepository;
         }
 
-        public async Task<Result<UploadCardFileResponse>> Handle(UploadCardFileCommand command, CancellationToken cancellationToken)
+        public async ValueTask<Result<UploadCardFileResponse>> Handle(UploadCardFileCommand command, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -113,7 +110,7 @@ namespace Harmony.Application.Features.Cards.Commands.UploadCardFile
                 }
             }
 
-            var attachmentDto = _mapper.Map<AttachmentDto>(attachment);
+            var attachmentDto = ManagementMapper.ToAttachmentDto(attachment);
 
             var message = new AttachmentAddedMessage(command.BoardId, card.Id, attachmentDto);
 

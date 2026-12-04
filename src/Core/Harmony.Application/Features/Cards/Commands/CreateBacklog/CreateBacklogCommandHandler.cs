@@ -1,11 +1,11 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Services.Search;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Notifications.SearchIndex;
@@ -22,15 +22,13 @@ namespace Harmony.Application.Features.Cards.Commands.CreateBacklog
         private readonly IBoardService _boardService;
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly IStringLocalizer<CreateBacklogCommandHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public CreateBacklogCommandHandler(ICardRepository cardRepository,
             ICurrentUserService currentUserService,
             ISearchService searchService,
             IBoardService boardService,
             INotificationsPublisher notificationsPublisher,
-            IStringLocalizer<CreateBacklogCommandHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<CreateBacklogCommandHandler> localizer)
         {
             _cardRepository = cardRepository;
             _currentUserService = currentUserService;
@@ -38,9 +36,8 @@ namespace Harmony.Application.Features.Cards.Commands.CreateBacklog
             _boardService = boardService;
             _notificationsPublisher = notificationsPublisher;
             _localizer = localizer;
-            _mapper = mapper;
         }
-        public async Task<Result<CardDto>> Handle(CreateBacklogCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<CardDto>> Handle(CreateBacklogCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -79,7 +76,7 @@ namespace Harmony.Application.Features.Cards.Commands.CreateBacklog
                         BoardId = board.Id
                     }, board.IndexName);
 
-                var result = _mapper.Map<CardDto>(card);
+                var result = ManagementMapper.ToCardDto(card);
                 return await Result<CardDto>.SuccessAsync(result, _localizer["Issue Created"]);
             }
 

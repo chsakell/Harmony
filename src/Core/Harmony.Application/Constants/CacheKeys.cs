@@ -1,6 +1,4 @@
-﻿using MediatR;
-
-namespace Harmony.Application.Constants
+﻿namespace Harmony.Application.Constants
 {
     public class CacheKeys
     {

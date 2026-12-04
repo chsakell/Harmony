@@ -1,8 +1,8 @@
 ﻿using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Services.Management;
 
 namespace Harmony.Application.Features.Cards.Commands.CreateSprintIssue
@@ -11,17 +11,14 @@ namespace Harmony.Application.Features.Cards.Commands.CreateSprintIssue
     {
         private readonly ICurrentUserService _currentUserService;
         private readonly ICardService _cardService;
-        private readonly IMapper _mapper;
 
         public CreateSprintIssueCommandHandler(ICurrentUserService currentUserService,
-            ICardService cardService,
-            IMapper mapper)
+            ICardService cardService)
         {
             _currentUserService = currentUserService;
             _cardService = cardService;
-            _mapper = mapper;
         }
-        public async Task<Result<CardDto>> Handle(CreateSprintIssueCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<CardDto>> Handle(CreateSprintIssueCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -41,7 +38,7 @@ namespace Harmony.Application.Features.Cards.Commands.CreateSprintIssue
 
             if (operationResult.Succeeded)
             {
-                var result = _mapper.Map<CardDto>(operationResult.Data);
+                var result = ManagementMapper.ToCardDto(operationResult.Data);
 
                 return await Result<CardDto>.SuccessAsync(result, "Card added to sprint");
             }

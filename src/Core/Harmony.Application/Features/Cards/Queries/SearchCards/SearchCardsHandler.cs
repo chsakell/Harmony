@@ -1,12 +1,11 @@
-﻿using AutoMapper;
-using Harmony.Application.Contracts.Repositories;
+﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.DTO;
 using Harmony.Application.Extensions;
 using Harmony.Application.Specifications.Cards;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
@@ -16,7 +15,6 @@ namespace Harmony.Application.Features.Cards.Queries.SearchCards
             PaginatedResult<CardDto>>
     {
         private readonly ICardRepository _cardRepository;
-        private readonly IMapper _mapper;
         private readonly IBoardRepository _boardRepository;
         private readonly ICardService _cardService;
         private readonly IStringLocalizer<SearchCardsQueryHandler> _localizer;
@@ -24,7 +22,6 @@ namespace Harmony.Application.Features.Cards.Queries.SearchCards
         private readonly ICurrentUserService _currentUserService;
 
         public SearchCardsQueryHandler(ICardRepository cardRepository,
-            IMapper mapper,
             IBoardRepository boardRepository,
             ICardService cardService,
             ISprintService sprintService,
@@ -33,7 +30,6 @@ namespace Harmony.Application.Features.Cards.Queries.SearchCards
             ICurrentUserService currentUserService)
         {
             _cardRepository = cardRepository;
-            _mapper = mapper;
             _boardRepository = boardRepository;
             _cardService = cardService;
             _localizer = localizer;
@@ -41,7 +37,7 @@ namespace Harmony.Application.Features.Cards.Queries.SearchCards
             _currentUserService = currentUserService;
         }
 
-        public async Task<PaginatedResult<CardDto>> Handle(SearchCardsQuery request,
+        public async ValueTask<PaginatedResult<CardDto>> Handle(SearchCardsQuery request,
             CancellationToken cancellationToken)
         {
             request.PageNumber = request.PageNumber == 0 ? 1 : request.PageNumber;

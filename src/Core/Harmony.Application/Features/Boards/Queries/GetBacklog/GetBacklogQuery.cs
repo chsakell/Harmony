@@ -2,7 +2,7 @@
 using Harmony.Application.Features.Boards.Queries.GetBacklog;
 using Harmony.Application.Requests;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Workspaces.Queries.GetBacklog
 {

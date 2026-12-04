@@ -1,9 +1,8 @@
-﻿using AutoMapper;
-using Harmony.Application.Contracts.Services;
+﻿using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.Extensions;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Users.Commands.UploadProfilePicture
 {
@@ -15,21 +14,18 @@ namespace Harmony.Application.Features.Users.Commands.UploadProfilePicture
         private readonly IUploadService _uploadService;
         private readonly IUserService _userService;
         private readonly ICurrentUserService _currentUserService;
-        private readonly IMapper _mapper;
 
         public UploadProfilePictureCommandHandler(IUploadService uploadService,
             IUserService userService,
-            
-            ICurrentUserService currentUserService,
-            IMapper mapper)
+
+            ICurrentUserService currentUserService)
         {
             _uploadService = uploadService;
             _userService = userService;
             _currentUserService = currentUserService;
-            _mapper = mapper;
         }
 
-        public async Task<Result<UploadProfilePictureResponse>> Handle(UploadProfilePictureCommand command, CancellationToken cancellationToken)
+        public async ValueTask<Result<UploadProfilePictureResponse>> Handle(UploadProfilePictureCommand command, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
             string profilePictureUrl = null;

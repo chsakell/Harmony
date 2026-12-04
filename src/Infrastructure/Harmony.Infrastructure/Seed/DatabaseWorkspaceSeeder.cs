@@ -6,7 +6,7 @@ using Harmony.Domain.Enums;
 using Harmony.Persistence.DbContext;
 using Harmony.Persistence.Identity;
 using Harmony.Shared.Constants.Application;
-using MediatR;
+using Mediator;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -69,7 +69,7 @@ namespace Harmony.Infrastructure.Seed
 
         public async Task Initialize()
         {
-            if(!_active)
+            if (!_active)
             {
                 return;
             }
@@ -83,7 +83,7 @@ namespace Harmony.Infrastructure.Seed
         {
             var workspaceExists = _context.Workspaces.Any(w => w.Name == "Engineering");
 
-            if(workspaceExists)
+            if (workspaceExists)
             {
                 return;
             }
@@ -134,7 +134,7 @@ namespace Harmony.Infrastructure.Seed
             {
                 WorkspaceId = workspaceId,
                 Title = type == BoardType.Kanban ? "Harmony" : "HR System",
-                Description = type == BoardType.Kanban ? "The best project management tool ever" : "CMS for HR operations" ,
+                Description = type == BoardType.Kanban ? "The best project management tool ever" : "CMS for HR operations",
                 Visibility = BoardVisibility.Workspace,
                 UserId = _admin.Id,
                 Labels = labels,
@@ -152,7 +152,7 @@ namespace Harmony.Infrastructure.Seed
                 UserId = _admin.Id,
                 BoardId = board.Id,
             };
-            
+
             await _userBoardRepository.CreateAsync(userBoard);
 
 
@@ -180,7 +180,7 @@ namespace Harmony.Infrastructure.Seed
 
                 var userWorkspace = await _userWorkspaceRepository.GetUserWorkspace(workspaceId, user);
 
-                if(userWorkspace == null)
+                if (userWorkspace == null)
                 {
                     userWorkspace = new UserWorkspace()
                     {
@@ -234,7 +234,7 @@ namespace Harmony.Infrastructure.Seed
                 await _sprintRepository.CreateAsync(sprint);
             }
 
-            for (var i = 0; i< 5; i++ )
+            for (var i = 0; i < 5; i++)
             {
                 var lorem = new Bogus.DataSets.Lorem(locale: "en");
                 var faker = new Faker(locale: "en");
@@ -268,7 +268,7 @@ namespace Harmony.Infrastructure.Seed
                 var card = new Card()
                 {
                     BoardListId = boardListId,
-                    UserId= faker.PickRandom(_boardUsers),
+                    UserId = faker.PickRandom(_boardUsers),
                     Title = string.Join(" ", lorem.Words(3)),
                     Description = lorem.Sentences(),
                     StartDate = faker.Date.Between(DateTime.Now.AddDays(-100), DateTime.Now),
@@ -292,7 +292,7 @@ namespace Harmony.Infrastructure.Seed
 
         private async Task GenerateCheckLists(Guid cardId)
         {
-            for(var i = 0; i < 2; i++ )
+            for (var i = 0; i < 2; i++)
             {
                 var lorem = new Bogus.DataSets.Lorem(locale: "en");
 

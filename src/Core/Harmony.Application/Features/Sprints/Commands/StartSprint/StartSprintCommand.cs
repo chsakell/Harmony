@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Authorization;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using System.ComponentModel.DataAnnotations;
 
 namespace Harmony.Application.Features.Sprints.Commands.StartSprint

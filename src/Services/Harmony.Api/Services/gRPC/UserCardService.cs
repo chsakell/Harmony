@@ -2,7 +2,7 @@ using Grpc.Core;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Features.Cards.Commands.AddUserCard;
 using Harmony.Domain.Entities;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Api.Services.gRPC
 {
@@ -53,7 +53,7 @@ namespace Harmony.Api.Services.gRPC
                 IsAssigned = cardUsers.Any()
             };
 
-            if(cardUsers.Any())
+            if (cardUsers.Any())
             {
                 response.Users.AddRange(cardUsers.Select(u => u.Id));
             }

@@ -1,7 +1,7 @@
 ﻿using Harmony.Application.Authorization;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Identity;
@@ -32,7 +32,7 @@ namespace Harmony.Application.Features.Comments.Commands.UpdateComment
             _notificationsPublisher = notificationsPublisher;
             _localizer = localizer;
         }
-        public async Task<Result<bool>> Handle(UpdateCommentCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(UpdateCommentCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

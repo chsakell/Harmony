@@ -1,17 +1,11 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Infrastructure.Repositories;
 using Microsoft.Extensions.DependencyInjection;
-using System.Reflection;
 
 namespace Harmony.Infrastructure.Extensions
 {
     public static class ServiceCollectionExtensions
     {
-        public static void AddInfrastructureMappings(this Microsoft.Extensions.DependencyInjection.IServiceCollection services)
-        {
-            services.AddAutoMapper(Assembly.GetExecutingAssembly());
-        }
-
         public static IServiceCollection AddSqlServerRepositories(this IServiceCollection services)
         {
             return services
@@ -20,7 +14,7 @@ namespace Harmony.Infrastructure.Extensions
                 .AddScoped<IBoardRepository, BoardRepository>()
                 .AddScoped<IUserBoardRepository, UserBoardRepository>()
                 .AddScoped<IBoardListRepository, BoardListRepository>()
-				.AddScoped<ICardRepository, CardRepository>()
+                .AddScoped<ICardRepository, CardRepository>()
                 .AddScoped<ICheckListRepository, CheckListRepository>()
                 .AddScoped<ICheckListItemRepository, CheckListItemRepository>()
                 .AddScoped<IBoardLabelRepository, BoardLabelRepository>()

@@ -3,7 +3,7 @@ using Harmony.Application.Contracts.Services;
 using Harmony.Application.Features.Users.Queries.GetUserNotifications;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Users.Queries.GetUser
@@ -23,7 +23,7 @@ namespace Harmony.Application.Features.Users.Queries.GetUser
             _userNotificationRepository = userNotificationRepository;
         }
 
-        public async Task<IResult<List<EmailNotificationType>>> Handle(GetUserNotificationsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<EmailNotificationType>>> Handle(GetUserNotificationsQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

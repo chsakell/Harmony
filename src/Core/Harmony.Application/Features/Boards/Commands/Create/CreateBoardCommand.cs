@@ -2,7 +2,7 @@
 using Harmony.Application.DTO;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using System.ComponentModel.DataAnnotations;
 
 namespace Harmony.Application.Features.Boards.Commands.Create

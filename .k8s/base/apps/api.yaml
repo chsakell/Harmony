@@ -39,10 +39,28 @@ spec:
             - configMapRef:
                 name: harmony-common
           env:
+            # Production: no demo accounts, and the signing key is required (spec #44, FR-351). Overrides harmony-common.
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
             - name: ASPNETCORE_HTTPS_PORT
               value: "7097"
             - name: OTEL_SERVICE_NAME
               value: api
+            # Required: the pod does not start until harmony-secrets has jwt-signing-key (see .k8s/README.md).
+            - name: IdentityConfiguration__SigningKey
+              valueFrom:
+                secretKeyRef: { name: harmony-secrets, key: jwt-signing-key }
+            # The pod network, from which the gateway calls the Api: X-Forwarded-For is trusted only from it.
+            # 10.1.0.0/16 is Docker Desktop's; see .k8s/README.md for other clusters.
+            - name: IdentityConfiguration__TrustedProxies__0
+              value: 10.1.0.0/16
+            # Optional, both or neither: creates the first administrator, or replaces its published password.
+            - name: InitialAdministrator__Email
+              valueFrom:
+                secretKeyRef: { name: harmony-secrets, key: admin-email, optional: true }
+            - name: InitialAdministrator__Password
+              valueFrom:
+                secretKeyRef: { name: harmony-secrets, key: admin-password, optional: true }
             - name: ASPNETCORE_Kestrel__Certificates__Default__Password
               valueFrom:
                 secretKeyRef: { name: harmony-secrets, key: cert-password }

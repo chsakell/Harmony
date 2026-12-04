@@ -2,7 +2,7 @@
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Domain.SourceControl;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.SourceControl.Commands.DeleteBranch
@@ -22,7 +22,7 @@ namespace Harmony.Application.Features.SourceControl.Commands.DeleteBranch
             _localizer = localizer;
         }
 
-        public async Task<Result<bool>> Handle(DeleteBranchCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(DeleteBranchCommand request, CancellationToken cancellationToken)
         {
             Branch branch = await _sourceControlRepository.GetBranch(request.Name, request.RepositoryId);
 

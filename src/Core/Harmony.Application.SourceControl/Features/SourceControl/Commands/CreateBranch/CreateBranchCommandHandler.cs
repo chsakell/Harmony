@@ -6,7 +6,7 @@ using Harmony.Application.SourceControl.Messages;
 using Harmony.Domain.Enums;
 using Harmony.Domain.SourceControl;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.SourceControl.Commands.CreateBranch
@@ -29,7 +29,7 @@ namespace Harmony.Application.Features.SourceControl.Commands.CreateBranch
             _localizer = localizer;
         }
 
-        public async Task<Result<bool>> Handle(CreateBranchCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(CreateBranchCommand request, CancellationToken cancellationToken)
         {
             Branch branch = await _sourceControlRepository
                 .GetBranch(request.Name, request.Repository.RepositoryId);

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Unit tests for Harmony.ApiGateway: no Docker, network or downstream service. The gateway's delegating handlers run
+    against a stand-in inner handler, and the Ocelot route files are read as JSON.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- The gateway's own SqlClient line (see Harmony.ApiGateway.csproj), which its Ocelot Swagger package needs. -->
+    <SqlClientVersion>7.1.2</SqlClientVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="coverlet.MTP" />
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ApiGateways\Harmony.ApiGateway\Harmony.ApiGateway.csproj" />
+  </ItemGroup>
+
+</Project>

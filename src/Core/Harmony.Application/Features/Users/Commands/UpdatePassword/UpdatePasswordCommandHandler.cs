@@ -1,9 +1,8 @@
-﻿using AutoMapper;
-using Harmony.Application.Contracts.Services;
+﻿using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Account;
 using Harmony.Application.Requests.Identity;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Users.Commands.UpdatePassword
 {
@@ -16,14 +15,13 @@ namespace Harmony.Application.Features.Users.Commands.UpdatePassword
         private readonly ICurrentUserService _currentUserService;
 
         public UpdatePasswordCommandHandler(IAccountService accountService,
-            ICurrentUserService currentUserService,
-            IMapper mapper)
+            ICurrentUserService currentUserService)
         {
             _accountService = accountService;
             _currentUserService = currentUserService;
         }
 
-        public async Task<Result<UpdatePasswordResponse>> Handle(UpdatePasswordCommand command, CancellationToken cancellationToken)
+        public async ValueTask<Result<UpdatePasswordResponse>> Handle(UpdatePasswordCommand command, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -35,7 +33,7 @@ namespace Harmony.Application.Features.Users.Commands.UpdatePassword
                         ConfirmNewPassword = command.ConfirmNewPassword,
                     }, userId);
 
-            if(updateResult.Succeeded)
+            if (updateResult.Succeeded)
             {
                 return Result<UpdatePasswordResponse>.Success(new UpdatePasswordResponse(), "Password updated");
             }

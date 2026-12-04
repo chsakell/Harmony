@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Infrastructure.Mappings;
 using Harmony.Application.Responses;
 using Harmony.Shared.Wrapper;
 using System.Text;
@@ -21,23 +21,20 @@ namespace Harmony.Infrastructure.Services.Identity
     {
         private readonly UserManager<HarmonyUser> _userManager;
         private readonly RoleManager<HarmonyRole> _roleManager;
-        private readonly IMapper _mapper;
         private readonly IUserNotificationRepository _userNotificationRepository;
 
         public UserService(
             UserManager<HarmonyUser> userManager,
-            IMapper mapper,
             IUserNotificationRepository userNotificationRepository,
             RoleManager<HarmonyRole> roleManager
             )
         {
             _userManager = userManager;
-            _mapper = mapper;
             _userNotificationRepository = userNotificationRepository;
             _roleManager = roleManager;
         }
 
-        public async Task<IResult<bool>> UpdateUserProfilePicture(string userId, string profilePicture) 
+        public async Task<IResult<bool>> UpdateUserProfilePicture(string userId, string profilePicture)
         {
             var user = await _userManager.FindByIdAsync(userId);
 
@@ -55,7 +52,7 @@ namespace Harmony.Infrastructure.Services.Identity
         public async Task<Result<List<UserResponse>>> GetAllAsync()
         {
             var users = await _userManager.Users.ToListAsync();
-            var result = _mapper.Map<List<UserResponse>>(users);
+            var result = UserMapper.ToUserResponses(users);
             return await Result<List<UserResponse>>.SuccessAsync(result);
         }
 
@@ -65,19 +62,19 @@ namespace Harmony.Infrastructure.Services.Identity
                 .Where(u => ids.Contains(u.Id))
                 .ToListAsync();
 
-            var result = _mapper.Map<List<UserResponse>>(users);
+            var result = UserMapper.ToUserResponses(users);
             return await Result<List<UserResponse>>.SuccessAsync(result);
         }
 
         public async Task<Result<List<UserResponse>>> Search(string term, int pageNumber, int pageSize)
         {
             var users = await _userManager.Users
-                .Where(u => u.UserName.Contains(term) || u.FirstName.Contains(term) || 
+                .Where(u => u.UserName.Contains(term) || u.FirstName.Contains(term) ||
                     u.LastName.Contains(term) || u.Email.Contains(term))
                 .Skip((pageNumber - 1) * pageSize).Take(pageSize)
                 .ToListAsync();
 
-            var result = _mapper.Map<List<UserResponse>>(users);
+            var result = UserMapper.ToUserResponses(users);
             return await Result<List<UserResponse>>.SuccessAsync(result);
         }
 
@@ -89,7 +86,7 @@ namespace Harmony.Infrastructure.Services.Identity
                 .Take(40)
                 .ToListAsync();
 
-            var result = _mapper.Map<List<UserResponse>>(users);
+            var result = UserMapper.ToUserResponses(users);
             return await Result<List<UserResponse>>.SuccessAsync(result);
         }
 
@@ -128,7 +125,7 @@ namespace Harmony.Infrastructure.Services.Identity
                 {
                     await _userManager.AddToRoleAsync(user, RoleConstants.BasicRole);
 
-                    foreach(var notificationType in Enum.GetValues<EmailNotificationType>())
+                    foreach (var notificationType in Enum.GetValues<EmailNotificationType>())
                     {
                         await _userNotificationRepository.AddEntryAsync(new UserNotification()
                         {
@@ -166,15 +163,15 @@ namespace Harmony.Infrastructure.Services.Identity
         public async Task<IResult<UserResponse>> GetAsync(string userId)
         {
             var user = await _userManager.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
-            var result = _mapper.Map<UserResponse>(user);
-            return await Result<UserResponse>.SuccessAsync(result);
+            var result = UserMapper.ToUserResponse(user);
+            return await Result<UserResponse>.SuccessAsync(result!);
         }
 
         public async Task<IResult<UserPublicInfo>> GetPublicInfoAsync(string userId)
         {
             var user = await _userManager.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
-            var result = _mapper.Map<UserPublicInfo>(user);
-            return await Result<UserPublicInfo>.SuccessAsync(result);
+            var result = UserMapper.ToUserPublicInfo(user);
+            return await Result<UserPublicInfo>.SuccessAsync(result!);
         }
 
         public async Task<IResult<List<Workspace>>> GetAccessWorkspacesAsync(string userId)
@@ -185,9 +182,9 @@ namespace Harmony.Infrastructure.Services.Identity
                 .Where(u => u.Id == userId)
                 .FirstOrDefaultAsync();
 
-            if(user == null)
+            if (user == null)
             {
-                return  await Result<List<Workspace>>.FailAsync("User not found");
+                return await Result<List<Workspace>>.FailAsync("User not found");
             }
 
             var workspaces = user.AccessWorkspaces.Select(aw => aw.Workspace).ToList();
@@ -306,7 +303,8 @@ namespace Harmony.Infrastructure.Services.Identity
             }
             else
             {
-                return await Result.FailAsync("An Error has occured!");
+                // Says why, for example a password the policy refuses (spec #44, FR-338).
+                return await Result.FailAsync(result.Errors.Select(error => error.Description).ToList());
             }
         }
 

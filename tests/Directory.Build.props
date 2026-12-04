@@ -24,16 +24,4 @@
     <Compile Include="$(MSBuildThisFileDirectory)Shared\**\*.cs" LinkBase="Shared" />
   </ItemGroup>
 
-  <!--
-    AutoMapper 14.0.0 (referenced through Harmony.Application) has three high-severity advisories (NU1903).
-    They are fixed only in commercially licensed releases; replacing AutoMapper is roadmap item R-14 and the
-    issue stays listed under Known issues in docs/architecture/overview.md. They are suppressed here, for
-    test projects only, so TreatWarningsAsErrors can stay on. src/ projects still report them.
-  -->
-  <ItemGroup>
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-rvv3-g6hj-g44x" />
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-6vhm-j9h7-f9gh" />
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-gpwp-5797-mjff" />
-  </ItemGroup>
-
 </Project>

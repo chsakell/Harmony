@@ -1,13 +1,11 @@
-using AutoMapper;
 using Harmony.Application.Configurations;
 using Harmony.Application.Contracts.Services.Caching;
 using Harmony.Infrastructure.Repositories;
 using Harmony.Infrastructure.Services.Authorization;
 using Harmony.Infrastructure.Services.Management;
 using Harmony.Persistence.DbContext;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 
@@ -16,17 +14,11 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
     /// <summary>
     /// The real repositories and services over one new <see cref="HarmonyContext"/>, like one request scope in the
     /// Api. Their non-database dependencies get stand-ins: a pass-through cache (and the real card summary service
-    /// over it), a substitute mediator, the real AutoMapper profiles, and in-memory configuration and options.
+    /// over it), a substitute mediator, and in-memory configuration and options.
     /// Create one per unit of work and dispose it.
     /// </summary>
     public sealed class ServiceFactory : IAsyncDisposable
     {
-        private static readonly Lazy<IMapper> SharedMapper = new(() => new ServiceCollection()
-            .AddAutoMapper(typeof(Application.Extensions.ServiceCollectionExtensions).Assembly,
-                typeof(Infrastructure.Extensions.ServiceCollectionExtensions).Assembly)
-            .BuildServiceProvider()
-            .GetRequiredService<IMapper>());
-
         private readonly TestDatabase database;
         private readonly PassThroughCacheService cache = new();
 
@@ -52,7 +44,6 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
             new SprintRepository(Context),
             new IssueTypeRepository(Context),
             CardRepository,
-            SharedMapper.Value,
             Mediator,
             cache,
             new UserCardRepository(Context),

@@ -2,7 +2,7 @@ using Harmony.Application.Authorization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Exceptions;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
 using Shouldly;
@@ -37,7 +37,7 @@ namespace Harmony.Application.UnitTests.Authorization
         [Trait("Requirement", "NFR-202")]
         public async Task Handle_UndeclaredRequest_PassesThrough()
         {
-            var result = await Behavior<UndeclaredRequest>().Handle(new UndeclaredRequest(), _ => Task.FromResult(Handled), TestContext.Current.CancellationToken);
+            var result = await Behavior<UndeclaredRequest>().Handle(new UndeclaredRequest(), (_, _) => ValueTask.FromResult(Handled), TestContext.Current.CancellationToken);
 
             result.ShouldBe(Handled);
             await _authorizer.DidNotReceiveWithAnyArgs().AuthorizeAsync(default!, default!);
@@ -50,7 +50,7 @@ namespace Harmony.Application.UnitTests.Authorization
             _currentUser.IsInternalCall.Returns(true);
             Decide(AccessDecision.Hidden(ResourceKind.Card, _cardId.ToString()));
 
-            var result = await Behavior<DeclaredRequest>().Handle(new DeclaredRequest(_cardId), _ => Task.FromResult(Handled), TestContext.Current.CancellationToken);
+            var result = await Behavior<DeclaredRequest>().Handle(new DeclaredRequest(_cardId), (_, _) => ValueTask.FromResult(Handled), TestContext.Current.CancellationToken);
 
             result.ShouldBe(Handled);
             await _authorizer.DidNotReceiveWithAnyArgs().AuthorizeAsync(default!, default!);
@@ -65,10 +65,10 @@ namespace Harmony.Application.UnitTests.Authorization
             Decide(AccessDecision.Hidden(ResourceKind.Card, _cardId.ToString()));
             var handlerCalled = false;
 
-            await Should.ThrowAsync<AccessRefusedException>(() => Behavior<DeclaredRequest>().Handle(new DeclaredRequest(_cardId), _ =>
+            await Should.ThrowAsync<AccessRefusedException>(async () => await Behavior<DeclaredRequest>().Handle(new DeclaredRequest(_cardId), (_, _) =>
             {
                 handlerCalled = true;
-                return Task.FromResult(Handled);
+                return ValueTask.FromResult(Handled);
             }, TestContext.Current.CancellationToken));
 
             handlerCalled.ShouldBeFalse();
@@ -87,11 +87,11 @@ namespace Harmony.Application.UnitTests.Authorization
                 : AccessDecision.Forbidden(ResourceKind.Card, _cardId.ToString(), _boardId));
             var handlerCalled = false;
 
-            var exception = await Should.ThrowAsync<AccessRefusedException>(() => Behavior<DeclaredRequest>().Handle(
-                new DeclaredRequest(_cardId), _ =>
+            var exception = await Should.ThrowAsync<AccessRefusedException>(async () => await Behavior<DeclaredRequest>().Handle(
+                new DeclaredRequest(_cardId), (_, _) =>
                 {
                     handlerCalled = true;
-                    return Task.FromResult(Handled);
+                    return ValueTask.FromResult(Handled);
                 }, TestContext.Current.CancellationToken));
 
             handlerCalled.ShouldBeFalse();
@@ -111,16 +111,16 @@ namespace Harmony.Application.UnitTests.Authorization
             Decide(AccessDecision.Allowed(ResourceKind.Card, _cardId.ToString(), _boardId));
             var inner = Behavior<DeclaredRequest>();
 
-            await Behavior<DeclaredRequest>().Handle(new DeclaredRequest(_cardId), async _ =>
+            await Behavior<DeclaredRequest>().Handle(new DeclaredRequest(_cardId), async (_, _) =>
             {
                 _context.IsInsideAuthorizedRequest.ShouldBeTrue();
-                return await inner.Handle(new DeclaredRequest(Guid.NewGuid()), _ => Task.FromResult(Handled), TestContext.Current.CancellationToken);
+                return await inner.Handle(new DeclaredRequest(Guid.NewGuid()), (_, _) => ValueTask.FromResult(Handled), TestContext.Current.CancellationToken);
             }, TestContext.Current.CancellationToken);
 
             await _authorizer.Received(1).AuthorizeAsync(Arg.Any<IResourceRequest>(), UserId);
             _context.IsInsideAuthorizedRequest.ShouldBeFalse("the flag lasts only for the outer request");
 
-            await Behavior<DeclaredRequest>().Handle(new DeclaredRequest(_cardId), _ => Task.FromResult(Handled), TestContext.Current.CancellationToken);
+            await Behavior<DeclaredRequest>().Handle(new DeclaredRequest(_cardId), (_, _) => ValueTask.FromResult(Handled), TestContext.Current.CancellationToken);
             await _authorizer.Received(2).AuthorizeAsync(Arg.Any<IResourceRequest>(), UserId);
         }
 
@@ -130,8 +130,8 @@ namespace Harmony.Application.UnitTests.Authorization
         {
             Decide(AccessDecision.Hidden(ResourceKind.Card, _cardId.ToString()));
 
-            await Should.ThrowAsync<AccessRefusedException>(() => Behavior<UndeclaredRequest>().Handle(new UndeclaredRequest(),
-                _ => Behavior<DeclaredRequest>().Handle(new DeclaredRequest(_cardId), _ => Task.FromResult(Handled), TestContext.Current.CancellationToken),
+            await Should.ThrowAsync<AccessRefusedException>(async () => await Behavior<UndeclaredRequest>().Handle(new UndeclaredRequest(),
+                (_, _) => Behavior<DeclaredRequest>().Handle(new DeclaredRequest(_cardId), (_, _) => ValueTask.FromResult(Handled), TestContext.Current.CancellationToken),
                 TestContext.Current.CancellationToken));
         }
 
@@ -141,8 +141,8 @@ namespace Harmony.Application.UnitTests.Authorization
         {
             Decide(AccessDecision.Allowed(ResourceKind.Card, _cardId.ToString(), _boardId));
 
-            await Should.ThrowAsync<InvalidOperationException>(() => Behavior<DeclaredRequest>().Handle(
-                new DeclaredRequest(_cardId), _ => throw new InvalidOperationException("handler failed"), TestContext.Current.CancellationToken));
+            await Should.ThrowAsync<InvalidOperationException>(async () => await Behavior<DeclaredRequest>().Handle(
+                new DeclaredRequest(_cardId), (_, _) => throw new InvalidOperationException("handler failed"), TestContext.Current.CancellationToken));
 
             _context.IsInsideAuthorizedRequest.ShouldBeFalse();
         }
@@ -153,7 +153,7 @@ namespace Harmony.Application.UnitTests.Authorization
         {
             Decide(AccessDecision.Allowed(ResourceKind.Card, _cardId.ToString(), _boardId));
 
-            await Behavior<DeclaredRequest>().Handle(new DeclaredRequest(_cardId), _ => Task.FromResult(Handled), TestContext.Current.CancellationToken);
+            await Behavior<DeclaredRequest>().Handle(new DeclaredRequest(_cardId), (_, _) => ValueTask.FromResult(Handled), TestContext.Current.CancellationToken);
 
             _context.RequestType.ShouldBe(nameof(DeclaredRequest));
             _context.RequiredAccess.ShouldBe(RequiredAccess.Change);

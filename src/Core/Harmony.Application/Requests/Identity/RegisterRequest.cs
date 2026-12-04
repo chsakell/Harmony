@@ -18,8 +18,11 @@ namespace Harmony.Application.Requests.Identity
         [MinLength(6)]
         public string UserName { get; set; }
 
+        /// <summary>
+        /// Checked by the Api's password policy, which answers 200 with the reason (spec #44, FR-337), not by a
+        /// length attribute here, which would answer 400 before the policy runs.
+        /// </summary>
         [Required]
-        [MinLength(6)]
         public string Password { get; set; }
 
         [Required]

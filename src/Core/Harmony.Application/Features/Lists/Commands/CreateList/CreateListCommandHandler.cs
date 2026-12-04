@@ -1,11 +1,11 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Features.Boards.Commands.Create;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
@@ -23,23 +23,20 @@ namespace Harmony.Application.Features.Lists.Commands.CreateList
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly ICacheService _cacheService;
         private readonly IStringLocalizer<CreateBoardCommandHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public CreateListCommandHandler(IBoardListRepository boardListRepository,
             ICurrentUserService currentUserService,
             INotificationsPublisher notificationsPublisher,
             ICacheService cacheService,
-            IStringLocalizer<CreateBoardCommandHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<CreateBoardCommandHandler> localizer)
         {
             _boardListRepository = boardListRepository;
             _currentUserService = currentUserService;
             _notificationsPublisher = notificationsPublisher;
             _cacheService = cacheService;
             _localizer = localizer;
-            _mapper = mapper;
         }
-        public async Task<Result<BoardListDto>> Handle(CreateListCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<BoardListDto>> Handle(CreateListCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -74,7 +71,7 @@ namespace Harmony.Application.Features.Lists.Commands.CreateList
                         CacheKeys.BoardLists(request.BoardId), lists.SerializeLists());
                 }
 
-                var result = _mapper.Map<BoardListDto>(boardList);
+                var result = ManagementMapper.ToBoardListDto(boardList);
 
                 var message = new BoardListCreatedMessage()
                 {

@@ -11,12 +11,19 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
     <PackageReference Include="MudBlazor" />
+    <PackageReference Include="Riok.Mapperly" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
     <PackageReference Include="Toolbelt.Blazor.HttpClientInterceptor" />
   </ItemGroup>
 
   <ItemGroup>
+    <!-- TokenRenewalCoordinator's clock and delay constructor (spec #44, US5). -->
+    <InternalsVisibleTo Include="Harmony.Client.Infrastructure.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\Core\Harmony.Application.SourceControl\Harmony.Application.SourceControl.csproj" />
+    <ProjectReference Include="..\..\Core\Harmony.Application.Automations\Harmony.Application.Automations.csproj" />
     <ProjectReference Include="..\..\Core\Harmony.Application\Harmony.Application.csproj" />
     <ProjectReference Include="..\..\Shared\Harmony.Shared\Harmony.Shared.csproj" />
   </ItemGroup>

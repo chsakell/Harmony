@@ -9,4 +9,8 @@
     <ProjectReference Include="..\Harmony.Application\Harmony.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Riok.Mapperly" />
+  </ItemGroup>
+
 </Project>

@@ -10,7 +10,7 @@ using Harmony.Integrations.SourceControl.Constants;
 using Harmony.Integrations.SourceControl.Webhooks;
 using Harmony.Integrations.SourceControl.WebhookRequests.GitHub;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using System.Text.Json;

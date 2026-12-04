@@ -1,11 +1,11 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Domain.Enums;
 using Harmony.Application.Constants;
@@ -23,21 +23,18 @@ namespace Harmony.Application.Features.Cards.Commands.CreateChecklist
         private readonly ICurrentUserService _currentUserService;
         private readonly IStringLocalizer<CreateChecklistCommandHandler> _localizer;
         private readonly ICardSummaryService _cardSummaryService;
-        private readonly IMapper _mapper;
 
         public CreateChecklistCommandHandler(ICheckListRepository checklistRepository,
             ICurrentUserService currentUserService,
             IStringLocalizer<CreateChecklistCommandHandler> localizer,
-            ICardSummaryService cardSummaryService,
-            IMapper mapper)
+            ICardSummaryService cardSummaryService)
         {
             _checklistRepository = checklistRepository;
             _currentUserService = currentUserService;
             _localizer = localizer;
             _cardSummaryService = cardSummaryService;
-            _mapper = mapper;
         }
-        public async Task<Result<CheckListDto>> Handle(CreateCheckListCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<CheckListDto>> Handle(CreateCheckListCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
@@ -68,7 +65,7 @@ namespace Harmony.Application.Features.Cards.Commands.CreateChecklist
                     });
                 });
 
-                var result = _mapper.Map<CheckListDto>(checkList);
+                var result = ManagementMapper.ToCheckListDto(checkList);
                 return await Result<CheckListDto>.SuccessAsync(result, _localizer["Card Created"]);
             }
 
