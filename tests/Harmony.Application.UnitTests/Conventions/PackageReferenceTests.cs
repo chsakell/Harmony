@@ -6,11 +6,18 @@ namespace Harmony.Application.UnitTests.Conventions
 {
     /// <summary>
     /// Harmony uses only packages with an OSI-approved licence, so a package that went commercial is removed, not
-    /// pinned (spec #46). These read every committed project file and package list: <c>*.csproj</c>, <c>*.props</c> and
-    /// <c>*.targets</c>, outside <c>bin</c> and <c>obj</c>.
+    /// pinned (spec #46). These read the project files and package lists under <c>src</c> and <c>tests</c>:
+    /// <c>*.csproj</c>, <c>*.props</c> and <c>*.targets</c>, outside <c>bin</c> and <c>obj</c>. No build file lives
+    /// elsewhere, and other checkouts under the repository root are not read.
     /// </summary>
     public class PackageReferenceTests
     {
+        /// <summary>The packages spec #46 adds, with the version (NFR-402) and licence expression (NFR-401) it approves.</summary>
+        private static readonly (string Id, string Version, string Licence)[] AddedPackages =
+        [
+            ("Riok.Mapperly", "4.3.1", "Apache-2.0"),
+        ];
+
         /// <summary>The advisories of AutoMapper 14.0.0 that the test projects suppressed until it was removed.</summary>
         private static readonly string[] AutoMapperAdvisories =
         [
@@ -43,12 +50,53 @@ namespace Harmony.Application.UnitTests.Conventions
             suppressed.ShouldBeEmpty("AutoMapper is gone, so its advisories must be reported again, not suppressed");
         }
 
+        [Fact]
+        [Trait("Requirement", "NFR-402")]
+        public void AddedPackages_PinnedToApprovedStableVersion()
+        {
+            foreach (var (id, version, _) in AddedPackages)
+            {
+                var pins = BuildFiles(Path.Combine(RepositoryRoot(), "src"))
+                    .Concat(BuildFiles(Path.Combine(RepositoryRoot(), "tests")))
+                    .SelectMany(file => PackageItems
+                        .SelectMany(name => Items(file, name))
+                        .Where(item => Include(item).Equals(id, StringComparison.OrdinalIgnoreCase)
+                            || Update(item).Equals(id, StringComparison.OrdinalIgnoreCase))
+                        .SelectMany(item => new[] { item.Attribute("Version"), item.Attribute("VersionOverride") })
+                        .Where(attribute => attribute is not null)
+                        .Select(attribute => $"{Relative(file)}: {attribute!.Name.LocalName}={attribute.Value}"))
+                    .ToList();
+
+                pins.ShouldHaveSingleItem($"{id} is pinned once, in the central package list")
+                    .ShouldEndWith($"Version={version}");
+                version.ShouldNotContain('-', $"{id} is a stable release");
+            }
+        }
+
+        [Fact]
+        [Trait("Requirement", "NFR-401")]
+        public void AddedPackages_DeclareApprovedOsiLicenceExpression()
+        {
+            foreach (var (id, version, licence) in AddedPackages)
+            {
+                var nuspec = Path.Combine(GlobalPackagesFolder(), id.ToLowerInvariant(), version, $"{id.ToLowerInvariant()}.nuspec");
+                File.Exists(nuspec).ShouldBeTrue($"{nuspec} exists after restore");
+
+                var element = XDocument.Load(nuspec).Descendants().Single(element => element.Name.LocalName == "license");
+
+                element.ShouldSatisfyAllConditions(
+                    () => ((string?)element.Attribute("type")).ShouldBe("expression"),
+                    () => element.Value.ShouldBe(licence));
+            }
+        }
+
         /// <summary>
         /// Every package item for <paramref name="package"/> or one of its sub-packages (such as
         /// <c>AutoMapper.Extensions.Microsoft.DependencyInjection</c>), as <c>file: item</c>.
         /// </summary>
         private static List<string> References(string package) =>
-            BuildFiles(RepositoryRoot())
+            BuildFiles(Path.Combine(RepositoryRoot(), "src"))
+                .Concat(BuildFiles(Path.Combine(RepositoryRoot(), "tests")))
                 .SelectMany(file => PackageItems
                     .SelectMany(name => Items(file, name))
                     .Where(item => IsPackage(Include(item), package) || IsPackage(Update(item), package))
@@ -76,6 +124,12 @@ namespace Harmony.Application.UnitTests.Conventions
         private static string Update(XElement item) => (string?)item.Attribute("Update") ?? string.Empty;
 
         private static string Relative(string file) => Path.GetRelativePath(RepositoryRoot(), file);
+
+        /// <summary>NuGet's global packages folder: <c>NUGET_PACKAGES</c> (set in CI), or the user's default.</summary>
+        private static string GlobalPackagesFolder() =>
+            Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } folder
+                ? folder
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
 
         private static string RepositoryRoot()
         {

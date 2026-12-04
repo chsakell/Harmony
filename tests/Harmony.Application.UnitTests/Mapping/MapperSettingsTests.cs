@@ -45,7 +45,8 @@ namespace Harmony.Application.UnitTests.Mapping
 
             build.ShouldSatisfyAllConditions(
                 () => build.ExitCode.ShouldBe(0, build.Output),
-                () => build.Output.ShouldNotContain("RMG"));
+                () => build.Output.ShouldNotContain(": warning RMG", Case.Sensitive),
+                () => build.Output.ShouldNotContain(": error RMG", Case.Sensitive));
         }
 
         private static FixtureBuild BuildFixture(string? defineConstant)
