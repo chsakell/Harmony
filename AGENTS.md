@@ -61,3 +61,5 @@ This repository follows the AI-native .NET SDLC (`docs/dotnet-sdlc.md`, kept loc
 ## Things agents get wrong
 
 <!-- When an agent makes the same mistake twice, add a one-line rule here. Keep this file under one page. -->
+
+- A requirement proven by an existing test needs that test to carry its ID too: add a second `[Trait("Requirement", "<ID>")]`. Naming the test in the plan's Coverage table is not traceability.
