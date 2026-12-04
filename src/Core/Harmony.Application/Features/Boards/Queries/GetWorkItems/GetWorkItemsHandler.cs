@@ -4,7 +4,7 @@ using Harmony.Application.DTO;
 using Harmony.Application.Extensions;
 using Harmony.Application.Specifications.Cards;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Dynamic.Core;
 
@@ -19,7 +19,7 @@ namespace Harmony.Application.Features.Boards.Queries.GetWorkItems
             _cardRepository = cardRepository;
         }
 
-        public async Task<PaginatedResult<CardDto>> Handle(GetWorkItemsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<PaginatedResult<CardDto>> Handle(GetWorkItemsQuery request, CancellationToken cancellationToken)
         {
             request.PageNumber = request.PageNumber == 0 ? 1 : request.PageNumber;
             request.PageSize = request.PageSize == 0 ? 10 : request.PageSize;

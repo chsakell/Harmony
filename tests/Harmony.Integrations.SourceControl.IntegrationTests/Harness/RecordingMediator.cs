@@ -1,12 +1,12 @@
 using System.Collections.Concurrent;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using NSubstitute;
 
 namespace Harmony.Integrations.SourceControl.IntegrationTests.Harness
 {
     /// <summary>
-    /// Stands in for MediatR in the SourceControl host. Every command the webhook sends is recorded when it arrives,
+    /// Stands in for the dispatcher in the SourceControl host. Every command the webhook sends is recorded when it arrives,
     /// then <see cref="OnSend"/> runs, so a test can hold a command (to see what other deliveries do meanwhile) or
     /// make it fail.
     /// </summary>
@@ -18,13 +18,7 @@ namespace Harmony.Integrations.SourceControl.IntegrationTests.Harness
         {
             Mediator = Substitute.For<IMediator>();
             Mediator.Send(Arg.Any<IRequest<Result<bool>>>(), Arg.Any<CancellationToken>())
-                .Returns(async call =>
-                {
-                    var command = call.Arg<IRequest<Result<bool>>>();
-                    received.Enqueue(command);
-                    await OnSend(command);
-                    return Result<bool>.Success(true);
-                });
+                .Returns(call => RecordAsync(call.Arg<IRequest<Result<bool>>>()));
         }
 
         public IMediator Mediator { get; }
@@ -34,5 +28,12 @@ namespace Harmony.Integrations.SourceControl.IntegrationTests.Harness
 
         /// <summary>The commands received so far, in arrival order.</summary>
         public IReadOnlyList<IBaseRequest> Received => received.ToArray();
+
+        private async ValueTask<Result<bool>> RecordAsync(IRequest<Result<bool>> command)
+        {
+            received.Enqueue(command);
+            await OnSend(command);
+            return Result<bool>.Success(true);
+        }
     }
 }

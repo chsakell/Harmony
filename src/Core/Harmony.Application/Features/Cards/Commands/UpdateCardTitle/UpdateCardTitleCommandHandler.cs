@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Management;
@@ -39,7 +39,7 @@ public class UpdateCardTitleCommandHandler : IRequestHandler<UpdateCardTitleComm
         _boardService = boardService;
         _localizer = localizer;
     }
-    public async Task<Result<bool>> Handle(UpdateCardTitleCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Result<bool>> Handle(UpdateCardTitleCommand request, CancellationToken cancellationToken)
     {
         var userId = _currentUserService.UserId;
 

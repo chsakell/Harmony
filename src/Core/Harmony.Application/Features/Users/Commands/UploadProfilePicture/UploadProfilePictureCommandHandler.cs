@@ -2,7 +2,7 @@
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.Extensions;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Users.Commands.UploadProfilePicture
 {
@@ -25,7 +25,7 @@ namespace Harmony.Application.Features.Users.Commands.UploadProfilePicture
             _currentUserService = currentUserService;
         }
 
-        public async Task<Result<UploadProfilePictureResponse>> Handle(UploadProfilePictureCommand command, CancellationToken cancellationToken)
+        public async ValueTask<Result<UploadProfilePictureResponse>> Handle(UploadProfilePictureCommand command, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
             string profilePictureUrl = null;

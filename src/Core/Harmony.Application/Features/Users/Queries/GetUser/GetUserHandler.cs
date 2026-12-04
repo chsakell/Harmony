@@ -2,7 +2,7 @@
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.Responses;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Users.Queries.GetUser
@@ -22,7 +22,7 @@ namespace Harmony.Application.Features.Users.Queries.GetUser
             _userService = userService;
         }
 
-        public async Task<IResult<UserResponse>> Handle(GetUserQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<UserResponse>> Handle(GetUserQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

@@ -2,7 +2,7 @@
 using Harmony.Application.Features.Boards.Queries.GetBoardUsers;
 using Harmony.Domain.Enums;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Boards.Commands.AddUserBoard
 {

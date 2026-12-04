@@ -7,7 +7,7 @@ using Harmony.Domain.Enums.SourceControl;
 using Harmony.Domain.SourceControl;
 using Harmony.Integrations.SourceControl.Constants;
 using Harmony.Integrations.SourceControl.WebhookRequests.GitHub;
-using MediatR;
+using Mediator;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
 

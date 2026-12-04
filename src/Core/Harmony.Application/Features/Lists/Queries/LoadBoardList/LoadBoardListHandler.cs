@@ -12,7 +12,7 @@ using Harmony.Domain.Entities;
 using Harmony.Domain.Enums;
 using Harmony.Domain.Extensions;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
@@ -48,7 +48,7 @@ namespace Harmony.Application.Features.Lists.Queries.LoadBoardList
             _userService = userService;
         }
 
-        public async Task<IResult<List<CardDto>>> Handle(LoadBoardListQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<CardDto>>> Handle(LoadBoardListQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

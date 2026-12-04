@@ -64,6 +64,7 @@
     <Project Path="src/Aspire/Harmony.ServiceDefaults/Harmony.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/src/Core/">
+    <Project Path="src/Core/Harmony.Application.Automations/Harmony.Application.Automations.csproj" />
     <Project Path="src/Core/Harmony.Application.SourceControl/Harmony.Application.SourceControl.csproj" />
     <Project Path="src/Core/Harmony.Application/Harmony.Application.csproj" />
     <Project Path="src/Core/Harmony.Domain/Harmony.Domain.csproj" />

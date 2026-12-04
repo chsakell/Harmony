@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Features.Workspaces.Commands.UpdateStatus;
@@ -24,18 +24,18 @@ namespace Harmony.Application.Features.Workspaces.Commands.Update
             _currentUserService = currentUserService;
             _localizer = localizer;
         }
-        public async Task<Result<bool>> Handle(UpdateWorkspaceStatusCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(UpdateWorkspaceStatusCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 
-            if(string.IsNullOrEmpty(userId))
+            if (string.IsNullOrEmpty(userId))
             {
                 return await Result<bool>.FailAsync(_localizer["Login required to complete this operator"]);
             }
 
             var workspace = await _workspaceRepository.GetAsync(request.Id);
 
-            if(workspace == null)
+            if (workspace == null)
             {
                 return await Result<bool>.FailAsync(_localizer["Workspace not found"]);
             }

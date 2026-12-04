@@ -1,5 +1,5 @@
 ﻿using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
@@ -25,7 +25,7 @@ namespace Harmony.Application.Features.Cards.Commands.MoveToBacklog
             _cardService = cardService;
             _localizer = localizer;
         }
-        public async Task<IResult<List<CardDto>>> Handle(MoveToBacklogCommand request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<CardDto>>> Handle(MoveToBacklogCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

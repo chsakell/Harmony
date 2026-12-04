@@ -3,7 +3,7 @@ using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Cards.Queries.GetActivity
@@ -27,7 +27,7 @@ namespace Harmony.Application.Features.Cards.Queries.GetActivity
             _cardActivityService = cardActivityService;
         }
 
-        public async Task<IResult<List<CardActivityDto>>> Handle(GetCardActivityQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<CardActivityDto>>> Handle(GetCardActivityQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

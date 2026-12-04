@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
@@ -58,7 +58,7 @@ namespace Harmony.Application.Features.Cards.Commands.CreateChildIssue
             _cardSummaryService = cardSummaryService;
             _sender = sender;
         }
-        public async Task<Result<CardDto>> Handle(CreateChildIssueCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<CardDto>> Handle(CreateChildIssueCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

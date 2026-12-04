@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Responses;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Users.Queries.GetUser
 {

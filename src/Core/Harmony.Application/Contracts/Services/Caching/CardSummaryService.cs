@@ -2,7 +2,7 @@
 using Harmony.Application.DTO.Summaries;
 using Harmony.Domain.Entities;
 using Harmony.Domain.Extensions;
-using MediatR;
+using Mediator;
 using System.Text.Json;
 
 namespace Harmony.Application.Contracts.Services.Caching
@@ -38,7 +38,7 @@ namespace Harmony.Application.Contracts.Services.Caching
 
         public async Task SaveCardSummaries(Guid boardId, Dictionary<Guid, CardSummary> summaries)
         {
-            await _cache.HashMSetAsync(CacheKeys.ActiveCardSummaries(boardId), summaries, 
+            await _cache.HashMSetAsync(CacheKeys.ActiveCardSummaries(boardId), summaries,
                 CacheKeys.ActiveCardSummariesExpiration);
         }
 

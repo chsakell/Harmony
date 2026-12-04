@@ -3,7 +3,7 @@ using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Workspaces.Queries.GetWorkspaceBoards
@@ -26,7 +26,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetWorkspaceBoards
             _boardService = boardService;
         }
 
-        public async Task<IResult<List<GetWorkspaceBoardResponse>>> Handle(GetWorkspaceBoardsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<GetWorkspaceBoardResponse>>> Handle(GetWorkspaceBoardsQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

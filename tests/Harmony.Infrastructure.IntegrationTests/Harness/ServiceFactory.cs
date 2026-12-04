@@ -4,7 +4,7 @@ using Harmony.Infrastructure.Repositories;
 using Harmony.Infrastructure.Services.Authorization;
 using Harmony.Infrastructure.Services.Management;
 using Harmony.Persistence.DbContext;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using NSubstitute;

@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 
@@ -20,7 +20,7 @@ namespace Harmony.Application.Features.Lists.Commands.UpdateListItemDueDate
             _currentUserService = currentUserService;
             _localizer = localizer;
         }
-        public async Task<Result<bool>> Handle(UpdateListItemDueDateCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(UpdateListItemDueDateCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

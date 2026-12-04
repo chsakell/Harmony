@@ -5,7 +5,7 @@ using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Workspaces.Queries.GetAllForUser
@@ -31,7 +31,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetAllForUser
             _userService = userService;
         }
 
-        public async Task<IResult<List<WorkspaceDto>>> Handle(GetUserWorkspacesQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<WorkspaceDto>>> Handle(GetUserWorkspacesQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

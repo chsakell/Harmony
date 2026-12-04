@@ -1,4 +1,5 @@
 using Microsoft.Extensions.FileProviders;
+using Harmony.Application.Authorization;
 using Harmony.Application.Extensions;
 using Harmony.Infrastructure.Extensions;
 using Harmony.Application.Enums;
@@ -6,8 +7,8 @@ using Harmony.Api.Extensions;
 using Harmony.Api.Filters;
 using Harmony.Api.Services.gRPC;
 using Harmony.Application.Configurations;
-using System.Reflection;
 using Harmony.Logging;
+using Mediator;
 using Serilog;
 using Harmony.Persistence.DbContext;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -72,7 +73,16 @@ builder.Services.AddSignalR();
 builder.Services.AddClientNotificationService();
 builder.Services.AddApplicationLayer();
 
-builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
+// The dispatcher is generated at compile time over Application's requests and handlers (spec #46). Scoped, so each
+// handler and the authorization step get the request's own services (FR-428); the step is the only pipeline step
+// (ADR 2026-11-30).
+builder.Services.AddMediator((MediatorOptions options) =>
+{
+    options.Assemblies = [typeof(IResourceRequest)];
+    options.ServiceLifetime = ServiceLifetime.Scoped;
+    options.GenerateTypesAsInternal = true;
+    options.PipelineBehaviors = [typeof(ResourceAuthorizationBehavior<,>)];
+});
 
 builder.Services.AddApplicationServices();
 // Sessions, lockout and the sign-in rate limit read time from here, so tests can move the clock (spec #44).

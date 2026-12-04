@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.DTO.Automation;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Automations.Queries.GetAutomationTemplates
 {

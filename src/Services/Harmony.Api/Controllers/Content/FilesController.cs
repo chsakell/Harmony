@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Features.Cards.Commands.UploadCardFile;
 using Harmony.Application.Features.Users.Commands.UploadProfilePicture;
-using MediatR;
+using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Domain.Enums;
@@ -24,7 +24,7 @@ namespace Harmony.Application.Features.Sprints.Commands.StartSprint
             _sprintRepository = sprintRepository;
             _localizer = localizer;
         }
-        public async Task<Result<bool>> Handle(StartSprintCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(StartSprintCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

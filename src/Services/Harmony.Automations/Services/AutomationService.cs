@@ -7,7 +7,7 @@ using Harmony.Application.Features.Automations.Queries.GetAutomations;
 using Harmony.Application.Features.Automations.Queries.GetAutomationTemplates;
 using Harmony.Automations.Protos;
 using Harmony.Domain.Enums.Automations;
-using MediatR;
+using Mediator;
 using System.Text.Json;
 
 namespace Harmony.Automations.Services

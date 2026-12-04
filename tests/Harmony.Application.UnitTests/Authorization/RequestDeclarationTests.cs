@@ -3,7 +3,8 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Harmony.Application.Authorization;
-using MediatR;
+using Harmony.Application.Features.Automations.Commands.CreateAutomation;
+using Mediator;
 using Shouldly;
 using Xunit;
 
@@ -21,7 +22,9 @@ namespace Harmony.Application.UnitTests.Authorization
         [Trait("Requirement", "NFR-201")]
         public void EveryRequestType_DeclaresAccessOrIsListed()
         {
-            var requestTypes = typeof(IResourceRequest).Assembly.GetTypes()
+            // The automation requests moved to their own project in #46 (Flagged concern 8); the check still covers them.
+            var requestTypes = new[] { typeof(IResourceRequest).Assembly, typeof(CreateAutomationCommand).Assembly }
+                .SelectMany(assembly => assembly.GetTypes())
                 .Where(type => type.IsClass && !type.IsAbstract && !type.IsGenericTypeDefinition && typeof(IBaseRequest).IsAssignableFrom(type))
                 .ToList();
 

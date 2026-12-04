@@ -2,11 +2,11 @@
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.SourceControl.DTO;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.SourceControl.Features.SourceControl.Queries.GetCardBranches
 {
-    internal class GetCardBranchesHandler : IRequestHandler<GetCardBranchesQuery, IResult<List<BranchDto>>>
+    public class GetCardBranchesHandler : IRequestHandler<GetCardBranchesQuery, IResult<List<BranchDto>>>
     {
         private readonly ISourceControlRepository _sourceControlRepository;
 
@@ -15,7 +15,7 @@ namespace Harmony.Application.SourceControl.Features.SourceControl.Queries.GetCa
             _sourceControlRepository = sourceControlRepository;
         }
 
-        public async Task<IResult<List<BranchDto>>> Handle(GetCardBranchesQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<BranchDto>>> Handle(GetCardBranchesQuery request, CancellationToken cancellationToken)
         {
             var result = new List<BranchDto>();
 

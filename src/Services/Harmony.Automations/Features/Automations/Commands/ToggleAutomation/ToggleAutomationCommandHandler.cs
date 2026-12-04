@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Automations.Commands.ToggleAutomation
 {
@@ -14,7 +14,7 @@ namespace Harmony.Application.Features.Automations.Commands.ToggleAutomation
             _automationRepository = automationRepository;
         }
 
-        public async Task<Result<bool>> Handle(ToggleAutomationCommand command, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(ToggleAutomationCommand command, CancellationToken cancellationToken)
         {
             var automationUpdated = await _automationRepository.ChangeStatusAsync(command.AutomationId, command.Enabled);
 

@@ -3,6 +3,8 @@
   <PropertyGroup>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- An automation request without a handler fails the build (MSG0005, spec #46, FR-423). -->
+    <WarningsAsErrors>$(WarningsAsErrors);MSG0005</WarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,6 +19,8 @@
     <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="Hangfire.PostgreSql" />
     <PackageReference Include="Hangfire.SqlServer" />
+    <!-- Generates the dispatcher that AddAutomationApplicationLayer registers (spec #46). -->
+    <PackageReference Include="Mediator.SourceGenerator" PrivateAssets="all" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -32,6 +36,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Aspire\Harmony.ServiceDefaults\Harmony.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Core\Harmony.Application.Automations\Harmony.Application.Automations.csproj" />
     <ProjectReference Include="..\..\Core\Harmony.Application\Harmony.Application.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Harmony.Caching\Harmony.Caching.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Harmony.Infrastructure\Harmony.Infrastructure.csproj" />

@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 
@@ -20,7 +20,7 @@ namespace Harmony.Application.Features.Labels.Commands.UpdateTitle
             _currentUserService = currentUserService;
             _localizer = localizer;
         }
-        public async Task<IResult> Handle(UpdateLabelTitleCommand request, CancellationToken cancellationToken)
+        public async ValueTask<IResult> Handle(UpdateLabelTitleCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

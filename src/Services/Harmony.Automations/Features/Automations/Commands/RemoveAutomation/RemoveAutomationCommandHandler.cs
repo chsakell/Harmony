@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Automations.Commands.RemoveAutomation
 {
@@ -14,7 +14,7 @@ namespace Harmony.Application.Features.Automations.Commands.RemoveAutomation
             _automationRepository = automationRepository;
         }
 
-        public async Task<Result<bool>> Handle(RemoveAutomationCommand command, CancellationToken cancellationToken)
+        public async ValueTask<Result<bool>> Handle(RemoveAutomationCommand command, CancellationToken cancellationToken)
         {
             var automationRemoved = await _automationRepository.Remove(command.AutomationId);
 

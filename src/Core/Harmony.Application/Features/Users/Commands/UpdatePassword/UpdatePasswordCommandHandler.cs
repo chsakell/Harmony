@@ -2,7 +2,7 @@
 using Harmony.Application.Contracts.Services.Account;
 using Harmony.Application.Requests.Identity;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Users.Commands.UpdatePassword
 {
@@ -21,7 +21,7 @@ namespace Harmony.Application.Features.Users.Commands.UpdatePassword
             _currentUserService = currentUserService;
         }
 
-        public async Task<Result<UpdatePasswordResponse>> Handle(UpdatePasswordCommand command, CancellationToken cancellationToken)
+        public async ValueTask<Result<UpdatePasswordResponse>> Handle(UpdatePasswordCommand command, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

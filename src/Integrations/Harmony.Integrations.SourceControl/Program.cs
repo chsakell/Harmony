@@ -9,6 +9,7 @@ using Harmony.Integrations.SourceControl.Services;
 using Harmony.Integrations.SourceControl.Webhooks;
 using Harmony.Logging;
 using Harmony.Messaging;
+using Mediator;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 
@@ -36,7 +37,14 @@ builder.Services.AddMongoDb(builder.Configuration);
 builder.Services.Configure<BrokerConfiguration>(builder.Configuration.GetSection("BrokerConfiguration"));
 builder.Services.AddMessaging(builder.Configuration);
 
-builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(CreateBranchCommand).Assembly));
+// The dispatcher is generated at compile time over the source-control requests and handlers, which share one
+// assembly (spec #46). Scoped, so each handler gets the request's own services (FR-428).
+builder.Services.AddMediator((MediatorOptions options) =>
+{
+    options.Assemblies = [typeof(CreateBranchCommand)];
+    options.ServiceLifetime = ServiceLifetime.Scoped;
+    options.GenerateTypesAsInternal = true;
+});
 
 // GitHub webhooks: the secret that signs deliveries, and one lock per repository
 builder.Services.AddOptions<GitHubConfiguration>()

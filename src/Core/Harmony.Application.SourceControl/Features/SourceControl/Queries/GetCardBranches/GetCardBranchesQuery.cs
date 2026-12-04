@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.SourceControl.DTO;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.SourceControl.Features.SourceControl.Queries.GetCardBranches
 {

@@ -2,7 +2,7 @@
 using Harmony.Application.SourceControl.DTO;
 using Harmony.Application.SourceControl.Features.SourceControl.Queries.GetCardBranches;
 using Harmony.Integrations.SourceControl.Protos;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Integrations.SourceControl.Services
 {

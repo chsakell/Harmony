@@ -1,7 +1,7 @@
 ﻿using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.Models;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 
 namespace Harmony.Application.Features.Boards.Queries.GetBoardInfo
 {
@@ -17,7 +17,7 @@ namespace Harmony.Application.Features.Boards.Queries.GetBoardInfo
             _boardService = boardService;
         }
 
-        public async Task<Result<BoardInfo>> Handle(GetBoardInfoQuery request, CancellationToken cancellationToken)
+        public async ValueTask<Result<BoardInfo>> Handle(GetBoardInfoQuery request, CancellationToken cancellationToken)
         {
             var boardInfo = await _boardService.GetBoardInfo(request.BoardId);
 

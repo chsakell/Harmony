@@ -5,7 +5,7 @@ using Harmony.Application.DTO;
 using Harmony.Application.Features.Boards.Queries.GetSprints;
 using Harmony.Application.Features.Workspaces.Queries.GetSprints;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Sprints.Queries.GetPendingSprintCards
@@ -29,7 +29,7 @@ namespace Harmony.Application.Features.Sprints.Queries.GetPendingSprintCards
             _localizer = localizer;
         }
 
-        public async Task<IResult<GetPendingSprintCardsResponse>> Handle(GetPendingSprintCardsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<GetPendingSprintCardsResponse>> Handle(GetPendingSprintCardsQuery request, CancellationToken cancellationToken)
         {
             var pendingSprintCards = await _cardRepository.GetPendingSprintCards(request.SprintId);
 

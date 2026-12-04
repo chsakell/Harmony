@@ -5,7 +5,7 @@ using Harmony.Application.DTO;
 using Harmony.Application.Extensions;
 using Harmony.Application.Specifications.Sprints;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 
@@ -27,7 +27,7 @@ namespace Harmony.Application.Features.Sprints.Queries.GetSprint
             _localizer = localizer;
         }
 
-        public async Task<IResult<SprintDto>> Handle(GetSprintQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<SprintDto>> Handle(GetSprintQuery request, CancellationToken cancellationToken)
         {
             var filter = new SprintFilterSpecification()
             {

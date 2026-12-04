@@ -1,7 +1,7 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Sprints.Queries.GetSprintReports
@@ -28,7 +28,7 @@ namespace Harmony.Application.Features.Sprints.Queries.GetSprintReports
             _localizer = localizer;
         }
 
-        public async Task<IResult<GetSprintReportsResponse>> Handle(GetSprintReportsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<GetSprintReportsResponse>> Handle(GetSprintReportsQuery request, CancellationToken cancellationToken)
         {
             var sprintReports = await _sprintService.GetSprintReports(request.SprintId);
 

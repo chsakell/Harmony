@@ -3,7 +3,7 @@ using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Authorization;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Boards.Queries.SearchBoardUsers
@@ -35,7 +35,7 @@ namespace Harmony.Application.Features.Boards.Queries.SearchBoardUsers
             _localizer = localizer;
         }
 
-        public async Task<Result<List<SearchBoardUserResponse>>> Handle(SearchBoardUsersQuery request, CancellationToken cancellationToken)
+        public async ValueTask<Result<List<SearchBoardUserResponse>>> Handle(SearchBoardUsersQuery request, CancellationToken cancellationToken)
         {
             List<SearchBoardUserResponse> searchResult = new List<SearchBoardUserResponse>();
             var users = (await _userService.Search(request.SearchTerm)).Data;

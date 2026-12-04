@@ -3,7 +3,7 @@ using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Features.Lists.Queries.GetBoardLists;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Lists.Queries.LoadBoardList
@@ -26,7 +26,7 @@ namespace Harmony.Application.Features.Lists.Queries.LoadBoardList
             _localizer = localizer;
         }
 
-        public async Task<IResult<List<GetBoardListResponse>>> Handle(GetBoardListsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<IResult<List<GetBoardListResponse>>> Handle(GetBoardListsQuery request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

@@ -1,6 +1,6 @@
 ﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
@@ -46,7 +46,7 @@ namespace Harmony.Application.Features.Cards.Commands.CreateCard
             _cardSummaryService = cardSummaryService;
             _localizer = localizer;
         }
-        public async Task<Result<CardDto>> Handle(CreateCardCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<CardDto>> Handle(CreateCardCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

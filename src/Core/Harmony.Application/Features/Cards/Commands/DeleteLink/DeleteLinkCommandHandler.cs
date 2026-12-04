@@ -14,7 +14,7 @@ using Harmony.Domain.Entities;
 using Harmony.Domain.Enums;
 using Harmony.Domain.Extensions;
 using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using System.Text.Json;
@@ -45,7 +45,7 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
             _cardSummaryService = cardSummaryService;
             _currentUserService = currentUserService;
         }
-        public async Task<Result<List<Guid>>> Handle(DeleteLinkCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<List<Guid>>> Handle(DeleteLinkCommand request, CancellationToken cancellationToken)
         {
             var userId = _currentUserService.UserId;
 

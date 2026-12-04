@@ -1,5 +1,5 @@
 ﻿using Harmony.Shared.Wrapper;
-using MediatR;
+using Mediator;
 using System.ComponentModel.DataAnnotations;
 
 namespace Harmony.Application.Features.Users.Commands.UpdatePassword;
