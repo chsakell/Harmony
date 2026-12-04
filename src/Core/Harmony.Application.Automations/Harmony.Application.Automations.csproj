@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Request types that only Harmony.Automations handles. They live outside Harmony.Application, so the Api's
+       dispatcher, which scans Application, does not see them (spec #46, Flagged concern 8). The client references this
+       project to send two of them as request bodies. -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Harmony.Application\Harmony.Application.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Core\Harmony.Application\Harmony.Application.csproj" />
+    <ProjectReference Include="..\..\src\Core\Harmony.Application.Automations\Harmony.Application.Automations.csproj" />
   </ItemGroup>
 
 </Project>
