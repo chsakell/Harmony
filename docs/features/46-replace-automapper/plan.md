@@ -1,0 +1,357 @@
+---
+id: 46
+title: Replace AutoMapper and MediatR
+artifact: plan
+status: draft            # draft | approved | superseded
+owner: chsakell
+approved-by:             # <name>, <YYYY-MM-DD> - filled in when the sdlc:plan-approved label is added
+created: 2026-12-04
+spec: ./spec.md
+---
+
+# Plan: Replace AutoMapper and MediatR
+
+## Approach
+
+Each AutoMapper profile becomes a static Mapperly mapper in the same project, so dependencies still point inwards.
+
+- Handlers, services and Razor components call the mapper methods directly. `IMapper` leaves the DI container and 66 constructors.
+- The 22 `MapFrom` rules become explicit `[MapPropertyFromSource]` or `[MapProperty]` rules. Each uses a small static method that copies AutoMapper's null tolerance.
+- The 21 baseline unmapped members in use become `[MapperIgnoreTarget]` lines.
+- Repository-wide settings make an unmapped target member, or an ignore that names a missing member, a build error.
+
+Before AutoMapper is touched, characterization tests record AutoMapper's actual output for every mapping in use and are committed green. The port then has to keep them green through a one-file test adapter. Mediator replaces MediatR the same way:
+
+- Request and handler types keep their names and namespaces.
+- Handlers return `ValueTask`.
+- Each dispatching host has exactly one `AddMediator` call, with scoped lifetime.
+- Only the Api registers `ResourceAuthorizationBehavior` as its single pipeline step ([ADR 2026-11-30](../../adr/2026-11-30-board-and-workspace-membership-authorization.md)).
+
+The new ADR `2026-12-04-source-generated-mapping-and-dispatch.md` records both choices. Delivery is two PRs: US1 (T1-T11) in #47 and US2 (T12-T19) in a second PR. See [testing-strategy ADR](../../adr/2026-11-26-testing-strategy.md) and [traceability ADR](../../adr/2026-11-26-test-traceability-tags.md).
+
+### Inventory (develop, 2026-12-04)
+
+- **Mappings:**
+  - 8 profiles, 41 `CreateMap`, 6 `ReverseMap`: 47 directions.
+  - 72 `Map<T>` calls in 48 files, plus 29 files that inject `IMapper` and never call it. No `ProjectTo`, no `Map(src, dest)`, no resolvers or converters.
+  - **36 directions are ported. 11 are deleted** (listed in the Deviations log at T4-T7).
+- **Requests:**
+  - **95 request types in `Harmony.Application`** (the FR-431 baseline: 80 declared, 15 in `UndeclaredRequests`) and **6 in `Harmony.Application.SourceControl`**.
+  - **101 handlers:** 90 Application, 6 SourceControl, 5 Automations.
+  - 34 sender files with 119 `Send` calls. No notifications, streams, pre- or post-processors, `Unit` or `Send(object)`.
+- **Registrations:**
+  - AutoMapper: 5 live calls (Application, Infrastructure, Api, SourceControl host, Automations), 2 dead ones (`AddApplicationServices` in Automations and Notifications, never called) and the client's all-assemblies scan.
+  - MediatR: 4 calls (Application `AddApplicationLayer`, Api `Program.cs:78`, Automations, SourceControl host).
+
+### Decisions on the spec's open points
+
+| Point | Decision |
+|---|---|
+| **Static or injected mappers** | **Static:** `[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)] public static partial class XMapper`. No profile needs a service, and static mappers remove `IMapper` from DI and constructors. Tests call the real mapper. `Substitute.For<IMapper>()` in `MoveCardCommandHandlerTests` and `UpdateCardTitleCommandHandlerTests` goes away. This is a change to "how the mapper is constructed", which NFR-404 allows. |
+| **Mapper per profile** | `WorkspaceProfile` → `Harmony.Application/Mappings/Management/ManagementMapper.cs`. `SourceControlProfile` → `Harmony.Application.SourceControl/Mappings/SourceControlMapper.cs`. `UserProfile`, `RoleProfile`, `RoleClaimProfile` → `UserMapper`, `RoleMapper`, `RoleClaimMapper` (Infrastructure `Mappings/`). Automations `AutomationProfile` → `AutomationMapper`. `ClientProfile` → `ClientMapper`. The Api `AutomationProfile` is deleted, because its only map is unused. |
+| **Unused mappings** (engineer, 2026-12-04) | These 11 are deleted, not ported: `WorkspaceDto→Workspace`, `BoardDto→Board`, `UserResponse→UserWorkspaceResponse`, `Card→GetBacklogItemResponse`, `CardDto→CardCreatedMessage`, `CardActivity→CardActivityDto`, `RoleClaimResponse→HarmonyRoleClaim`, `HarmonyRoleClaim→RoleClaimRequest`, `RoleResponse→HarmonyRole`, `UserResponse→HarmonyUser`, and the Api's `AutomationTemplateProto→AutomationTemplateDto`. `CardLabel→LabelDto` is unused in `src/`, but R-01's `Map_CardLabelToLabelDto_TakesLabelTitle` pins it, so it is **ported**. |
+| **FR-407 count** | Removing the unused maps also removes 7 baseline entries: `IsMember`, `BoardKey` and `SerialKey` of the backlog item, the 3 `CardCreatedMessage` members, and `Actor`. That leaves **21**: <br>- `GetBoardResponse`: `ActiveSprints`, `SelectedSprint` <br>- `BoardListDto`: `TitleEditing` <br>- `CardDto`: `BoardKey`, `IsUpdating`, `Hidden` <br>- `LoadCardResponse`: `IssueTypes`, `BoardLists` <br>- `Label→LabelDto`: `IsChecked` <br>- `CardLabel→LabelDto`: `Id`, `Colour`, `IsChecked` <br>- `CardMemberDto`: `FirstName`, `LastName`, `UserName`, `ProfilePicture` <br>- `LinkDetailsDto`: `SourceCardBoard`, `SourceCardSerialKey`, `TargetCardBoard`, `TargetCardTitle`, `TargetCardSerialKey` <br>A dated note in spec.md changes FR-407 and the Terms entry from 25 to 21. |
+| **Mapper settings** (FR-408, FR-409) | Every `[Mapper]` sets `RequiredMappingStrategy.Target`, so unmapped *source* members are ignored as in AutoMapper (no RMG020). `src/Directory.Build.props` adds `<WarningsAsErrors>$(WarningsAsErrors);RMG012;RMG004;RMG021</WarningsAsErrors>`: unmapped target, ignored target not found, ignored source not found. `[MapProperty]` with a missing member is already an error (RMG005, RMG006, RMG070). No `.editorconfig` is added. Any other RMG warning that T1 or a later build shows is fixed, never suppressed (NFR-403). |
+| **Custom rules** | The 22 `MapFrom` rules become `[MapPropertyFromSource(nameof(Dto.X), Use = nameof(Method))]` or `[MapProperty(..., Use = ...)]`, with private static methods. Each method returns what AutoMapper returns when a link in the chain is null: AutoMapper's `MapFrom` swallows null references and yields the member's default. Example: `CardDto.TotalItems` is 0 when `CheckLists` is null. `LoadCardResponse.BoardType` is the default when `BoardList` is null, and comes from `BoardList.Board` even when an `IssueType` is present (R-01 pins this). |
+| **Null source collections** (FR-405) | AutoMapper maps a null collection to an empty one. Application, Application.SourceControl and Client.Infrastructure compile with `Nullable` disabled, so Mapperly would pass null through. Each collection element pair (for example `List<Card> → List<CardDto>`) gets a user-implemented method `src is null ? [] : [.. src.Select(Map)]`, which Mapperly uses for every member of that type pair. Top-level list methods called from handlers and services use the same null-safe methods. |
+| **Cyclic graph** | `CardDto → SprintDto → BoardDto → BoardListDto → CardDto` is a cycle. AutoMapper switches on `PreserveReferences` for it, so `ManagementMapper` sets `UseReferenceHandling = true`. Output values and JSON stay the same, and a real cycle cannot overflow the stack. The `Riok.Mapperly` runtime assembly flows by default, because its default `PrivateAssets` keeps only the analyzers private. If T1 finds that reference handling does not work in a static mapper, `ManagementMapper` becomes a non-static class used through one `static readonly` instance, with the same call sites. |
+| **Null single sources** | `GetSprintHandler:48`, `RoleClaimService:49`, `RoleService:138`, `UserService:169,176` can map null. Those mapper methods take and return nullable types and return null, as today. Infrastructure has nullable reference types enabled, so its signatures are `T? Map(S? s)`. |
+| **Constructor-only and converted members** | `UpdateListsPositionsResponse` maps through its constructor, with the dictionary copied. `short → byte` (`EditableBoardListModel.Position`) uses an explicit cast. `Guid? → Guid` gives `Guid.Empty` for null. All are pinned by FR-404 tests. |
+| **Client collections** | For same-type members (`Attachments`, `Members`, `Labels`, `Children`, `IssueTypes`, `BoardLists`, `Links`), AutoMapper creates a new list holding the same elements. `ClientMapper` keeps that with a shallow-copy method, so editing the card in the modal does not change the loaded response. The FR-404 test asserts `ShouldNotBeSameAs` on those lists. `EditableBoardListModel.Name` stays unfilled, as today (out of scope), and is declared ignored. |
+| **Characterization adapter** (FR-404) | Each test project gets a `MapperUnderTest` static class, the only place a test touches the mapper. In T2 it wraps AutoMapper (`MappingConfigurationFactory`, or a local `MapperConfiguration` per project). In T4-T7 the same file switches to the Mapperly methods. No test body or expected value changes. |
+| **Formatting** | `dotnet format --include <changed files>` has to pass for every file touched, and many touched files have old whitespace issues. Before a code task, a `style:` commit runs `dotnet format whitespace --include <that task's files>` with no other change, so the real diff stays readable. |
+| **Mediator packages** | `Mediator.Abstractions` 3.0.2 replaces `MediatR` in `Harmony.Application.csproj`; the other projects get it transitively, and the client ships only the abstractions. `Mediator.SourceGenerator` 3.0.2 (`PrivateAssets="all"`) goes only into the outermost projects: Api, Automations, the SourceControl host, and `Harmony.Application.UnitTests` for the probe dispatcher (T13). |
+| **AddMediator per host** | The generator reads the options at compile time, so each host calls `services.AddMediator(options => {...})` in its own project. `AddApplicationLayer` keeps the authorization services and stops registering a dispatcher. The common options are `ServiceLifetime = ServiceLifetime.Scoped` (FR-428, NFR-406; the default is Singleton, Flagged concern 3) and `GenerateTypesAsInternal = true`. <br>- **Api:** `Assemblies = [typeof(IResourceRequest)]`, `PipelineBehaviors = [typeof(ResourceAuthorizationBehavior<,>)]`. This replaces both `Program.cs:75-78` MediatR registrations. <br>- **Automations:** `Assemblies = [typeof(<Automations marker>)]`, inside `AddAutomationApplicationLayer`. <br>- **SourceControl host:** `Assemblies = [typeof(CreateBranchCommand)]`. |
+| **Flagged concern 8** (5 automation requests) | **They stay in Application.** FR-431 requires the declaration check to find the same 95 types, with `UndeclaredRequests` unchanged, and moving them would break both. <br>- In the Api, the generator's missing-handler warning fires for exactly these 5. It is suppressed in `Harmony.Api.csproj` (`NoWarn`, ID confirmed in T12) with a comment, and FR-423 is proven by `DispatcherRegistrationTests` instead. <br>- The SourceControl host raises the same ID to an error (`WarningsAsErrors`). <br>- Automations does too, if T12 shows the generator checks messages that are handled by a scanned assembly; otherwise its registration test is the proof. FR-423 allows a build error or a unit test. |
+| **Authorization step** | `ResourceAuthorizationBehavior<TMessage, TResponse> : IPipelineBehavior<TMessage, TResponse> where TMessage : IMessage`. Its `ValueTask<TResponse> Handle(TMessage message, MessageHandlerDelegate<TMessage, TResponse> next, CancellationToken ct)` calls `next(message, ct)`, passing the token on (FR-430). The logic, `request.GetType().Name`, the scoped `ResourceAuthorizationContext` depth counter and `AccessRefusedException` do not change. |
+| **Handlers and senders** | 101 handlers change `Task<T> Handle` to `ValueTask<T> Handle`, and `using MediatR` becomes `using Mediator`. The interface names `IRequest<T>`, `IRequestHandler<,>`, `IMediator` and `ISender` keep their names. <br>- If T12 shows generated code cannot reach internal handlers in another assembly, the 2 internal handlers there (`AdvancedSearchCommandHandler`, `GetCardBranchesHandler`) become public. <br>- Every `Send` must be awaited once. T14 greps for `Send(` results that are stored, awaited twice, or passed to `Task.WhenAll`. <br>- `GithubController` sends through an `IRequest<Result<bool>>` variable. Mediator's generated `Send<TResponse>(IRequest<TResponse>)` dispatches on the runtime type, and T13's SourceControl test proves it. <br>- `BoardService` and `DatabaseWorkspaceSeeder` inject a mediator they never use. Only the type changes (see Alternatives). |
+| **Scoped handler reuse** | MediatR creates a new handler for each send (transient). With scoped lifetime, a handler instance is reused within one scope, for example `GetOrCreateRepositoryCommand` sent twice by `CreatePushCommandHandler`. `HandlerConventionsTests` fails if any handler has a non-readonly instance field (NFR-406). |
+| **FR-431 baseline** | T12 writes the 95 type names that the `IBaseRequest` filter finds on develop to `docs/features/46-replace-automapper/request-types-develop.txt`. T14 compares them with the names found through Mediator's `IBaseRequest` on the US2 branch, and the diff must be empty. `RequestDeclarationTests` changes only the namespace of `IBaseRequest`. |
+| **High risk** (Flagged concern 5) | PR 2 gets `sdlc:high-risk`, so the tech lead approves its gates. |
+
+## Files that change
+
+| File | Change | Why |
+|---|---|---|
+| `src/Directory.Packages.props` | modify | + `Riok.Mapperly` 4.3.1 (US1), + `Mediator.Abstractions`, `Mediator.SourceGenerator` 3.0.2 (US2); − `AutoMapper` (US1), − `MediatR` (US2); licence comment updated |
+| `src/Directory.Build.props` | modify | `WarningsAsErrors` RMG012, RMG004, RMG021 |
+| `src/Core/Harmony.Application/Harmony.Application.csproj` | modify | − AutoMapper + Riok.Mapperly (US1); − MediatR + Mediator.Abstractions (US2) |
+| `src/Core/Harmony.Application/Mappings/Management/ManagementProfile.cs` → `ManagementMapper.cs` | delete / new | 26 directions ported (FR-404 to FR-407) |
+| `src/Core/Harmony.Application/Features/**` (39 call-site + 27 injection-only handlers) | modify | Static mapper calls; drop `IMapper` (US1). `ValueTask`, `using Mediator` (US2, 90 handlers + 95 requests) |
+| `src/Core/Harmony.Application/Extensions/ServiceCollectionExtensions.cs` | modify | − `AddAutoMapper` (US1), − `AddMediatR` (US2) |
+| `src/Core/Harmony.Application/Authorization/ResourceAuthorizationBehavior.cs` | modify | Mediator pipeline interface, token passed on |
+| `src/Core/Harmony.Application/Contracts/Services/Caching/CardSummaryService.cs` | modify | Unused `using MediatR` |
+| `src/Core/Harmony.Application.SourceControl/Harmony.Application.SourceControl.csproj`, `Mappings/SourceControlProfile.cs` → `SourceControlMapper.cs` | modify, delete / new | 5 directions; package reference |
+| `src/Core/Harmony.Application.SourceControl/Features/SourceControl/**` | modify | `GetCardBranchesHandler` mapper call (US1); 6 handlers (US2) |
+| `src/Infrastructure/Harmony.Infrastructure/Harmony.Infrastructure.csproj`, `Mappings/{User,Role,RoleClaim}Profile.cs` → `*Mapper.cs` | modify, delete / new | 4 directions in use |
+| `src/Infrastructure/Harmony.Infrastructure/Extensions/ServiceCollectionExtensions.cs` | modify | Delete `AddInfrastructureMappings` |
+| `src/Infrastructure/Harmony.Infrastructure/Services/Identity/{RoleClaimService,RoleService,UserService}.cs` | modify | Mapper calls |
+| `src/Infrastructure/Harmony.Infrastructure/Services/Management/{BoardService,SprintService}.cs` | modify | `ManagementMapper` calls (US1); mediator type (US2) |
+| `src/Infrastructure/Harmony.Infrastructure/Services/Management/CardService.cs`, `Seed/DatabaseWorkspaceSeeder.cs` | modify | Mediator types (US2) |
+| `src/Infrastructure/Harmony.Persistence/Harmony.Persistence.csproj` | modify | − unused AutoMapper reference |
+| `src/Services/Harmony.Api/Program.cs` | modify | − `AddInfrastructureMappings`, − `AddAutoMapper` (US1); `AddMediator` with options (US2) |
+| `src/Services/Harmony.Api/Mappings/AutomationProfile.cs` | delete | Unused |
+| `src/Services/Harmony.Api/Harmony.Api.csproj` | modify | Source generator; `NoWarn` for the missing-handler ID (US2) |
+| `src/Services/Harmony.Api/Controllers/**` (17 files), `Services/gRPC/UserCardService.cs` | modify | `using Mediator` (US2) |
+| `src/Services/Harmony.Automations/Mappings/AutomationProfile.cs` → `AutomationMapper.cs`, `Program.cs`, `Features/Automations/**`, `Services/AutomationService.cs`, `Controllers/*`, `Extensions/ServiceCollectionExtensions.cs`, `.csproj` | modify / new / delete | Mapper (US1); dead `AddAutoMapper(typeof(UserProfile))` removed (US1, T6); 5 handlers and `AddMediator` (US2) |
+| `src/Services/Harmony.Notifications/Extensions/ServiceCollectionExtensions.cs` | modify | Dead `AddAutoMapper(typeof(UserProfile))` removed |
+| `src/Integrations/Harmony.Integrations.SourceControl/Program.cs`, `.csproj`, `Controllers/{Github,Activity}Controller.cs`, `Services/SourceControlService.cs` | modify | − `AddAutoMapper` (US1); `AddMediator`, generator, `WarningsAsErrors` (US2) |
+| `src/Web/Harmony.Client.Infrastructure/Mappings/ClientProfile.cs` → `ClientMapper.cs`, `.csproj` | delete / new, modify | 5 directions |
+| `src/Web/Harmony.Client/_Imports.razor`, `Extensions/WebAssemblyHostBuilderExtensions.cs`, `Pages/Identity/Account.razor.cs`, `Shared/Modals/EditCardModal.razor.cs` | modify | No `IMapper`; `ClientMapper` calls; no assembly scan |
+| `tests/Directory.Build.props` | modify | − NuGetAuditSuppress block and its comment (FR-403) |
+| `tests/Fixtures/MapperSettings/{MapperSettings.csproj, Directory.Build.props, FixtureMapper.cs}` | new | FR-408, FR-409 fixture; imports only `src/Directory.Build.props`; not in `Harmony.slnx` |
+| `tests/Harmony.Application.UnitTests/Mapping/{MapperUnderTest, MappingSamples, ManagementMappingOutputTests, NullSourceMappingTests, UnmappedMemberTests, MapperSettingsTests}.cs` | new | FR-404 to FR-409 |
+| `tests/Harmony.Application.UnitTests/Mapping/WorkspaceProfileMappingTests.cs` | modify | Uses `MapperUnderTest`; class gains `FR-404` trait; inputs and expectations unchanged |
+| `tests/Harmony.Application.UnitTests/Mapping/{MappingConfigurationFactory, UnmappedMemberGuard, UnmappedMemberBaseline, UnmappedMemberGuardTests}.cs` | delete | Flagged concern 1 (accepted) |
+| `tests/Harmony.Application.UnitTests/Features/Cards/{MoveCard,UpdateCardTitle}CommandHandlerTests.cs` | modify | No mapper constructor argument |
+| `tests/Harmony.Application.UnitTests/Conventions/PackageReferenceTests.cs` | new | FR-402, FR-403, FR-420 |
+| `tests/Harmony.Application.UnitTests/Dispatch/{ProbeRequests, DispatcherPipelineTests, HandlerConventionsTests, RequestInventoryTests}.cs`, `.csproj` | new / modify | FR-421 to FR-431 at dispatcher level, using the Api's settings; generator reference |
+| `tests/Harmony.Application.UnitTests/Authorization/{RequestDeclarationTests, ResourceAuthorizationBehaviorTests}.cs` | modify | `IBaseRequest` namespace; `next` lambda shape (NFR-404) |
+| `tests/Harmony.Infrastructure.UnitTests/Mapping/{MapperUnderTest, IdentityMappingOutputTests}.cs` | new | FR-404 (identity maps, null sources) |
+| `tests/Harmony.Infrastructure.UnitTests/Services/Management/CardService*Tests.cs`, `tests/Harmony.Infrastructure.IntegrationTests/Harness/ServiceFactory.cs` | modify | No mapper (US1); Mediator substitute type (US2) |
+| `tests/Harmony.Client.Infrastructure.UnitTests/Mapping/{MapperUnderTest, ClientMappingOutputTests}.cs` | new | FR-404, FR-405 |
+| `tests/Harmony.Integrations.SourceControl.IntegrationTests/Mapping/{MapperUnderTest, SourceControlMappingOutputTests}.cs` | new | FR-404, FR-405 |
+| `tests/Harmony.Integrations.SourceControl.IntegrationTests/Dispatch/SourceControlDispatchTests.cs` | new | FR-421, FR-423, NFR-406 with the real dispatcher |
+| `tests/Harmony.Integrations.SourceControl.IntegrationTests/Harness/{RecordingMediator, SourceControlFactory}.cs`, `Webhooks/*.cs`, `.csproj` comment | modify | Mediator types (NFR-404) |
+| `tests/Harmony.Automations.UnitTests/**` (new project: `.csproj`, `Conventions/RequirementTagGuardTests.cs`, `Mapping/AutomationMappingOutputTests.cs`, `Dispatch/AutomationsDispatchTests.cs`), `Harmony.slnx` | new / modify | FR-404 (US1); FR-421, FR-423, NFR-406 (US2). xUnit v3, NSubstitute, Shouldly; no new packages |
+| `tests/Harmony.Api.IntegrationTests/Dispatch/DispatcherRegistrationTests.cs`, `Harness/HarmonyApiFactory.cs` | new / modify | FR-421, FR-423, NFR-406; the harness captures the `IServiceCollection` |
+| `.github/workflows/ci.yml` | modify (if needed) | `WARNING_BASELINE` lowered if code warnings fall (NFR-403) |
+| `docs/adr/2026-12-04-source-generated-mapping-and-dispatch.md` | new | Decision record (via `/sdlc-adr`) |
+| `docs/adr/2026-11-26-testing-strategy.md`, `2026-11-30-board-and-workspace-membership-authorization.md` | modify | Guard note closed (US1); "the request dispatcher's pipeline" wording (US2) |
+| `AGENTS.md`, `docs/architecture/overview.md`, `docs/roadmap.md`, `docs/features/46-replace-automapper/{spec.md, plan.md, request-types-develop.txt}` | modify / new | NFR-410 |
+| `c:\repos\harmony-docs\overview\technology.md` | modify | Mapperly (US1), "CQRS Mediator" (US2); separate repo and PR |
+
+## Tasks
+
+Tasks run in order. `[P]` tasks touch no file used by another `[P]` task. Each code task starts with a test that fails, or, for characterization tests, a test committed green against AutoMapper that the port must keep green. US1 is shippable after T11 (PR #47). US2 starts on `feature/46-replace-mediatr` from develop after #47 merges.
+
+**US1 - mapper (PR #47)**
+
+- [ ] **T1** Mapperly spike (scratchpad project, nothing committed under `src/`). Confirm and record the results in Decisions or the Deviations log:
+  - what Mapperly 4.3.1 generates, with nullable disabled, for a null source collection and for a null flattening path;
+  - `UseReferenceHandling` in a static mapper;
+  - get-only target members (must not raise RMG012);
+  - constructor mapping for `UpdateListsPositionsResponse`, and `short → byte`;
+  - that RMG012, RMG004 and RMG021 become errors through `WarningsAsErrors`;
+  - which other RMG diagnostics the real types raise.
+
+  Covers: no requirement (risk reduction). Files: none in the repository. Proof: spike notes in the Deviations log.
+- [ ] **T2** Characterization tests, committed green against AutoMapper before any `src/` change. Covers FR-404, FR-405, FR-406, FR-407. Files:
+  - the `MapperUnderTest` and output tests in `Harmony.Application.UnitTests`, `Harmony.Infrastructure.UnitTests`, `Harmony.Client.Infrastructure.UnitTests` and `Harmony.Integrations.SourceControl.IntegrationTests` (see Files);
+  - the new `tests/Harmony.Automations.UnitTests` project and `Harmony.slnx`;
+  - `WorkspaceProfileMappingTests` (adapter and trait only).
+
+  The tests:
+  - **Output tests:** one per mapping in use (36). Each fills every source member with a distinct value (`MappingSamples`) and asserts every destination value, written by hand from AutoMapper's actual output.
+  - **Null tests:** one per collection member and one per flattened or `MapFrom` chain, each with its source set to null. Also the 5 null single sources.
+  - **Unmapped tests:** a theory over the 21 members that keep their defaults.
+
+  Proof:
+  - `ManagementMappingOutputTests.Map_<Source>To<Dest>_AllMembersMatchPreChangeOutput` (one per mapping)
+  - `NullSourceMappingTests.Map_CardWithNullLabels_LabelsEmpty` (FR-405 acceptance) and the rest of its theory over every collection member
+  - `NullSourceMappingTests.Map_CardWithoutBoardList_BoardListEmptyCompletedNull` (FR-406), plus the chain theory
+  - `UnmappedMemberTests.Map_SourceFullyFilled_BaselineMemberKeepsDefault` (21 cases, FR-407)
+  - `IdentityMappingOutputTests.Map_NullUser_ReturnsNull`
+  - `ClientMappingOutputTests.Map_LoadCardResponse_CopiesListsNotReferences`
+  - `SourceControlMappingOutputTests.Map_BranchToBranchDto_AllMembersMatchPreChangeOutput`
+  - `AutomationMappingOutputTests.Map_AutomationTemplate_AllMembersMatchPreChangeOutput`
+
+  All green on AutoMapper, committed as `test(mapping): pin pre-change mapping output`.
+- [ ] **T3** Mapper settings and fixture-build proof. Covers FR-408, FR-409. Files: `src/Directory.Packages.props` (+ Riok.Mapperly), `src/Directory.Build.props`, `tests/Fixtures/MapperSettings/*`, `MapperSettingsTests.cs`.
+  - The fixture has one mapper and three variants selected with `-p:DefineConstants=`: `UNMAPPED_TARGET`, `IGNORE_MISSING` and none.
+  - The test runs `dotnet build` into a temporary output folder and checks the exit code and output.
+
+  Proof:
+  - `MapperSettingsTests.Build_UnmappedTargetMember_FailsWithRmg012NamingTypeAndMember` (red until the settings exist: the build succeeds with a warning)
+  - `MapperSettingsTests.Build_IgnoreOfMissingMember_FailsWithRmg004NamingMember`
+  - `MapperSettingsTests.Build_ValidMapper_Succeeds` (control)
+- [ ] **T4** `ManagementMapper` and the Application call sites; retire the AutoMapper guard. Covers FR-404 to FR-407. Files:
+  - `ManagementMapper.cs` (new) and `ManagementProfile.cs` (deleted)
+  - the 66 handler files; Application `ServiceCollectionExtensions.cs` and `.csproj`
+  - Infrastructure `BoardService.cs` and `SprintService.cs`
+  - the 4 retired guard files; the Application `MapperUnderTest`
+  - `MoveCard`/`UpdateCardTitle` handler tests; `Infrastructure.IntegrationTests/Harness/ServiceFactory.cs`
+
+  Before it: a `style:` commit for those files. Proof: every T2 Application test is green through the switched adapter, with no expected value changed; the build shows no RMG diagnostic. Deviations log: 6 Application directions deleted.
+- [ ] **T5** [P] `SourceControlMapper`. Covers FR-404, FR-405. Files: `SourceControlMapper.cs`, `SourceControlProfile.cs` (deleted), Application.SourceControl `.csproj`, `GetCardBranchesHandler.cs`, SourceControl host `Program.cs` (− `AddAutoMapper`), the SourceControl `MapperUnderTest`. Proof: `SourceControlMappingOutputTests.*` stay green.
+- [ ] **T6** [P] Infrastructure identity mappers; Api and dead registrations. Covers FR-404. Files:
+  - `{User,Role,RoleClaim}Mapper.cs` (new), the 3 profiles (deleted)
+  - `RoleClaimService.cs`, `RoleService.cs`, `UserService.cs`; Infrastructure `ServiceCollectionExtensions.cs` and `.csproj`
+  - Api `Program.cs` (lines 65 and 77) and Api `Mappings/AutomationProfile.cs` (deleted)
+  - Automations and Notifications `Extensions/ServiceCollectionExtensions.cs` (dead `AddAutoMapper`)
+  - the Infrastructure `MapperUnderTest`
+
+  Proof: `IdentityMappingOutputTests.*` stay green. Deviations log: 5 directions deleted.
+- [ ] **T7** [P] `AutomationMapper`. Covers FR-404. Files: `AutomationMapper.cs`, `AutomationProfile.cs` (deleted), Automations `Program.cs` (line 83), `GetAutomationTemplatesHandler.cs`, `GetAutomationsHandler.cs`, `AutomationService.cs`, `.csproj`, the Automations `MapperUnderTest`. Proof: `AutomationMappingOutputTests.*` stay green.
+- [ ] **T8** [P] `ClientMapper`. Covers FR-404, FR-405, NFR-405 (part). Files: `ClientMapper.cs`, `ClientProfile.cs` (deleted), Client.Infrastructure `.csproj`, `_Imports.razor`, `WebAssemblyHostBuilderExtensions.cs`, `Account.razor.cs`, `EditCardModal.razor.cs`, the Client `MapperUnderTest`. Proof: `ClientMappingOutputTests.*` stay green.
+- [ ] **T9** Remove AutoMapper. Covers FR-401, FR-402, FR-403, NFR-401 to NFR-403. Files: `src/Directory.Packages.props`, `Harmony.Application.csproj`, `Harmony.Persistence.csproj`, `tests/Directory.Build.props`, `PackageReferenceTests.cs`, and `.github/workflows/ci.yml` if warnings fell.
+
+  Proof:
+  - `PackageReferenceTests.ProjectsAndPackageLists_ReferenceNoAutoMapper` and `TestProps_SuppressNoAutoMapperAdvisory` (red until this task)
+  - the build output has 0 `NU1903` lines (Proof section)
+  - code warnings ≤ 585, and `WARNING_BASELINE` is lowered to the new count if lower
+- [ ] **T10** Browser client check. Covers NFR-405. Files: none.
+  - `dotnet publish src/Web/Harmony.Client -c Release -o <tmp>`: no `AutoMapper.dll` in `wwwroot/_framework`.
+  - The engineer runs the AppHost and signs in as the seeded admin. Opening a seeded card, adding a checklist item and opening the account page show the same values as on develop, with no new console error. The result is recorded in the PR.
+- [ ] **T11** US1 docs and regression gate. Covers NFR-404, NFR-407, NFR-409, NFR-410.
+  - The ADR is written with `/sdlc-adr`. It records:
+    - Mapperly and Mediator, and the alternatives the spec names;
+    - the OSI-only rule, and Mediator's licence file checked as MIT (concern 4);
+    - that Apache-2.0 and MIT are compatible with Harmony's GPL-3.0 and with a possible move to MIT;
+    - the settings, and the triggers for revisiting the choice.
+  - Docs:
+    - the overview's decision index;
+    - `AGENTS.md` warning counts;
+    - the overview: layer table (Mapperly), the Known issues entry removed, warning counts, and the R-01 description (line 133);
+    - the testing-strategy ADR, line 65;
+    - the roadmap known-defect line 542 (removed);
+    - spec.md dated notes;
+    - harmony-docs `technology.md` (Mapperly), in its own PR.
+  - Proof:
+    - every AGENTS.md command passes;
+    - each test project's pass count is at least develop's, minus the 3 retired guard tests;
+    - `--filter-trait "Requirement=FR-40x"` totals are above 0 for FR-401 to FR-409.
+
+**US2 - dispatcher (second PR, `sdlc:high-risk`)**
+
+- [ ] **T12** Mediator spike, and the FR-431 baseline. Covers FR-431 (baseline). Files: `docs/features/46-replace-automapper/request-types-develop.txt` (95 names written from develop), plus a scratchpad spike. Confirm:
+  - the missing-handler diagnostic ID and severity;
+  - generator behaviour with `Assemblies` when the message is in an unscanned assembly and the handler in a scanned one;
+  - internal handlers in another assembly;
+  - the lifetime of pipeline behaviours under `Scoped`;
+  - which service types are registered (for the registration tests);
+  - the `IBaseRequest` marker.
+
+  Proof: spike notes in the Deviations log; the list is committed.
+- [ ] **T13** Dispatcher tests first (red: they compile only against Mediator interfaces that do not exist yet). Covers FR-421 to FR-431 and NFR-406. Files: the `Dispatch/*` tests in Application.UnitTests (probe dispatcher configured like the Api: scoped, the real `ResourceAuthorizationBehavior`, substituted user, authorizer and localizer), `SourceControlDispatchTests`, `AutomationsDispatchTests`, `DispatcherRegistrationTests`, the `HarmonyApiFactory` capture hook, and the Application.UnitTests `.csproj`.
+
+  Proof:
+  - `DispatcherPipelineTests.Send_Once_RunsHandlerOnce` (FR-421)
+  - `Send_HandlerReturnsObject_SenderGetsSameInstance` (FR-422)
+  - `Send_DeclaredAllowed_AuthorizesBeforeHandler` (FR-424)
+  - `Send_Refused_HandlerNotRun` (FR-425)
+  - `Send_Refused_SenderGetsAccessRefusedExceptionWithSameFields` (FR-426)
+  - `Send_HandlerSendsInnerDeclaredRequest_InnerRunsDecisionRequestedOnce` (FR-427)
+  - `Send_TwoScopes_EachHandlerAndStepGetsOwnScopedServices` (FR-428)
+  - `Send_HandlerThrows_SenderGetsSameExceptionInstance` (FR-429)
+  - `Send_WithToken_StepAndHandlerGetSameToken` and `Send_CancelledToken_DispatcherDoesNotThrowHandlerSeesCancelled` (FR-430)
+  - `RequestInventoryTests.RequestTypes_ThroughMediatorInterface_MatchDevelopList` (FR-431)
+  - `HandlerConventionsTests.Handlers_HaveNoMutableInstanceFields` (NFR-406)
+  - `DispatcherRegistrationTests.Api_EveryApplicationRequestExceptAutomations_HasHandler` (FR-423)
+  - `Api_HandlersMediatorAndBehavior_AreScoped` and `Api_OnlyPipelineStep_IsResourceAuthorization` (NFR-406)
+  - `Api_SendOnce_HandlerRunsOnce` (FR-421, using the `CommandCounter`)
+  - `SourceControlDispatchTests.Send_ThroughInterfaceTypedVariable_HandlerRunsOnce` (FR-421) and `Host_EverySourceControlRequest_HasHandler` (FR-423)
+  - `AutomationsDispatchTests.Send_GetAutomationTemplates_HandlerRunsOnce` (FR-421), `Host_FiveAutomationRequests_HaveHandlers` (FR-423) and `Host_Handlers_AreScoped` (NFR-406)
+- [ ] **T14** Port to Mediator, as one atomic change: a package swap in Application cannot be split across consumers. Covers FR-421 to FR-431, NFR-406, NFR-408. Files:
+  - `src/Directory.Packages.props`, Application `.csproj`, 95 requests, 90 + 6 + 5 handlers, the behaviour, `AddApplicationLayer`
+  - Api `Program.cs`, `.csproj`, controllers and gRPC service
+  - Automations `ServiceCollectionExtensions.cs`, controllers, service and `.csproj`
+  - SourceControl host `Program.cs`, controllers, service and `.csproj`
+  - Infrastructure `CardService`, `BoardService` and seeder
+  - `CardSummaryService.cs`
+  - test stand-ins: `RecordingMediator`, `SourceControlFactory` (`RemoveAll<IMediator>` and `RemoveAll<ISender>`), webhook tests, `ServiceFactory`, `CardService*Tests`, `RequestDeclarationTests`, `ResourceAuthorizationBehaviorTests`
+
+  Before it: a `style:` commit for those files, and the grep for non-awaited `Send` results. Proof:
+  - all T13 tests turn green;
+  - the #27 suite (`FR-201` to `FR-260`), `FR-020`, `FR-030`, `FR-110` to `FR-112` and the `NFR-206` refusal-log test pass unchanged;
+  - `ResourceAuthorizationBehaviorTests.*` pass with only the lambda shape changed.
+- [ ] **T15** Remove MediatR. Covers FR-420, NFR-403. Files: `src/Directory.Packages.props`, `PackageReferenceTests.cs`, the SourceControl integration-test `.csproj` comment, and `ci.yml` if warnings fell. Proof: `PackageReferenceTests.ProjectsAndPackageLists_ReferenceNoMediatR` (red until this task); 0 NuGet audit warnings; code warnings ≤ baseline.
+- [ ] **T16** Browser client check. Covers NFR-405. Proof: the published client has no `MediatR.dll` (and still no `AutoMapper.dll`). The engineer repeats the T10 browser check.
+- [ ] **T17** SourceControl host and Api suites. Covers NFR-406, NFR-407. Proof: `dotnet test --project tests/Harmony.Integrations.SourceControl.IntegrationTests` passes; the Api tests and integration tests pass.
+- [ ] **T18** US2 docs. Covers NFR-410. Files:
+  - `AGENTS.md` architecture map ("MediatR" becomes "Mediator")
+  - the overview (lines 43, 64, 107, 186)
+  - the 2026-11-30 ADR wording (lines 21, 23, 27, 38)
+  - the roadmap: R-14 `done`, line 562
+  - harmony-docs `technology.md` ("CQRS Mediator")
+
+  The 2026-11-25 ADR's alternatives table is historical and is left unchanged. Proof: review.
+- [ ] **T19** US2 regression gate. Covers NFR-404, NFR-407, NFR-409. Proof: every AGENTS.md command passes; pass counts are not below develop; `--filter-trait` totals are above 0 for FR-420 to FR-431.
+
+### Coverage
+
+| Requirement | Task(s) | Test(s) |
+|---|---|---|
+| FR-401 | T9, T11 | Build output: 0 `NU1903` (Proof) |
+| FR-402 | T9 | `PackageReferenceTests.ProjectsAndPackageLists_ReferenceNoAutoMapper` |
+| FR-403 | T9 | `PackageReferenceTests.TestProps_SuppressNoAutoMapperAdvisory` |
+| FR-404 | T2, T4-T8 | `*MappingOutputTests.*`, `WorkspaceProfileMappingTests.*`, `IdentityMappingOutputTests.Map_NullUser_ReturnsNull` |
+| FR-405 | T2, T4, T5, T8 | `NullSourceMappingTests` collection theory, `ClientMappingOutputTests.*`, `SourceControlMappingOutputTests.*` |
+| FR-406 | T2, T4 | `NullSourceMappingTests.Map_CardWithoutBoardList_BoardListEmptyCompletedNull` + chain theory; `WorkspaceProfileMappingTests.Map_CardWithoutBoardList_SetsBoardListEmptyAndCompletedNull` |
+| FR-407 | T2, T4 | `UnmappedMemberTests.Map_SourceFullyFilled_BaselineMemberKeepsDefault` (21) |
+| FR-408 | T3 | `MapperSettingsTests.Build_UnmappedTargetMember_FailsWithRmg012NamingTypeAndMember` |
+| FR-409 | T3 | `MapperSettingsTests.Build_IgnoreOfMissingMember_FailsWithRmg004NamingMember` |
+| FR-420 | T15 | `PackageReferenceTests.ProjectsAndPackageLists_ReferenceNoMediatR` |
+| FR-421 | T13, T14 | `DispatcherPipelineTests.Send_Once_RunsHandlerOnce`, `DispatcherRegistrationTests.Api_SendOnce_HandlerRunsOnce`, `SourceControlDispatchTests.Send_ThroughInterfaceTypedVariable_HandlerRunsOnce`, `AutomationsDispatchTests.Send_GetAutomationTemplates_HandlerRunsOnce` |
+| FR-422 | T13, T14 | `DispatcherPipelineTests.Send_HandlerReturnsObject_SenderGetsSameInstance`; Api authorization matrix (unchanged) |
+| FR-423 | T13, T14 | `DispatcherRegistrationTests.Api_EveryApplicationRequestExceptAutomations_HasHandler`, `SourceControlDispatchTests.Host_EverySourceControlRequest_HasHandler`, `AutomationsDispatchTests.Host_FiveAutomationRequests_HaveHandlers` (+ the `WarningsAsErrors` build check in the SourceControl host) |
+| FR-424 | T13, T14 | `DispatcherPipelineTests.Send_DeclaredAllowed_AuthorizesBeforeHandler`; #27 Member and Observer rows |
+| FR-425 | T13, T14 | `DispatcherPipelineTests.Send_Refused_HandlerNotRun`; #27 `FR-214` suite |
+| FR-426 | T13, T14 | `DispatcherPipelineTests.Send_Refused_SenderGetsAccessRefusedExceptionWithSameFields`; Api 404 and 403 rows |
+| FR-427 | T13, T14 | `DispatcherPipelineTests.Send_HandlerSendsInnerDeclaredRequest_InnerRunsDecisionRequestedOnce`; `ResourceAuthorizationBehaviorTests.Handle_NestedRequest_SkipsCheck` |
+| FR-428 | T13, T14 | `DispatcherPipelineTests.Send_TwoScopes_EachHandlerAndStepGetsOwnScopedServices` |
+| FR-429 | T13, T14 | `DispatcherPipelineTests.Send_HandlerThrows_SenderGetsSameExceptionInstance` |
+| FR-430 | T13, T14 | `DispatcherPipelineTests.Send_WithToken_StepAndHandlerGetSameToken`, `Send_CancelledToken_DispatcherDoesNotThrowHandlerSeesCancelled` |
+| FR-431 | T12-T14 | `RequestInventoryTests.RequestTypes_ThroughMediatorInterface_MatchDevelopList`; `RequestDeclarationTests.EveryRequestType_DeclaresAccessOrIsListed` (95 found, 15 listed) |
+| NFR-401 | T3, T11, T14 | Package licences checked in the ADR; `PackageReferenceTests` |
+| NFR-402 | T3, T14 | Versions pinned in `src/Directory.Packages.props` (review) |
+| NFR-403 | T9, T15 | CI warning step; `WARNING_BASELINE` |
+| NFR-404 | T11, T19 | Pass counts per project vs develop; review of test diffs |
+| NFR-405 | T10, T16 | Publish-output check plus the engineer's browser check |
+| NFR-406 | T13, T14, T17 | `DispatcherRegistrationTests.Api_HandlersMediatorAndBehavior_AreScoped`, `AutomationsDispatchTests.Host_Handlers_AreScoped`, `HandlerConventionsTests.Handlers_HaveNoMutableInstanceFields`; Api and SourceControl suites |
+| NFR-407 | T11, T17, T19 | Every AGENTS.md command after each PR |
+| NFR-408 | T14 | `HiddenAndForbiddenTests.Refusal_Logged_OnceAtInformationWithoutPersonalData` (unchanged) |
+| NFR-409 | T2, T3, T13 | `RequirementTagGuardTests` in each project (including the new Automations project) |
+| NFR-410 | T11, T18 | Review of the listed documents |
+
+## Risks and what could break
+
+| Risk | Likelihood / impact | Mitigation |
+|---|---|---|
+| **Riskiest (US1): a silent change in mapped output**, for example `[]` becoming `null`, a thrown NRE instead of a default, or a dropped member. It would change JSON for the client and SignalR. | Medium / high | T2 pins AutoMapper's actual output before the port: every member, every null collection, every null chain. The port must keep it green with no expected value changed. RMG012 as an error stops a forgotten member at build time. |
+| **Riskiest (US2): the authorization step stops running, or runs in the wrong order or lifetime.** It is the security boundary from #27. | Low / critical | T13 dispatcher tests use the Api's settings. `DispatcherRegistrationTests` asserts that the step is the only pipeline step and that it is scoped. The whole #27 suite runs unchanged. PR 2 is `sdlc:high-risk`. |
+| Singleton handlers leak a user's context between requests (Mediator's default) | Medium if forgotten / critical | `ServiceLifetime.Scoped` in each host, asserted by registration tests (NFR-406) |
+| Scoped reuse of a handler with mutable state within one request | Low / medium | `HandlerConventionsTests.Handlers_HaveNoMutableInstanceFields` |
+| The generator in Automations picks up Application's 90 handlers, whose dependencies are not registered, and validation fails at startup | Medium / high | `Assemblies` restricted per host; T12 confirms; `AutomationsDispatchTests` builds the real registration |
+| A `ValueTask` is awaited twice or stored | Low / medium | Grep in T14; all senders `await` directly today (inventory) |
+| The cyclic graph overflows the stack without reference handling | Low / high | `UseReferenceHandling = true` in `ManagementMapper` (T1 confirms it works in a static mapper) |
+| The client's edit modal mutates the loaded response through shared lists | Low / low | Shallow-copy lists; `ClientMappingOutputTests.Map_LoadCardResponse_CopiesListsNotReferences` |
+| Large diffs (about 170 files per PR), and the whitespace rules of `dotnet format --include` | High / low | `style:` commits before each code task; mechanical edits in separate commits from rule ports |
+| Fixture-build tests are slow (about 30-60 s), need restore, or race the solution build | Medium / low | A fixture outside `Harmony.slnx`, its own output folder, packages from the local cache; CI already restores |
+| Hot spots shared with other branches: `Program.cs` files, `Directory.Packages.props`, `Directory.Build.props`, `Harmony.slnx`, about 100 handler files | High / medium | Short-lived branches; rebase before each PR; no other open feature branch today |
+| The warning count changes in either direction (generated code, removed usings) | Medium / low | Measured in T9 and T15; any rise is fixed, and a fall lowers the baseline |
+
+## Alternatives considered
+
+| Option | Why not chosen |
+|---|---|
+| Injected (instance) mappers registered in DI | Keeps the `IMapper`-style constructor parameters for no benefit: no mapper needs a service. Static mappers remove a DI registration per host and the client's assembly scan. |
+| Move the 5 automation requests into Automations (concern 8, option 1) | It breaks FR-431: the declaration check would find 90 types, and `UndeclaredRequests` would change. |
+| Mediator 3.1 `Types` option to exclude the 5 automation messages from the Api | 3.1 is pre-release only; NFR-402 requires stable 3.0.2. |
+| A settings-inspection test for FR-408 and FR-409 | Weaker than the acceptance scenario, which requires compilation to fail (engineer, 2026-12-04). |
+| A Roslyn `CSharpGeneratorDriver` test for the mapper settings | Needs `Microsoft.CodeAnalysis.CSharp` and the generator assembly loaded by path; more moving parts than building a fixture. |
+| Removing the unused mediator injection from `BoardService` and the seeder | Changes constructors that test stand-ins pass, which goes beyond the edits NFR-404 allows. Left as a later clean-up. |
+| Running AutoMapper and Mapperly side by side for one release | Keeps the vulnerable package, so FR-401 is not met. |
+
+## Migration and rollback
+
+There is no database migration, data change, feature flag or contract change. Each PR is reverted on its own: reverting PR 2 restores MediatR and keeps Mapperly, and reverting PR 1 (only before PR 2 merges) restores AutoMapper. Self-hosting teams upgrade with no configuration change.
+
+## Proof (definition of done)
+
+- Build: `dotnet build Harmony.slnx` ends with `0 Error(s)`. `dotnet build Harmony.slnx 2>&1 | Select-String 'NU1903'` returns nothing. Code warnings are ≤ `WARNING_BASELINE`.
+- Test: `dotnet test --solution Harmony.slnx` passes. Per requirement: `dotnet test --solution Harmony.slnx --filter-trait "Requirement=FR-404" --ignore-exit-code 8` (and each FR/NFR-4xx), with `total` above 0.
+- Integration tests: `dotnet test --project tests/Harmony.Infrastructure.IntegrationTests -p:HarmonyIntegrationTests=true` passes (`ServiceFactory` changes).
+- Api tests: `dotnet test --project tests/Harmony.Api.IntegrationTests -p:HarmonyIntegrationTests=true` passes, with no expectation changed.
+- SourceControl: `dotnet test --project tests/Harmony.Integrations.SourceControl.IntegrationTests` passes.
+- Format: `dotnet format Harmony.slnx --verify-no-changes --include <changed files>` exits 0.
+- Package search: `git grep -n -e AutoMapper -- '*.csproj' '*.props'` returns nothing (US1). The same for `MediatR` (US2).
+- Client: the published `wwwroot/_framework` has no `AutoMapper.dll` (US1) and no `MediatR.dll` (US2), and the engineer's browser check passes.
+- Run: `dotnet run --project src/Aspire/Harmony.AppHost` logs `Distributed application started`. `/healthz/ready` returns 200 on the gateway, the Api, Automations and SourceControl.
+
+## Deviations log
+
+Update this table in the same commit as any change that departs from the plan.
+
+| Date | Task | What changed and why |
+|---|---|---|

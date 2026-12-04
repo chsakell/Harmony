@@ -2,9 +2,9 @@
 id: 46
 title: Replace AutoMapper and MediatR
 artifact: spec
-status: draft            # draft | approved | superseded
+status: approved         # draft | approved | superseded
 owner: chsakell
-approved-by:             # <name>, <YYYY-MM-DD> - filled in when the sdlc:spec-approved label is added
+approved-by: chsakell, 2026-12-04
 created: 2026-12-04
 intent: ./intent.md
 ---
@@ -23,7 +23,7 @@ Requirement IDs start at 401 so that their test traits do not collide with IDs a
 - **Mapping:** one conversion from a source type to a destination type that exists today as an AutoMapper `CreateMap` (41 in 8 profiles), plus each reverse direction declared with `ReverseMap` (6).
 - **Mapping in use:** a mapping that production code under `src/` calls, directly or as part of another mapping. Mappings not in use are deleted, not ported (Design).
 - **Flattened member:** a destination member filled from a member of a nested source object. For example, `CardDto.BoardList` is filled from `Card.BoardList.Title`.
-- **Baseline unmapped members:** the destination members listed in `tests/Harmony.Application.UnitTests/Mapping/UnmappedMemberBaseline.cs` on 2026-12-04. AutoMapper leaves them at their default value today. There are 28: 3 belong to the unused `CardDto → CardCreatedMessage` mapping, which is deleted, leaving **25**.
+- **Baseline unmapped members:** the destination members listed in `tests/Harmony.Application.UnitTests/Mapping/UnmappedMemberBaseline.cs` on 2026-12-04. AutoMapper leaves them at their default value today. There are 28: 3 belong to the unused `CardDto → CardCreatedMessage` mapping, which is deleted, leaving **25**. *Note (chsakell, 2026-12-04, plan):* the plan found 3 more mappings not in use that hold 4 baseline members: `UserResponse → UserWorkspaceResponse`, `Card → GetBacklogItemResponse` and `CardActivity → CardActivityDto`. They are deleted too, which leaves **21** (listed in plan.md, Decisions). `CardLabel → LabelDto` is not in use either, but it stays because an R-01 test pins it.
 - **Unmapped-member guard:** R-01's `UnmappedMemberGuard`, the baseline above and the three tests in `UnmappedMemberGuardTests` (spec #5 `FR-016`, `FR-017`). They fail when a mapping's set of unmapped members changes.
 - **The mapper:** the mapping code that replaces AutoMapper. It lives in the projects that declare mappings today: Application, Application.SourceControl, Infrastructure, Api, Automations and Client.Infrastructure. Notifications and the SourceControl host call Infrastructure's and Application.SourceControl's mappings but declare none.
 - **Pre-change output:** the destination values AutoMapper 14.0.0 produces for a given source. A test records it on the US1 branch and is committed, passing, before AutoMapper is removed.
@@ -70,7 +70,7 @@ As a Harmony maintainer, I want requests dispatched by a maintained open-source 
 | FR-404 | When a mapping in use converts a source whose members all hold distinct non-default values, the mapper shall produce the pre-change output for every destination member. | US1 |
 | FR-405 | If a source collection member is null, then the mapper shall set the destination collection to an empty collection, as AutoMapper does today. | US1 |
 | FR-406 | If the nested source object of a flattened member is null, then the mapper shall set that member to its pre-change output and shall not throw. The output is null, the type's default, or the substitute value a mapping rule gives, such as an empty string. | US1 |
-| FR-407 | When a mapping converts a source, the mapper shall leave each of the 25 baseline unmapped members of that mapping at its default value. | US1 |
+| FR-407 | When a mapping converts a source, the mapper shall leave each of the 21 baseline unmapped members (25 before the 2026-12-04 note in Terms) of that mapping at its default value. | US1 |
 | FR-408 | If a destination member of a mapping is neither filled from the source nor explicitly declared as not mapped, then the Harmony build shall fail with an error naming the destination type and the member. | US1 |
 | FR-409 | If a mapping declares a member as not mapped and no such destination member exists, then the Harmony build shall fail with an error naming the member. | US1 |
 | FR-420 | No project in the solution shall reference the MediatR package, and the central package lists shall contain no version of it. | US2 |
@@ -94,7 +94,7 @@ As a Harmony maintainer, I want requests dispatched by a maintained open-source 
 - **FR-404** - Given a pre-change output test for each mapping in use, when the test runs against the mapper, then every destination value matches, with no change to the test's expected values. Each test fills every source member with a distinct value and was committed passing against AutoMapper. The existing R-01 `WorkspaceProfileMappingTests` count as these tests for the mappings they cover.
 - **FR-405** - Given a `Card` whose `Labels` collection is null, when it is mapped to `CardDto`, then `CardDto.Labels` is an empty collection, not null. A test covers every collection member of every mapping in use.
 - **FR-406** - Given a `Card` with no `BoardList`, when it is mapped to `CardDto`, then `BoardList` is an empty string and `Completed` is null. This is what the existing R-01 test `Map_CardWithoutBoardList_SetsBoardListEmptyAndCompletedNull` expects. A test covers every flattened member of every mapping in use.
-- **FR-407** - Given a `UserCard` mapped to `CardMemberDto`, when the mapping runs, then `FirstName`, `LastName`, `UserName` and `ProfilePicture` keep their default values. Tests cover all 25 members.
+- **FR-407** - Given a `UserCard` mapped to `CardMemberDto`, when the mapping runs, then `FirstName`, `LastName`, `UserName` and `ProfilePicture` keep their default values. Tests cover all 21 members (see the note in Terms).
 - **FR-408** - Given a mapper with a destination member that is neither mapped nor declared as not mapped, when it is compiled with the repository's mapper settings, then compilation fails with an error that names the destination type and the member.
 - **FR-409** - Given a mapper that declares a non-existent member as not mapped, when it is compiled with the repository's mapper settings, then compilation fails with an error naming that member.
 - **FR-420** - Given the US2 branch, when the project files and the central package lists are searched for `MediatR`, then there is no package reference and no package version.
@@ -145,7 +145,7 @@ See [overview.md](../../architecture/overview.md) for the layers.
 
 **Mapper shape (decision for the ADR).** Each AutoMapper profile becomes a Mapperly mapper in the same project, so dependencies keep pointing inward.
 - Mappings declare their custom rules explicitly. These are the 22 `ForMember`/`MapFrom` rules: counts, the files URL and the board taken from the issue type or the list.
-- Each of the 25 baseline unmapped members is declared as not mapped, so they become visible in code.
+- Each of the 21 baseline unmapped members (see the note in Terms) is declared as not mapped, so they become visible in code.
 - The repository's mapper settings make an unmapped destination member an error (FR-408, FR-409). AutoMapper ignores source members that no destination uses, so the mapper must too. Otherwise each one adds a warning and breaks NFR-403.
 - Whether the mappers are static or injected is a plan decision. No profile needs a service today.
 
@@ -196,20 +196,20 @@ It amends the wording of ADR [2026-11-30](../../adr/2026-11-30-board-and-workspa
 
 | # | Concern | Owner | Resolution |
 |---|---|---|---|
-| 1 | The unmapped-member guard reads AutoMapper's configuration, so it cannot survive the removal. AGENTS.md says never delete a test, and the intent says the R-01 tests must not be weakened. The replacement is stronger: FR-408 and FR-409 make the same checks build errors, and FR-407 tests the 25 members. The testing-strategy ADR already anticipates it. | chsakell | open: approve retiring the guard's three tests once FR-407 to FR-409 are proven |
-| 2 | Moving to Mediator changes the type of the dispatcher stand-ins and the handlers' return type in 9 test files. Examples: `Substitute.For<IMediator>()`, `RecordingMediator`, the `IBaseRequest` filter in `RequestDeclarationTests`. Under the "fix the code, not the test" rule this needs an explicit allowance. | chsakell | open: allow the edits listed in NFR-404, with no expected value changed |
+| 1 | The unmapped-member guard reads AutoMapper's configuration, so it cannot survive the removal. AGENTS.md says never delete a test, and the intent says the R-01 tests must not be weakened. The replacement is stronger: FR-408 and FR-409 make the same checks build errors, and FR-407 tests the 21 members (see the note in Terms). The testing-strategy ADR already anticipates it. | chsakell | Accepted as proposed (chsakell, 2026-12-04): retire the guard's three tests once FR-407 to FR-409 are proven |
+| 2 | Moving to Mediator changes the type of the dispatcher stand-ins and the handlers' return type in 9 test files. Examples: `Substitute.For<IMediator>()`, `RecordingMediator`, the `IBaseRequest` filter in `RequestDeclarationTests`. Under the "fix the code, not the test" rule this needs an explicit allowance. | chsakell | Accepted as proposed (chsakell, 2026-12-04): allow the edits listed in NFR-404, with no expected value changed |
 | 3 | Mediator registers handlers as singletons by default. A singleton handler would keep the first caller's database context and current user, and so leak data between users. | chsakell (tech lead) | resolved in spec: request-scope lifetime required (FR-428, NFR-406), with a test |
-| 4 | Mediator's NuGet package declares its licence as a file, not a licence expression. The testing-strategy ADR rejected another package partly for that reason. Here the file is the MIT text. | chsakell | open: accept, and record the check in the new ADR |
+| 4 | Mediator's NuGet package declares its licence as a file, not a licence expression. The testing-strategy ADR rejected another package partly for that reason. Here the file is the MIT text. | chsakell | Accepted as proposed (chsakell, 2026-12-04): accept, and record the check in the new ADR |
 | 5 | US2 changes the path every authorized request takes (ADR 2026-11-30). | chsakell | open: suggest `sdlc:high-risk`, so the tech lead approves every gate |
 | 6 | AutoMapper and Mapperly differ on null source collections and null nested objects. A silent difference would change JSON (`[]` to `null`) or throw where a default is returned today. No mapping targets a gRPC message (checked 2026-12-04), so getter-only repeated fields are not involved. | chsakell | resolved in spec: FR-405 and FR-406 pin today's behaviour, with tests |
 | 7 | The intent was approved before MediatR moved into scope. It is back at `status: draft` and needs the `sdlc:intent-approved` label removed and added again. | chsakell (product owner) | open |
-| 8 | The 5 automation request types are declared in Application, which the Api's dispatcher covers, but they are handled only by the Automations service. Build-time handler detection over Application would therefore report them as missing in the Api. | chsakell (tech lead) | open: the plan chooses between moving the 5 types next to their handlers and keeping them in Application with the check scoped per host (a unit test instead of a build error). FR-423 allows either. |
+| 8 | The 5 automation request types are declared in Application, which the Api's dispatcher covers, but they are handled only by the Automations service. Build-time handler detection over Application would therefore report them as missing in the Api. | chsakell (tech lead) | open: the plan chooses between moving the 5 types next to their handlers and keeping them in Application with the check scoped per host (a unit test instead of a build error). FR-423 allows either. **Resolved in plan (2026-12-04):** the 5 types stay in Application, because moving them would break FR-431. The Api suppresses the generator's missing-handler warning for them, and a registration test proves FR-423 there. |
 
 ## Open questions
 
 | Question (from intent or new) | Answer, or "carried forward" | Owner |
 |---|---|---|
-| Should the R-01 mapping tests be rewritten against the new mapper, while still guarding unmapped members? | Yes. The existing `WorkspaceProfileMappingTests` (spec #5 `FR-015`) keep their inputs and expected values, call the new mapper, and gain the `FR-404` trait. The unmapped-member guard becomes a build error (FR-408, FR-409) plus a test of the 25 members (FR-407), and its three tests retire, subject to Flagged concern 1. Source: testing-strategy ADR, line 65. | chsakell |
+| Should the R-01 mapping tests be rewritten against the new mapper, while still guarding unmapped members? | Yes. The existing `WorkspaceProfileMappingTests` (spec #5 `FR-015`) keep their inputs and expected values, call the new mapper, and gain the `FR-404` trait. The unmapped-member guard becomes a build error (FR-408, FR-409) plus a test of the 21 members (FR-407, see the note in Terms), and its three tests retire, subject to Flagged concern 1. Source: testing-strategy ADR, line 65. | chsakell |
 | Should harmony-docs' technology page change? | Assumed: yes. US1 adds Mapperly to the Patterns table, and US2 changes "CQRS MediatR" to "CQRS Mediator" (NFR-410). | chsakell |
 | Should the ADR record a trigger for revisiting the choices? | Assumed: yes. Revisit if either library goes 12 months without a release, moves to a non-OSI licence, or gets an advisory with no fixed open-source release. | chsakell |
 
