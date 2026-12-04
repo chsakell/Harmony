@@ -4,6 +4,67 @@ All notable changes to Harmony are recorded in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Harmony follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases before 3.0.0 are listed only on the [GitHub releases page](https://github.com/chsakell/Harmony/releases).
 
+## [3.1.0] - 2026-12-04
+
+This release hardens sign-in and tokens, and removes a mapping library with known security flaws. A self-hosted server needs a signing key before it upgrades: read **Upgrading from 3.0.0** first. Everyone is signed out once after the upgrade.
+
+### Upgrading from 3.0.0
+
+1. **Set a signing key.** Generate a key of at least 32 bytes, for example with `openssl rand -base64 48`. Outside Development, the Api does not start without one. (#44)
+   - Docker Compose: `HARMONY_JWT_SIGNING_KEY` in `.env`. Every compose command stops until it is set.
+   - Kubernetes: `jwt-signing-key` in `harmony-secrets`.
+   - Other hosts: `IdentityConfiguration:SigningKey`.
+   - The Aspire AppHost generates a key for local runs.
+2. **Name the administrator.** Set an administrator's email and a new password of 12 to 128 characters. (#44)
+   - Docker Compose: `HARMONY_ADMIN_EMAIL` and `HARMONY_ADMIN_PASSWORD`.
+   - Kubernetes: `admin-email` and `admin-password`.
+   - Other hosts: `InitialAdministrator:Email` and `InitialAdministrator:Password`.
+
+   On a new server, this creates the only account; without it, nobody can sign in. On an upgraded server, if that account still has the published default password, the Api replaces it at startup.
+3. **Trust your proxy.** Behind an ingress or load balancer, add its network to `IdentityConfiguration:TrustedProxies`, so that the sign-in rate limit sees each caller's own address. With Docker Compose, run `docker compose down` once so that the network is re-created. If the default subnet is in use, set `HARMONY_SUBNET`, `HARMONY_IP_RANGE` and `HARMONY_GATEWAY_IP`. (#44)
+4. **Deploy.** The Api migrates the database at startup, on SQL Server or PostgreSQL. It then refuses tokens signed with the old key, so every user signs in once.
+5. **Clean up.** Remove `AppConfiguration:Secret` from any custom configuration; it is ignored.
+
+Outside Development, any other account that still has the published default password, such as `john@harmony.com`, can no longer sign in. Harmony has no way yet to reset another user's password. (#44)
+
+### Added
+
+- Each sign-in starts its own session, so a user can stay signed in on up to 10 devices. A session ends after 7 days without use, or 30 days after sign-in. (#44)
+- An account is locked for 15 minutes after 5 failed sign-ins. (#44)
+- Each address may try to sign in 10 times a minute. After that, the sign-in page says "Too many sign-in attempts. Try again later." (#44)
+- The gateway passes the caller's address on to the Api in `X-Forwarded-For`. (#44)
+- Sign-in events are logged without personal data. (#44)
+
+### Changed
+
+- **Breaking:** outside Development, the Api needs a signing key and creates no demo accounts. It creates only the administrator you configure. (#44)
+- **Breaking:** access tokens last 15 minutes and renew in the background. A token signed with another key, or issued by or for another server, is refused. (#44)
+- **Breaking:** outside Development, the published default password no longer signs in. (#44)
+- New and changed passwords need 12 to 128 characters, and the published default password cannot be chosen. Existing passwords keep working. (#44)
+- Sign-in gives the same answer for an unknown email, a wrong password and a locked account. "Not active" and "email not confirmed" are shown only after the correct password. (#44)
+- A deactivated user loses access within 15 minutes. A signed-in user gets permission changes at the next renewal. (#44)
+- The web client renews the token once for all waiting requests, also across browser tabs, and no longer shows "Refreshed Token." (#44)
+- Harmony maps data with Mapperly and dispatches requests with Mediator instead of AutoMapper and MediatR. Both are open source and generate their code at build time. Nothing that users see changes. (#46)
+
+### Removed
+
+- AutoMapper and MediatR. (#46)
+- The `AppConfiguration:Secret` setting, which held the published signing key. (#44)
+
+### Fixed
+
+- The Api did not start when its `Files` folder was missing. (#48)
+- A card attachment upload could store only part of the file. (#49)
+- A token renewal with an expired or malformed token failed with 500. (#44)
+- Several requests that found an expired token at the same time could sign the user out. (#44)
+
+### Security
+
+- Anyone could sign a token for any user, administrators included, with the signing key published in the repository. Fixed by #44.
+- Every server created `admin@harmony.com` and `john@harmony.com` with a published password. Fixed by #44.
+- Sign-in had no lockout or rate limit, and its messages revealed whether an account existed. Fixed by #44.
+- AutoMapper 14.0.0, shipped by every service and the browser client, had three high-severity denial-of-service advisories (GHSA-rvv3-g6hj-g44x, GHSA-6vhm-j9h7-f9gh, GHSA-gpwp-5797-mjff). Fixed by #46.
+
 ## [3.0.0] - 2026-12-02
 
 This release closes the open doors of the core API and checks board and workspace access on every request. Read **Upgrading from 2.x** before you upgrade a self-hosted server.
@@ -56,4 +117,5 @@ This release closes the open doors of the core API and checks board and workspac
 - Any logged-in user could read or change another team's boards and cards, and add themselves to any board as Admin. Fixed by #27.
 - Anyone could send forged GitHub webhook deliveries to SourceControl. Fixed by #40.
 
+[3.1.0]: https://github.com/chsakell/Harmony/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/chsakell/Harmony/compare/v2.16.0...v3.0.0
