@@ -133,7 +133,7 @@ namespace Harmony.Infrastructure.Services.Identity
         {
             var roles = await _roleManager.Roles.SingleOrDefaultAsync(x => x.Id == id);
             var rolesResponse = RoleMapper.ToRoleResponse(roles);
-            return await Result<RoleResponse>.SuccessAsync(rolesResponse);
+            return await Result<RoleResponse>.SuccessAsync(rolesResponse!);
         }
 
         public async Task<Result<string>> SaveAsync(RoleRequest request)

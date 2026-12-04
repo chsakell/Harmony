@@ -164,14 +164,14 @@ namespace Harmony.Infrastructure.Services.Identity
         {
             var user = await _userManager.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
             var result = UserMapper.ToUserResponse(user);
-            return await Result<UserResponse>.SuccessAsync(result);
+            return await Result<UserResponse>.SuccessAsync(result!);
         }
 
         public async Task<IResult<UserPublicInfo>> GetPublicInfoAsync(string userId)
         {
             var user = await _userManager.Users.Where(u => u.Id == userId).FirstOrDefaultAsync();
             var result = UserMapper.ToUserPublicInfo(user);
-            return await Result<UserPublicInfo>.SuccessAsync(result);
+            return await Result<UserPublicInfo>.SuccessAsync(result!);
         }
 
         public async Task<IResult<List<Workspace>>> GetAccessWorkspacesAsync(string userId)

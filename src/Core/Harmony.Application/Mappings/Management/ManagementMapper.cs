@@ -164,14 +164,18 @@ namespace Harmony.Application.Mappings.Management
         [MapPropertyFromSource(nameof(CardDto.Completed), Use = nameof(IsCompleted))]
         [MapPropertyFromSource(nameof(CardDto.TotalComments), Use = nameof(CountComments))]
         [MapPropertyFromSource(nameof(CardDto.TotalChildren), Use = nameof(CountChildren))]
-        private static partial CardDto MapCard(Card card, [ReferenceHandler] IReferenceHandler referenceHandler);
+#nullable enable
+        // Nullable context on: the reference handler is never null, so the generated code does not warn when it uses it.
+        // Source and result stay nullable, so a null source still gives null.
+        private static partial CardDto? MapCard(Card? card, [ReferenceHandler] IReferenceHandler referenceHandler);
 
-        private static partial BoardDto MapBoard(Board board, [ReferenceHandler] IReferenceHandler referenceHandler);
+        private static partial BoardDto? MapBoard(Board? board, [ReferenceHandler] IReferenceHandler referenceHandler);
 
         [MapperIgnoreTarget(nameof(BoardListDto.TitleEditing))]
-        private static partial BoardListDto MapBoardList(BoardList list, [ReferenceHandler] IReferenceHandler referenceHandler);
+        private static partial BoardListDto? MapBoardList(BoardList? list, [ReferenceHandler] IReferenceHandler referenceHandler);
 
-        private static partial SprintDto MapSprint(Sprint sprint, [ReferenceHandler] IReferenceHandler referenceHandler);
+        private static partial SprintDto? MapSprint(Sprint? sprint, [ReferenceHandler] IReferenceHandler referenceHandler);
+#nullable restore
 
         // Null-safe collections: AutoMapper maps a null source collection to an empty one (FR-405). Mapperly uses a
         // method only for its exact type pair, so each one takes the List<T> that the members declare.

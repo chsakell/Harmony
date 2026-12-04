@@ -44,7 +44,7 @@ namespace Harmony.Infrastructure.Services.Identity
             var roleClaim = await _db.RoleClaims
                 .SingleOrDefaultAsync(x => x.Id == id);
             var roleClaimResponse = RoleClaimMapper.ToRoleClaimResponse(roleClaim);
-            return await Result<RoleClaimResponse>.SuccessAsync(roleClaimResponse);
+            return await Result<RoleClaimResponse>.SuccessAsync(roleClaimResponse!);
         }
 
         public async Task<Result<List<RoleClaimResponse>>> GetAllByRoleIdAsync(string roleId)
