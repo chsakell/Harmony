@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Management;
@@ -13,19 +13,16 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetWorkspaceBoards
         private readonly IWorkspaceRepository _workspaceRepository;
         private readonly ICurrentUserService _currentUserService;
         private readonly IStringLocalizer<GetWorkspaceBoardsHandler> _localizer;
-        private readonly IMapper _mapper;
         private readonly IBoardService _boardService;
 
         public GetWorkspaceBoardsHandler(IWorkspaceRepository workspaceRepository,
             ICurrentUserService currentUserService,
             IStringLocalizer<GetWorkspaceBoardsHandler> localizer,
-            IMapper mapper,
             IBoardService boardService)
         {
             _workspaceRepository = workspaceRepository;
             _currentUserService = currentUserService;
             _localizer = localizer;
-            _mapper = mapper;
             _boardService = boardService;
         }
 
@@ -44,7 +41,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetWorkspaceBoards
             var visibleBoards = (await _boardService.GetUserBoards(request.WorkspaceId, userId)).Select(board => board.Id).ToHashSet();
             workspaceBoards = workspaceBoards.Where(board => visibleBoards.Contains(board.Id)).ToList();
 
-            var result = _mapper.Map<List<GetWorkspaceBoardResponse>>(workspaceBoards);
+            var result = ManagementMapper.ToGetWorkspaceBoardResponses(workspaceBoards);
 
             return await Result<List<GetWorkspaceBoardResponse>>.SuccessAsync(result);
         }

@@ -6,7 +6,6 @@ using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Domain.Enums;
 using Harmony.Application.Contracts.Services.Search;
-using AutoMapper;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Notifications.SearchIndex;
 using Harmony.Application.Constants;
@@ -21,7 +20,6 @@ public class UpdateCardTitleCommandHandler : IRequestHandler<UpdateCardTitleComm
     private readonly ICardActivityService _cardActivityService;
     private readonly ISearchService _searchService;
     private readonly INotificationsPublisher _notificationsPublisher;
-    private readonly IMapper _mapper;
     private readonly IBoardService _boardService;
     private readonly IStringLocalizer<UpdateCardTitleCommandHandler> _localizer;
 
@@ -30,7 +28,7 @@ public class UpdateCardTitleCommandHandler : IRequestHandler<UpdateCardTitleComm
         ICardActivityService cardActivityService,
         ISearchService searchService,
         INotificationsPublisher notificationsPublisher,
-        IMapper mapper, IBoardService boardService,
+        IBoardService boardService,
         IStringLocalizer<UpdateCardTitleCommandHandler> localizer)
     {
         _cardRepository = cardRepository;
@@ -38,7 +36,6 @@ public class UpdateCardTitleCommandHandler : IRequestHandler<UpdateCardTitleComm
         _cardActivityService = cardActivityService;
         _searchService = searchService;
         _notificationsPublisher = notificationsPublisher;
-        _mapper = mapper;
         _boardService = boardService;
         _localizer = localizer;
     }

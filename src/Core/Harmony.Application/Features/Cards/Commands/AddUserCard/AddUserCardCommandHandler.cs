@@ -6,7 +6,7 @@ using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Shared.Utilities;
 using Harmony.Application.Notifications.Email;
@@ -34,7 +34,6 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
         private readonly IUserCardRepository _userCardRepository;
         private readonly ICardRepository _cardRepository;
         private readonly IUserService _userService;
-        private readonly IMapper _mapper;
         private readonly IBoardService _boardService;
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly IOptions<AppEndpointConfiguration> _endpointsConfiguration;
@@ -47,8 +46,7 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
             ICurrentUserService currentUserService,
             IUserCardRepository userCardRepository,
             ICardRepository cardRepository,
-            IUserService userService, IMapper mapper,
-            IBoardService boardService,
+            IUserService userService, IBoardService boardService,
             INotificationsPublisher notificationsPublisher,
             IOptions<AppEndpointConfiguration> endpointsConfiguration,
             ICardSummaryService cardSummaryService,
@@ -61,7 +59,6 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
             _userCardRepository = userCardRepository;
             _cardRepository = cardRepository;
             _userService = userService;
-            _mapper = mapper;
             _boardService = boardService;
             _notificationsPublisher = notificationsPublisher;
             _endpointsConfiguration = endpointsConfiguration;
@@ -166,7 +163,7 @@ namespace Harmony.Application.Features.Cards.Commands.AddUserCard
                         LastName = user.LastName
                     };
 
-                    var member = _mapper.Map<CardMemberDto>(user);
+                    var member = ManagementMapper.ToCardMemberDto(user);
 
                     // The board comes from its ID: a user with workspace-level access has no UserBoards row (FR-205).
                     var board = await _boardService.GetBoardInfo(request.BoardId);

@@ -3,7 +3,6 @@ using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
-using AutoMapper;
 
 namespace Harmony.Application.Features.Lists.Commands.UpdateCheckListTitle
 {
@@ -12,17 +11,14 @@ namespace Harmony.Application.Features.Lists.Commands.UpdateCheckListTitle
         private readonly ICheckListRepository _checkListRepository;
         private readonly ICurrentUserService _currentUserService;
         private readonly IStringLocalizer<UpdateCheckListTitleCommandHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public UpdateCheckListTitleCommandHandler(ICheckListRepository checkListRepository,
             ICurrentUserService currentUserService,
-            IStringLocalizer<UpdateCheckListTitleCommandHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<UpdateCheckListTitleCommandHandler> localizer)
         {
             _checkListRepository = checkListRepository;
             _currentUserService = currentUserService;
             _localizer = localizer;
-            _mapper = mapper;
         }
         public async Task<Result<bool>> Handle(UpdateCheckListTitleCommand request, CancellationToken cancellationToken)
         {

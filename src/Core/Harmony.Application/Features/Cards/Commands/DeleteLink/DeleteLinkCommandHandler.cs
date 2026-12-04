@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Harmony.Application.Constants;
+﻿using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
@@ -27,7 +26,6 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
     {
         private readonly ILinkRepository _linkRepository;
         private readonly IStringLocalizer<DeleteLinkCommandHandler> _localizer;
-        private readonly IMapper _mapper;
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly ICardRepository _cardRepository;
         private readonly ICardSummaryService _cardSummaryService;
@@ -35,7 +33,6 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
 
         public DeleteLinkCommandHandler(ILinkRepository linkRepository,
             IStringLocalizer<DeleteLinkCommandHandler> localizer,
-            IMapper mapper,
             INotificationsPublisher notificationsPublisher,
             ICardRepository cardRepository,
             ICardSummaryService cardSummaryService,
@@ -43,7 +40,6 @@ namespace Harmony.Application.Features.Cards.Commands.DeleteLink
         {
             _linkRepository = linkRepository;
             _localizer = localizer;
-            _mapper = mapper;
             _notificationsPublisher = notificationsPublisher;
             _cardRepository = cardRepository;
             _cardSummaryService = cardSummaryService;

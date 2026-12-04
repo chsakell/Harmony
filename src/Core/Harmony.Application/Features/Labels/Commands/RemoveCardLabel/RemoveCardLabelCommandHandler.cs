@@ -3,7 +3,6 @@ using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
-using AutoMapper;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Notifications;
@@ -20,21 +19,18 @@ namespace Harmony.Application.Features.Labels.Commands.RemoveCardLabel
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly ICacheService _cacheService;
         private readonly IStringLocalizer<RemoveCardLabelCommandHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public RemoveCardLabelCommandHandler(IBoardLabelRepository boardLabelRepository,
             ICurrentUserService currentUserService,
             INotificationsPublisher notificationsPublisher,
             ICacheService cacheService,
-            IStringLocalizer<RemoveCardLabelCommandHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<RemoveCardLabelCommandHandler> localizer)
         {
             _boardLabelRepository = boardLabelRepository;
             _currentUserService = currentUserService;
             _notificationsPublisher = notificationsPublisher;
             _cacheService = cacheService;
             _localizer = localizer;
-            _mapper = mapper;
         }
         public async Task<IResult<bool>> Handle(RemoveCardLabelCommand request, CancellationToken cancellationToken)
         {

@@ -7,7 +7,7 @@ using Harmony.Application.Contracts.Services;
 using Harmony.Shared.Constants.Application;
 using Harmony.Domain.Enums;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Notifications.SearchIndex;
 using Harmony.Shared.Utilities;
@@ -22,7 +22,6 @@ namespace Harmony.Application.Features.Boards.Commands.Create
         private readonly IBoardRepository _boardRepository;
         private readonly IUserBoardRepository _userBoardRepository;
         private readonly ICurrentUserService _currentUserService;
-        private readonly IMapper _mapper;
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly IBoardLabelRepository _boardLabelRepository;
         private readonly IStringLocalizer<CreateBoardCommandHandler> _localizer;
@@ -30,14 +29,13 @@ namespace Harmony.Application.Features.Boards.Commands.Create
         public CreateBoardCommandHandler(IBoardRepository boardRepository,
             IUserBoardRepository userBoardRepository,
             ICurrentUserService currentUserService,
-            IMapper mapper, INotificationsPublisher notificationsPublisher,
+            INotificationsPublisher notificationsPublisher,
             IBoardLabelRepository boardLabelRepository,
             IStringLocalizer<CreateBoardCommandHandler> localizer)
         {
             _boardRepository = boardRepository;
             _userBoardRepository = userBoardRepository;
             _currentUserService = currentUserService;
-            _mapper = mapper;
             _notificationsPublisher = notificationsPublisher;
             _boardLabelRepository = boardLabelRepository;
             _localizer = localizer;
@@ -136,7 +134,7 @@ namespace Harmony.Application.Features.Boards.Commands.Create
                         }
                     }, indexName);
 
-                var result = _mapper.Map<BoardDto>(board);
+                var result = ManagementMapper.ToBoardDto(board);
 
                 return await Result<BoardDto>.SuccessAsync(result, _localizer["Board created"]);
             }

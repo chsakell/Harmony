@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Harmony.Application.Contracts.Repositories;
+﻿using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Authorization;
 using Harmony.Application.Contracts.Services.Identity;
@@ -19,7 +18,6 @@ namespace Harmony.Application.Features.Boards.Queries.SearchBoardUsers
         private readonly IBoardRepository _boardRepository;
         private readonly IUserService _userService;
         private readonly IStringLocalizer<SearchBoardUsersUsersHandler> _localizer;
-        private readonly IMapper _mapper;
         private readonly IResourceAccessService _resourceAccessService;
 
         public SearchBoardUsersUsersHandler(IUserBoardRepository userBoardRepository,
@@ -27,7 +25,6 @@ namespace Harmony.Application.Features.Boards.Queries.SearchBoardUsers
             IBoardRepository boardRepository,
             IUserService userService,
             IStringLocalizer<SearchBoardUsersUsersHandler> localizer,
-            IMapper mapper,
             IResourceAccessService resourceAccessService)
         {
             _resourceAccessService = resourceAccessService;
@@ -36,7 +33,6 @@ namespace Harmony.Application.Features.Boards.Queries.SearchBoardUsers
             _boardRepository = boardRepository;
             _userService = userService;
             _localizer = localizer;
-            _mapper = mapper;
         }
 
         public async Task<Result<List<SearchBoardUserResponse>>> Handle(SearchBoardUsersQuery request, CancellationToken cancellationToken)

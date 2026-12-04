@@ -4,7 +4,7 @@ using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Services.Management;
 
 namespace Harmony.Application.Features.Cards.Commands.UpdateBacklog
@@ -15,19 +15,16 @@ namespace Harmony.Application.Features.Cards.Commands.UpdateBacklog
         private readonly ICurrentUserService _currentUserService;
         private readonly ICardService _cardService;
         private readonly IStringLocalizer<UpdateBacklogCommandHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public UpdateBacklogCommandHandler(ICardRepository cardRepository,
             ICurrentUserService currentUserService,
             ICardService cardService,
-            IStringLocalizer<UpdateBacklogCommandHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<UpdateBacklogCommandHandler> localizer)
         {
             _cardRepository = cardRepository;
             _currentUserService = currentUserService;
             _cardService = cardService;
             _localizer = localizer;
-            _mapper = mapper;
         }
         public async Task<Result<bool>> Handle(UpdateBacklogCommand request, CancellationToken cancellationToken)
         {
@@ -64,7 +61,7 @@ namespace Harmony.Application.Features.Cards.Commands.UpdateBacklog
 
             if (dbResult > 0)
             {
-                var result = _mapper.Map<CardDto>(card);
+                var result = ManagementMapper.ToCardDto(card);
                 return await Result<bool>.SuccessAsync(true, _localizer["Issue Updated"]);
             }
 

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.DTO;
 using Harmony.Shared.Wrapper;
@@ -9,14 +9,11 @@ namespace Harmony.Application.Features.Boards.Queries.GetSprints
     public class GetSprintsHandler : IRequestHandler<GetSprintsQuery, PaginatedResult<SprintDto>>
     {
         private readonly ISprintRepository _sprintRepository;
-        private readonly IMapper _mapper;
 
         public GetSprintsHandler(
-            ISprintRepository sprintRepository,
-            IMapper mapper)
+            ISprintRepository sprintRepository)
         {
             _sprintRepository = sprintRepository;
-            _mapper = mapper;
         }
 
         public async Task<PaginatedResult<SprintDto>> Handle(GetSprintsQuery request, CancellationToken cancellationToken)
@@ -30,7 +27,7 @@ namespace Harmony.Application.Features.Boards.Queries.GetSprints
             var sprints = await _sprintRepository.SearchSprints(request.BoardId,
                  request.SearchTerm, request.PageNumber, request.PageSize, request.Statuses);
 
-            var result = _mapper.Map<List<SprintDto>>(sprints);
+            var result = ManagementMapper.ToSprintDtos(sprints);
 
             return PaginatedResult<SprintDto>
                 .Success(result, totalSprints, request.PageNumber, request.PageSize);

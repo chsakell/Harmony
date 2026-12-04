@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Management;
@@ -17,15 +17,13 @@ namespace Harmony.Application.Features.Workspaces.Queries.LoadWorkspace
         private readonly IBoardService _boardService;
         private readonly ICardActivityService _cardActivityService;
         private readonly IStringLocalizer<LoadWorkspaceHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public LoadWorkspaceHandler(IWorkspaceRepository workspaceRepository,
             IUserWorkspaceRepository userWorkspaceRepository,
             ICurrentUserService currentUserService,
             IBoardService boardService,
             ICardActivityService cardActivityService,
-            IStringLocalizer<LoadWorkspaceHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<LoadWorkspaceHandler> localizer)
         {
             _workspaceRepository = workspaceRepository;
             _userWorkspaceRepository = userWorkspaceRepository;
@@ -33,7 +31,6 @@ namespace Harmony.Application.Features.Workspaces.Queries.LoadWorkspace
             _boardService = boardService;
             _cardActivityService = cardActivityService;
             _localizer = localizer;
-            _mapper = mapper;
         }
 
         public async Task<IResult<List<BoardDto>>> Handle(LoadWorkspaceQuery request, CancellationToken cancellationToken)
@@ -50,7 +47,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.LoadWorkspace
             var boardInfos = await _boardService
                 .GetStatusForBoards(userBoards.Select(b => b.Id).ToList());
 
-            var result = _mapper.Map<List<BoardDto>>(boardInfos);
+            var result = ManagementMapper.ToBoardDtos(boardInfos);
 
             return await Result<List<BoardDto>>.SuccessAsync(result);
         }

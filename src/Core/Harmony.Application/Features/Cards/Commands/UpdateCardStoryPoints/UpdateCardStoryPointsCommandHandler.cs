@@ -3,7 +3,6 @@ using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
-using AutoMapper;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
@@ -19,21 +18,18 @@ public class UpdateCardStoryPointsCommandHandler : IRequestHandler<UpdateCardSto
     private readonly ICurrentUserService _currentUserService;
     private readonly INotificationsPublisher _notificationsPublisher;
     private readonly IStringLocalizer<UpdateCardStoryPointsCommandHandler> _localizer;
-    private readonly IMapper _mapper;
 
     public UpdateCardStoryPointsCommandHandler(ICardService cardService,
         ICardRepository cardRepository,
         ICurrentUserService currentUserService,
         INotificationsPublisher notificationsPublisher,
-        IStringLocalizer<UpdateCardStoryPointsCommandHandler> localizer,
-        IMapper mapper)
+        IStringLocalizer<UpdateCardStoryPointsCommandHandler> localizer)
     {
         _cardService = cardService;
         _cardRepository = cardRepository;
         _currentUserService = currentUserService;
         _notificationsPublisher = notificationsPublisher;
         _localizer = localizer;
-        _mapper = mapper;
     }
     public async Task<Result<bool>> Handle(UpdateCardStoryPointsCommand request, CancellationToken cancellationToken)
     {

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Identity;
@@ -17,21 +17,18 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetAllForUser
         private readonly IBoardService _boardService;
         private readonly IStringLocalizer<GetUserWorkspacesHandler> _localizer;
         private readonly IUserService _userService;
-        private readonly IMapper _mapper;
 
         public GetUserWorkspacesHandler(IWorkspaceRepository workspaceRepository,
             ICurrentUserService currentUserService,
             IBoardService boardService,
             IStringLocalizer<GetUserWorkspacesHandler> localizer,
-            IUserService userService,
-            IMapper mapper)
+            IUserService userService)
         {
             _workspaceRepository = workspaceRepository;
             _currentUserService = currentUserService;
             _boardService = boardService;
             _localizer = localizer;
             _userService = userService;
-            _mapper = mapper;
         }
 
         public async Task<IResult<List<WorkspaceDto>>> Handle(GetUserWorkspacesQuery request, CancellationToken cancellationToken)
@@ -60,7 +57,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetAllForUser
                 }
             }
 
-            var result = _mapper.Map<List<WorkspaceDto>>(userAccessWorkspaces.Data);
+            var result = ManagementMapper.ToWorkspaceDtos(userAccessWorkspaces.Data);
 
             return await Result<List<WorkspaceDto>>.SuccessAsync(result);
         }

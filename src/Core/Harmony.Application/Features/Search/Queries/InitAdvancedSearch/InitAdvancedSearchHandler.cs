@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.Contracts.Services.Management;
@@ -20,21 +20,18 @@ namespace Harmony.Application.Features.Search.Queries.InitAdvancedSearch
         private readonly ISearchService _searchService;
         private readonly IBoardService _boardService;
         private readonly IStringLocalizer<InitAdvancedSearchHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public InitAdvancedSearchHandler(ICurrentUserService currentUserService,
             IUserService userService,
             ISearchService searchService,
             IBoardService boardService,
-            IStringLocalizer<InitAdvancedSearchHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<InitAdvancedSearchHandler> localizer)
         {
             _currentUserService = currentUserService;
             _userService = userService;
             _searchService = searchService;
             _boardService = boardService;
             _localizer = localizer;
-            _mapper = mapper;
         }
 
         public async Task<IResult<InitAdvancedSearchResponse>> Handle(InitAdvancedSearchQuery request, CancellationToken cancellationToken)
@@ -47,7 +44,7 @@ namespace Harmony.Application.Features.Search.Queries.InitAdvancedSearch
             }
 
             var userBoards = await _boardService.GetUserBoards(null, userId);
-            var boards = _mapper.Map<List<BoardDto>>(userBoards);
+            var boards = ManagementMapper.ToBoardDtos(userBoards);
 
             var result = new InitAdvancedSearchResponse()
             {

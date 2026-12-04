@@ -3,7 +3,6 @@ using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
-using AutoMapper;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
@@ -24,15 +23,13 @@ namespace Harmony.Application.Features.Lists.Commands.ArchiveList
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly IListService _listService;
         private readonly ICacheService _cacheService;
-        private readonly IMapper _mapper;
 
         public ArchiveListCommandHandler(IBoardListRepository boardListRepository,
             ICurrentUserService currentUserService,
             IStringLocalizer<ArchiveListCommandHandler> localizer,
             INotificationsPublisher notificationsPublisher,
             IListService listService,
-            ICacheService cacheService,
-            IMapper mapper)
+            ICacheService cacheService)
         {
             _boardListRepository = boardListRepository;
             _currentUserService = currentUserService;
@@ -40,7 +37,6 @@ namespace Harmony.Application.Features.Lists.Commands.ArchiveList
             _notificationsPublisher = notificationsPublisher;
             _listService = listService;
             _cacheService = cacheService;
-            _mapper = mapper;
         }
         public async Task<Result<bool>> Handle(UpdateListStatusCommand request, CancellationToken cancellationToken)
         {

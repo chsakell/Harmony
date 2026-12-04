@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Features.Lists.Queries.GetBoardLists;
@@ -16,17 +16,14 @@ namespace Harmony.Application.Features.Lists.Queries.LoadBoardList
         private readonly IBoardListRepository _boardListRepository;
         private readonly ICurrentUserService _currentUserService;
         private readonly IStringLocalizer<GetBoardListHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public GetBoardListsHandler(IBoardListRepository boardListRepository,
             ICurrentUserService currentUserService,
-            IStringLocalizer<GetBoardListHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<GetBoardListHandler> localizer)
         {
             _boardListRepository = boardListRepository;
             _currentUserService = currentUserService;
             _localizer = localizer;
-            _mapper = mapper;
         }
 
         public async Task<IResult<List<GetBoardListResponse>>> Handle(GetBoardListsQuery request, CancellationToken cancellationToken)
@@ -41,7 +38,7 @@ namespace Harmony.Application.Features.Lists.Queries.LoadBoardList
 
             var cards = await _boardListRepository.GetBoardLists(request.BoardId);
 
-            var result = _mapper.Map<List<GetBoardListResponse>>(cards);
+            var result = ManagementMapper.ToGetBoardListResponses(cards);
 
 
             return await Result<List<GetBoardListResponse>>.SuccessAsync(result);

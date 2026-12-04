@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Harmony.Application.Constants;
+﻿using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Authorization;
@@ -22,7 +21,6 @@ namespace Harmony.Application.Features.Boards.Queries.GetBoardUsers
         private readonly IUserService _userService;
         private readonly ICacheService _cacheService;
         private readonly IStringLocalizer<GetBoardUsersHandler> _localizer;
-        private readonly IMapper _mapper;
         private readonly IResourceAccessService _resourceAccessService;
 
         public GetBoardUsersHandler(IUserBoardRepository userBoardRepository,
@@ -31,7 +29,6 @@ namespace Harmony.Application.Features.Boards.Queries.GetBoardUsers
             IUserService userService,
             ICacheService cacheService,
             IStringLocalizer<GetBoardUsersHandler> localizer,
-            IMapper mapper,
             IResourceAccessService resourceAccessService)
         {
             _resourceAccessService = resourceAccessService;
@@ -41,7 +38,6 @@ namespace Harmony.Application.Features.Boards.Queries.GetBoardUsers
             _userService = userService;
             _cacheService = cacheService;
             _localizer = localizer;
-            _mapper = mapper;
         }
 
         public async Task<Result<List<UserBoardResponse>>> Handle(GetBoardUsersQuery request, CancellationToken cancellationToken)

@@ -3,7 +3,6 @@ using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
-using AutoMapper;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Domain.Enums;
 using Harmony.Application.Helpers;
@@ -24,7 +23,6 @@ public class UpdateCardDatesCommandHandler : IRequestHandler<UpdateCardDatesComm
     private readonly INotificationsPublisher _notificationsPublisher;
     private readonly IBoardService _boardService;
     private readonly IStringLocalizer<UpdateCardDatesCommandHandler> _localizer;
-    private readonly IMapper _mapper;
 
     public UpdateCardDatesCommandHandler(ICardService cardService,
         ICardRepository cardRepository,
@@ -32,8 +30,7 @@ public class UpdateCardDatesCommandHandler : IRequestHandler<UpdateCardDatesComm
         ICardActivityService cardActivityService,
         INotificationsPublisher notificationsPublisher,
         IBoardService boardService,
-        IStringLocalizer<UpdateCardDatesCommandHandler> localizer,
-        IMapper mapper)
+        IStringLocalizer<UpdateCardDatesCommandHandler> localizer)
     {
         _cardService = cardService;
         _cardRepository = cardRepository;
@@ -42,7 +39,6 @@ public class UpdateCardDatesCommandHandler : IRequestHandler<UpdateCardDatesComm
         _notificationsPublisher = notificationsPublisher;
         _boardService = boardService;
         _localizer = localizer;
-        _mapper = mapper;
     }
     public async Task<Result<bool>> Handle(UpdateCardDatesCommand request, CancellationToken cancellationToken)
     {

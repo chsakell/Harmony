@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.DTO;
@@ -12,14 +12,11 @@ namespace Harmony.Infrastructure.Services.Management
     public class SprintService : ISprintService
     {
         private readonly ISprintRepository _sprintRepository;
-        private readonly IMapper _mapper;
         private readonly ICardRepository _cardRepository;
 
-        public SprintService(ISprintRepository sprintRepository, IMapper mapper,
-                                ICardRepository cardRepository)
+        public SprintService(ISprintRepository sprintRepository, ICardRepository cardRepository)
         {
             _sprintRepository = sprintRepository;
-            _mapper = mapper;
             _cardRepository = cardRepository;
         }
 
@@ -112,7 +109,7 @@ namespace Harmony.Infrastructure.Services.Management
             result.IssuesOverviewReport = issuesOverviewReport;
             result.TotalStoryPoints = totalStoryPoints;
             result.RemainingStoryPoints = remainingStoryPoints;
-            result.Sprint = _mapper.Map<SprintDto>(sprint);
+            result.Sprint = ManagementMapper.ToSprintDto(sprint);
 
             return result;
         }

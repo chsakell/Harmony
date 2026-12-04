@@ -5,7 +5,7 @@ using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Features.Cards.Commands.CreateCheckListItem;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Domain.Enums;
@@ -28,15 +28,13 @@ namespace Harmony.Application.Features.Cards.Commands.CreateChecklist
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly IStringLocalizer<CreateChecklistCommandHandler> _localizer;
         private readonly ICardSummaryService _cardSummaryService;
-        private readonly IMapper _mapper;
 
         public CreateCheckListItemCommandHandler(ICheckListItemRepository checkListItemRepository,
             ICurrentUserService currentUserService,
             ICheckListRepository checklistRepository,
             INotificationsPublisher notificationsPublisher,
             IStringLocalizer<CreateChecklistCommandHandler> localizer,
-            ICardSummaryService cardSummaryService,
-            IMapper mapper)
+            ICardSummaryService cardSummaryService)
         {
             _checkListItemRepository = checkListItemRepository;
             _currentUserService = currentUserService;
@@ -44,7 +42,6 @@ namespace Harmony.Application.Features.Cards.Commands.CreateChecklist
             _notificationsPublisher = notificationsPublisher;
             _localizer = localizer;
             _cardSummaryService = cardSummaryService;
-            _mapper = mapper;
         }
         public async Task<Result<CheckListItemDto>> Handle(CreateCheckListItemCommand request, CancellationToken cancellationToken)
         {
@@ -82,7 +79,7 @@ namespace Harmony.Application.Features.Cards.Commands.CreateChecklist
                     }
                 });
 
-                var result = _mapper.Map<CheckListItemDto>(newItem);
+                var result = ManagementMapper.ToCheckListItemDto(newItem);
 
                 var message = new CardItemAddedMessage(request.BoardId, request.CardId);
 

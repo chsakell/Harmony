@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Harmony.Application.Contracts.Services;
+﻿using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.Contracts.Services.Search;
@@ -20,21 +19,18 @@ namespace Harmony.Application.Features.Search.Queries.GlobalSearch
         private readonly ISearchService _searchService;
         private readonly IBoardService _boardService;
         private readonly IStringLocalizer<GlobalSearchHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public GlobalSearchHandler(ICurrentUserService currentUserService,
             IUserService userService,
             ISearchService searchService,
             IBoardService boardService,
-            IStringLocalizer<GlobalSearchHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<GlobalSearchHandler> localizer)
         {
             _currentUserService = currentUserService;
             _userService = userService;
             _searchService = searchService;
             _boardService = boardService;
             _localizer = localizer;
-            _mapper = mapper;
         }
 
         public async Task<IResult<List<SearchableCard>>> Handle(GlobalSearchQuery request, CancellationToken cancellationToken)

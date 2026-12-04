@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Harmony.Application.Constants;
+﻿using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
@@ -22,21 +21,18 @@ namespace Harmony.Application.Features.Cards.Commands.RemoveCardAttachment
     public class RemoveCardAttachmentCommandHandler : IRequestHandler<RemoveCardAttachmentCommand, Result<RemoveCardAttachmentResponse>>
     {
         private readonly ICurrentUserService _currentUserService;
-        private readonly IMapper _mapper;
         private readonly IBoardService _boardService;
         private readonly ICardSummaryService _cardSummaryService;
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly ICardRepository _cardRepository;
 
         public RemoveCardAttachmentCommandHandler(ICurrentUserService currentUserService,
-            IMapper mapper,
             IBoardService boardService,
             ICardSummaryService cardSummaryService,
             INotificationsPublisher notificationsPublisher,
             ICardRepository cardRepository)
         {
             _currentUserService = currentUserService;
-            _mapper = mapper;
             _boardService = boardService;
             _cardSummaryService = cardSummaryService;
             _notificationsPublisher = notificationsPublisher;

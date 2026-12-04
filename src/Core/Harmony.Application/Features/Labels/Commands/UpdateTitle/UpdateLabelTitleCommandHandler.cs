@@ -3,7 +3,6 @@ using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
-using AutoMapper;
 
 namespace Harmony.Application.Features.Labels.Commands.UpdateTitle
 {
@@ -12,17 +11,14 @@ namespace Harmony.Application.Features.Labels.Commands.UpdateTitle
         private readonly IBoardLabelRepository _boardLabelRepository;
         private readonly ICurrentUserService _currentUserService;
         private readonly IStringLocalizer<UpdateLabelTitleCommandHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public UpdateLabelTitleCommandHandler(IBoardLabelRepository boardLabelRepository,
             ICurrentUserService currentUserService,
-            IStringLocalizer<UpdateLabelTitleCommandHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<UpdateLabelTitleCommandHandler> localizer)
         {
             _boardLabelRepository = boardLabelRepository;
             _currentUserService = currentUserService;
             _localizer = localizer;
-            _mapper = mapper;
         }
         public async Task<IResult> Handle(UpdateLabelTitleCommand request, CancellationToken cancellationToken)
         {

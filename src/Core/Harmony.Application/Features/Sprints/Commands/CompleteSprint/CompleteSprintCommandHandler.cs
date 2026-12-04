@@ -5,7 +5,6 @@ using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Domain.Enums;
-using AutoMapper;
 using Harmony.Application.Features.Cards.Commands.MoveToBacklog;
 using Harmony.Application.Features.Boards.Commands.CreateSprint;
 using Harmony.Application.Features.Cards.Commands.MoveToSprint;
@@ -19,7 +18,6 @@ namespace Harmony.Application.Features.Sprints.Commands.CompleteSprint
     {
         private readonly ICurrentUserService _currentUserService;
         private readonly ISprintRepository _sprintRepository;
-        private readonly IMapper _mapper;
         private readonly IMediator _mediator;
         private readonly IBoardRepository _boardRepository;
         private readonly ICardRepository _cardRepository;
@@ -27,7 +25,6 @@ namespace Harmony.Application.Features.Sprints.Commands.CompleteSprint
 
         public CompleteSprintCommandHandler(ICurrentUserService currentUserService,
             ISprintRepository sprintRepository,
-            IMapper mapper,
             IMediator mediator,
             IBoardRepository boardRepository,
             ICardRepository cardRepository,
@@ -35,7 +32,6 @@ namespace Harmony.Application.Features.Sprints.Commands.CompleteSprint
         {
             _currentUserService = currentUserService;
             _sprintRepository = sprintRepository;
-            _mapper = mapper;
             _mediator = mediator;
             _boardRepository = boardRepository;
             _cardRepository = cardRepository;

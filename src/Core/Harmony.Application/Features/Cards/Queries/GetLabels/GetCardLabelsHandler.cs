@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
@@ -18,21 +18,18 @@ namespace Harmony.Application.Features.Cards.Queries.GetLabels
         private readonly IBoardLabelRepository _boardLabelRepository;
         private readonly ICardLabelRepository _cardLabelRepository;
         private readonly IStringLocalizer<GetCardLabelsHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public GetCardLabelsHandler(ICardRepository cardRepository,
             ICurrentUserService currentUserService,
             IBoardLabelRepository boardLabelRepository,
             ICardLabelRepository cardLabelRepository,
-            IStringLocalizer<GetCardLabelsHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<GetCardLabelsHandler> localizer)
         {
             _cardRepository = cardRepository;
             _currentUserService = currentUserService;
             _boardLabelRepository = boardLabelRepository;
             _cardLabelRepository = cardLabelRepository;
             _localizer = localizer;
-            _mapper = mapper;
         }
 
         public async Task<IResult<List<LabelDto>>> Handle(GetCardLabelsQuery request, CancellationToken cancellationToken)
@@ -54,7 +51,7 @@ namespace Harmony.Application.Features.Cards.Queries.GetLabels
 
             foreach (var label in boardLabels)
             {
-                labels.Add(_mapper.Map<LabelDto>(label));
+                labels.Add(ManagementMapper.ToLabelDto(label));
             }
 
             foreach (var cardLabel in cardLabels)
