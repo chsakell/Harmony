@@ -3,7 +3,7 @@ using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Services.Management;
 
 namespace Harmony.Application.Features.Cards.Commands.MoveToSprint
@@ -15,16 +15,14 @@ namespace Harmony.Application.Features.Cards.Commands.MoveToSprint
     {
         private readonly ICurrentUserService _currentUserService;
         private readonly ICardService _cardService;
-        private readonly IMapper _mapper;
         private readonly IStringLocalizer<MoveToSprintCommandHandler> _localizer;
 
         public MoveToSprintCommandHandler(ICurrentUserService currentUserService,
             ICardService cardService,
-            IMapper mapper, IStringLocalizer<MoveToSprintCommandHandler> localizer)
+            IStringLocalizer<MoveToSprintCommandHandler> localizer)
         {
             _currentUserService = currentUserService;
             _cardService = cardService;
-            _mapper = mapper;
             _localizer = localizer;
         }
         public async Task<IResult<List<CardDto>>> Handle(MoveToSprintCommand request, CancellationToken cancellationToken)
@@ -40,7 +38,7 @@ namespace Harmony.Application.Features.Cards.Commands.MoveToSprint
 
             if (operationResult.Succeeded)
             {
-                var result = _mapper.Map<List<CardDto>>(operationResult.Data);
+                var result = ManagementMapper.ToCardDtos(operationResult.Data);
 
                 return await Result<List<CardDto>>.SuccessAsync(result, "Cards moved successfully");
             }

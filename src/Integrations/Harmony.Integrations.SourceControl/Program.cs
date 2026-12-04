@@ -1,7 +1,6 @@
 using Harmony.Application.Configurations;
 using Harmony.Application.Extensions;
 using Harmony.Application.Features.SourceControl.Commands.CreateBranch;
-using Harmony.Application.SourceControl.Mappings;
 using Harmony.Automations.Extensions;
 using Harmony.Integrations.SourceControl.Configurations;
 using Harmony.Integrations.SourceControl.Extensions;
@@ -12,7 +11,6 @@ using Harmony.Logging;
 using Harmony.Messaging;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
-using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,8 +36,6 @@ builder.Services.AddMongoDb(builder.Configuration);
 builder.Services.Configure<BrokerConfiguration>(builder.Configuration.GetSection("BrokerConfiguration"));
 builder.Services.AddMessaging(builder.Configuration);
 
-//builder.Services.AddAutoMapper(Assembly.GetExecutingAssembly());
-builder.Services.AddAutoMapper(typeof(SourceControlProfile).Assembly);
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(CreateBranchCommand).Assembly));
 
 // GitHub webhooks: the secret that signs deliveries, and one lock per repository

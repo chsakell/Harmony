@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.DTO;
 using Harmony.Application.Extensions;
@@ -13,13 +13,10 @@ namespace Harmony.Application.Features.Boards.Queries.GetWorkItems
     public class GetWorkItemsHandler : IRequestHandler<GetWorkItemsQuery, PaginatedResult<CardDto>>
     {
         private readonly ICardRepository _cardRepository;
-        private readonly IMapper _mapper;
 
-        public GetWorkItemsHandler(ICardRepository cardRepository,
-            IMapper mapper)
+        public GetWorkItemsHandler(ICardRepository cardRepository)
         {
             _cardRepository = cardRepository;
-            _mapper = mapper;
         }
 
         public async Task<PaginatedResult<CardDto>> Handle(GetWorkItemsQuery request, CancellationToken cancellationToken)
@@ -63,7 +60,7 @@ namespace Harmony.Application.Features.Boards.Queries.GetWorkItems
                     .Take(request.PageSize)
                 .ToListAsync();
 
-            var result = _mapper.Map<List<CardDto>>(cards);
+            var result = ManagementMapper.ToCardDtos(cards);
 
             return PaginatedResult<CardDto>
                 .Success(result, totalCards, request.PageNumber, request.PageSize);

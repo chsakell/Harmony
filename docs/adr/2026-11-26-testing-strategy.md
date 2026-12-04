@@ -63,6 +63,7 @@ Forces:
   - The documented test command changes to `dotnet test --solution Harmony.slnx`, and the old positional form no longer applies. Contributors and CI (R-02) must use the new one.
   - Every future test project must support MTP. That rules out tools that work only with VSTest.
   - The unmapped-member baseline guard (spec FR-016, FR-017) is specific to AutoMapper and will be removed or replaced by R-14.
+    - *Note (2026-12-04, #46):* replaced. Mapperly makes an unmapped destination member a build error, `UnmappedMemberTests` checks the members left unmapped on purpose, and the guard's three tests are retired ([2026-12-04 ADR](2026-12-04-source-generated-mapping-and-dispatch.md)).
 - **Follow-up work:**
   - R-01 updates AGENTS.md (the Test command) and the overview's Known issues and Decision index.
   - R-02 runs the new command in CI and uploads the Cobertura and test results.

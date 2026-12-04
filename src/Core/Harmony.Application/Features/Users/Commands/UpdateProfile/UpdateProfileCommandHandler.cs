@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Harmony.Application.Contracts.Services;
+﻿using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Account;
 using Harmony.Application.Requests.Identity;
 using Harmony.Shared.Wrapper;
@@ -16,8 +15,7 @@ namespace Harmony.Application.Features.Users.Commands.UpdateProfile
         private readonly ICurrentUserService _currentUserService;
 
         public UpdateProfileCommandHandler(IAccountService accountService,
-            ICurrentUserService currentUserService,
-            IMapper mapper)
+            ICurrentUserService currentUserService)
         {
             _accountService = accountService;
             _currentUserService = currentUserService;
@@ -36,7 +34,7 @@ namespace Harmony.Application.Features.Users.Commands.UpdateProfile
                         PhoneNumber = command.PhoneNumber
                     }, userId);
 
-            if(updateResult.Succeeded)
+            if (updateResult.Succeeded)
             {
                 return Result<UpdateProfileResponse>.Success(new UpdateProfileResponse(), "Profile updated");
             }

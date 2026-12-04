@@ -5,7 +5,7 @@ using Harmony.Domain.Entities;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Services.Search;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Notifications.SearchIndex;
@@ -29,7 +29,6 @@ namespace Harmony.Application.Features.Cards.Commands.CreateCard
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly ICardSummaryService _cardSummaryService;
         private readonly IStringLocalizer<CreateCardCommandHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public CreateCardCommandHandler(ICardRepository cardRepository,
             ICurrentUserService currentUserService,
@@ -37,8 +36,7 @@ namespace Harmony.Application.Features.Cards.Commands.CreateCard
             IBoardService boardService,
             INotificationsPublisher notificationsPublisher,
             ICardSummaryService cardSummaryService,
-            IStringLocalizer<CreateCardCommandHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<CreateCardCommandHandler> localizer)
         {
             _cardRepository = cardRepository;
             _currentUserService = currentUserService;
@@ -47,7 +45,6 @@ namespace Harmony.Application.Features.Cards.Commands.CreateCard
             _notificationsPublisher = notificationsPublisher;
             _cardSummaryService = cardSummaryService;
             _localizer = localizer;
-            _mapper = mapper;
         }
         public async Task<Result<CardDto>> Handle(CreateCardCommand request, CancellationToken cancellationToken)
         {
@@ -102,7 +99,7 @@ namespace Harmony.Application.Features.Cards.Commands.CreateCard
                         SerialKey = $"{board.Key}-{card.SerialNumber}"
                     }, board.IndexName);
 
-                var result = _mapper.Map<CardDto>(card);
+                var result = ManagementMapper.ToCardDto(card);
 
                 var cardCreatedNotification = new CardCreatedMessage(board.Id, result, userId);
 

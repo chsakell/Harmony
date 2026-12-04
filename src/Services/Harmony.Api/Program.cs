@@ -7,7 +7,6 @@ using Harmony.Api.Filters;
 using Harmony.Api.Services.gRPC;
 using Harmony.Application.Configurations;
 using System.Reflection;
-using Harmony.Api.Mappings;
 using Harmony.Logging;
 using Serilog;
 using Harmony.Persistence.DbContext;
@@ -62,7 +61,6 @@ builder.Services.AddCurrentUserService();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.RegisterSwagger();
-builder.Services.AddInfrastructureMappings();
 builder.Services.AddSqlServerRepositories();
 builder.Services.AddIdentityServices();
 builder.Services.AddApplicationSettings(builder.Configuration);
@@ -74,7 +72,6 @@ builder.Services.AddSignalR();
 builder.Services.AddClientNotificationService();
 builder.Services.AddApplicationLayer();
 
-builder.Services.AddAutoMapper(Assembly.GetExecutingAssembly(), typeof(AutomationProfile).Assembly);
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
 
 builder.Services.AddApplicationServices();
@@ -135,9 +132,12 @@ else
 app.UseHttpsRedirection();
 
 app.UseStaticFiles();
+// UploadService saves uploads under the same folder. A fresh clone or a container has none yet, and
+// PhysicalFileProvider throws for a folder that does not exist (#48).
+var filesFolder = Directory.CreateDirectory(Path.Combine(Directory.GetCurrentDirectory(), "Files")).FullName;
 app.UseStaticFiles(new StaticFileOptions
 {
-    FileProvider = new PhysicalFileProvider(Path.Combine(Directory.GetCurrentDirectory(), @"Files")),
+    FileProvider = new PhysicalFileProvider(filesFolder),
     RequestPath = new PathString("/Files")
 });
 

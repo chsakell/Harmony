@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Contracts.Repositories;
@@ -26,7 +26,6 @@ namespace Harmony.Application.Features.Cards.Commands.CreateLink
     {
         private readonly ILinkRepository _linkRepository;
         private readonly IStringLocalizer<CreateLinkCommandHandler> _localizer;
-        private readonly IMapper _mapper;
         private readonly ICardRepository _cardRepository;
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly ICardSummaryService _cardSummaryService;
@@ -34,7 +33,6 @@ namespace Harmony.Application.Features.Cards.Commands.CreateLink
 
         public CreateLinkCommandHandler(ILinkRepository linkRepository,
             IStringLocalizer<CreateLinkCommandHandler> localizer,
-            IMapper mapper,
             ICardRepository cardRepository,
             INotificationsPublisher notificationsPublisher,
             ICardSummaryService cardSummaryService,
@@ -42,7 +40,6 @@ namespace Harmony.Application.Features.Cards.Commands.CreateLink
         {
             _linkRepository = linkRepository;
             _localizer = localizer;
-            _mapper = mapper;
             _cardRepository = cardRepository;
             _notificationsPublisher = notificationsPublisher;
             _cardSummaryService = cardSummaryService;
@@ -85,7 +82,7 @@ namespace Harmony.Application.Features.Cards.Commands.CreateLink
 
             var link = await _linkRepository.GetLink(request.SourceCardId, request.TargetCardId.Value, request.Type);
 
-            if(link != null)
+            if (link != null)
             {
                 return Result<LinkDetailsDto>.Fail($"{request.Type.GetDescription()} linking already existing for this card");
             }
@@ -93,21 +90,21 @@ namespace Harmony.Application.Features.Cards.Commands.CreateLink
             result.SourceCardId = sourceCard.Id;
             result.SourceCardTitle = sourceCard.Title;
             result.SourceCardSerialKey = $"{sourceCard.IssueType.Board.Key}-{sourceCard.SerialNumber}";
-            result.SourceCardBoard = _mapper.Map<BoardDto>(sourceCard.IssueType.Board);
+            result.SourceCardBoard = ManagementMapper.ToBoardDto(sourceCard.IssueType.Board);
             result.TargetCardId = targetCard.Id;
             result.TargetCardTitle = targetCard.Title;
             result.TargetCardSerialKey = $"{targetCard.IssueType.Board.Key}-{targetCard.SerialNumber}";
-            result.TargetCardBoard = _mapper.Map<BoardDto>(targetCard.IssueType.Board);
+            result.TargetCardBoard = ManagementMapper.ToBoardDto(targetCard.IssueType.Board);
             result.Type = request.Type;
 
             counterPartResult.SourceCardId = targetCard.Id;
             counterPartResult.SourceCardTitle = targetCard.Title;
             counterPartResult.SourceCardSerialKey = $"{targetCard.IssueType.Board.Key}-{targetCard.SerialNumber}";
-            counterPartResult.SourceCardBoard = _mapper.Map<BoardDto>(targetCard.IssueType.Board);
+            counterPartResult.SourceCardBoard = ManagementMapper.ToBoardDto(targetCard.IssueType.Board);
             counterPartResult.TargetCardId = sourceCard.Id;
             counterPartResult.TargetCardTitle = sourceCard.Title;
             counterPartResult.TargetCardSerialKey = $"{sourceCard.IssueType.Board.Key}-{sourceCard.SerialNumber}";
-            counterPartResult.TargetCardBoard = _mapper.Map<BoardDto>(sourceCard.IssueType.Board);
+            counterPartResult.TargetCardBoard = ManagementMapper.ToBoardDto(sourceCard.IssueType.Board);
             counterPartResult.Type = request.Type.GetCounterPart() ?? request.Type;
 
             var counterPartLinkType = request.Type.GetCounterPart();
@@ -150,13 +147,13 @@ namespace Harmony.Application.Features.Cards.Commands.CreateLink
                 });
 
                 result.Id = sourceLink.Id;
-                if(targetLink != null)
+                if (targetLink != null)
                 {
                     counterPartResult.Id = targetLink.Id;
                 }
-                
+
                 await _notificationsPublisher.PublishMessageAsync(LinkMessageExtensions.GetCreateMessageFromLink(result),
-                    NotificationType.CardLinkCreated, 
+                    NotificationType.CardLinkCreated,
                     routingKey: BrokerConstants.RoutingKeys.SignalR);
 
                 await _notificationsPublisher.PublishMessageAsync(LinkMessageExtensions.GetCreateMessageFromLink(counterPartResult),

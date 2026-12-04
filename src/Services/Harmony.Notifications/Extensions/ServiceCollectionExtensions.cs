@@ -4,7 +4,6 @@ using Hangfire.PostgreSql;
 using Harmony.Application.Configurations;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Application.Contracts.Services.Management;
-using Harmony.Infrastructure.Mappings;
 using Harmony.Infrastructure.Services.Identity;
 using Harmony.Infrastructure.Services.Management;
 using Harmony.Notifications.Contracts.Notifications.Email;
@@ -30,7 +29,6 @@ namespace Harmony.Notifications.Extensions
         {
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IBoardService, BoardService>();
-            services.AddAutoMapper(typeof(UserProfile).Assembly);
 
             return services;
         }

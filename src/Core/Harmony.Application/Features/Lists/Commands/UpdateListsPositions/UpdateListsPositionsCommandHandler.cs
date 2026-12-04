@@ -3,7 +3,7 @@ using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Features.Boards.Commands.Create;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
@@ -18,19 +18,16 @@ namespace Harmony.Application.Features.Lists.Commands.UpdateListsPositions
         private readonly ICurrentUserService _currentUserService;
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly IStringLocalizer<CreateBoardCommandHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public UpdateListsPositionsCommandHandler(IBoardListRepository boardListRepository,
             ICurrentUserService currentUserService,
             INotificationsPublisher notificationsPublisher,
-            IStringLocalizer<CreateBoardCommandHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<CreateBoardCommandHandler> localizer)
         {
             _boardListRepository = boardListRepository;
             _currentUserService = currentUserService;
             _notificationsPublisher = notificationsPublisher;
             _localizer = localizer;
-            _mapper = mapper;
         }
         public async Task<Result<UpdateListsPositionsResponse>> Handle(UpdateListsPositionsCommand request, CancellationToken cancellationToken)
         {
@@ -53,7 +50,7 @@ namespace Harmony.Application.Features.Lists.Commands.UpdateListsPositions
 
             if (dbResult > 0)
             {
-                var result = _mapper.Map<UpdateListsPositionsResponse>(request);
+                var result = ManagementMapper.ToUpdateListsPositionsResponse(request);
 
                 var message = new BoardListsPositionsChangedMessage(request.BoardId, result.ListPositions);
 

@@ -41,7 +41,7 @@
 | [R-11](#r-11-identity-and-token-hardening) | Identity and token hardening | security | M | high | R-04 | [#44](https://github.com/chsakell/Harmony/issues/44) | done |
 | [R-12](#r-12-github-webhook-signature-and-locking) | GitHub webhook signature and locking | security | S | high | R-01 | [#40](https://github.com/chsakell/Harmony/issues/40) | done |
 | [R-13](#r-13-safe-file-uploads) | Safe file uploads | security | M | high | R-04 | | todo |
-| [R-14](#r-14-replace-automapper) | Replace AutoMapper | security | M +ADR | | R-01 | | todo |
+| [R-14](#r-14-replace-automapper-and-mediatr) | Replace AutoMapper and MediatR | security | M +ADR | | R-01 | [#46](https://github.com/chsakell/Harmony/issues/46) | in progress |
 | **Phase 2: Make what exists correct** | | | | | | | |
 | [R-15](#r-15-backlog-reorder-moves-cards-on-every-board) | Backlog reorder moves cards on every board | bug | S | | R-01 | [#11](https://github.com/chsakell/Harmony/issues/11) | done |
 | [R-16](#r-16-card-search-returns-nothing-without-an-excluded-card) | Card search returns nothing without an excluded card | bug | S | | R-01 | [#17](https://github.com/chsakell/Harmony/issues/17) | done |
@@ -273,7 +273,7 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
   - `src/Services/Harmony.Api/Controllers/Content/FilesController.cs`
 - **Notes:** Changes the upload API contract, so the Blazor client changes too.
 
-### R-14 Replace AutoMapper
+### R-14 Replace AutoMapper and MediatR
 
 - **Problem:** AutoMapper 14.0.0 has a high-severity advisory (NU1903). The fixed versions need a commercial licence.
 - **Outcome:** Mapping uses a free, source-generated mapper (Mapperly), AutoMapper is removed from `Directory.Packages.props`, and the build has no NU1903 warning.
@@ -281,7 +281,7 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
 - **Notes:**
   - ADR to close the open licence decision.
   - Keep the R-01 mapping test as the safety net.
-  - MediatR is pinned at its last open-source version (12.5.0); note this in the same ADR.
+  - MediatR is pinned at its last open-source version (12.5.0). Scope widened on 2026-12-04 (#46): MediatR is replaced too, by Mediator (source-generated, MIT), in a second pull request. Both choices go in the same ADR. See [spec #46](features/46-replace-automapper/spec.md).
 
 ## Phase 2: Make what exists correct
 
@@ -539,7 +539,6 @@ Recorded so they are not lost. Promote one into the list when its turn comes.
   - The card key is not found when followed by `.` or `,`. The GitHub integration reads keys from branch and ref names, so a branch such as `feature/HAR-42.fix` links no card (`CardHelper.GetSerialKey`, FR-007). Related defects in the same routine: #7. Pinned by `CardHelperGetSerialKeyTests.GetSerialKey_KeyFollowedByPeriod_ReturnsNull_KnownIssue`.
   - Card key extraction throws on null text (`CardHelper.GetSerialKey`, FR-007). Pinned by `CardHelperGetSerialKeyTests.GetSerialKey_NullText_Throws_KnownIssue`.
   - The issue-type filter throws on an issue type with no summary (`IssueTypeExtensions.Normal`, FR-012). Pinned by `IssueTypeExtensionsTests.Normal_TypeWithoutSummary_Throws_KnownIssue`.
-  - The `CardDto → CardCreatedMessage` mapping is never used, because both handlers construct the message directly. Remove it in R-14. There is no behaviour to pin, so it has no test.
 - **Known defects found by R-03:** each behaviour defect is pinned by the `_KnownIssue` test named on its line in `Harmony.Infrastructure.IntegrationTests`, on both providers. The fix changes that test on purpose. See [spec #19](features/19-integration-test-harness/spec.md), Flagged concern 5.
   - Workspace card search is case-sensitive on PostgreSQL: `CardService.SearchWorkspaceCards` matches titles with `Contains`, so each server's default collation applies; on PostgreSQL the term `login` does not find `Fix Login` (FR-042). Needs its own item. Pinned by `CardServiceSearchTests.SearchWorkspaceCards_TermDiffersInCase_CaseInsensitiveOnSqlServerOnly_KnownIssue`, which asserts "found" on SQL Server and "not found" on PostgreSQL.
   - Loading a board ignores the cards-per-list limit (FR-030). Belongs to R-22, where it is noted. Pinned by `BoardServiceLoadBoardTests.LoadBoard_CardsPerListLimit_ReturnsAllCards_KnownIssue`.

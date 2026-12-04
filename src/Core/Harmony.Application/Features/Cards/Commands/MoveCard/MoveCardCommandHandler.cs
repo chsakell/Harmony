@@ -3,7 +3,7 @@ using Harmony.Shared.Wrapper;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.Contracts.Messaging;
 using MediatR;
@@ -23,15 +23,13 @@ public class MoveCardCommandHandler : IRequestHandler<MoveCardCommand, Result<Ca
     private readonly ICurrentUserService _currentUserService;
     private readonly IBoardService _boardService;
     private readonly IStringLocalizer<MoveCardCommandHandler> _localizer;
-    private readonly IMapper _mapper;
 
     public MoveCardCommandHandler(ICardService cardService,
         ICardRepository cardRepository,
         INotificationsPublisher notificationsPublisher,
         ICurrentUserService currentUserService,
         IBoardService boardService,
-        IStringLocalizer<MoveCardCommandHandler> localizer,
-        IMapper mapper)
+        IStringLocalizer<MoveCardCommandHandler> localizer)
     {
         _cardService = cardService;
         _cardRepository = cardRepository;
@@ -39,7 +37,6 @@ public class MoveCardCommandHandler : IRequestHandler<MoveCardCommand, Result<Ca
         _currentUserService = currentUserService;
         _boardService = boardService;
         _localizer = localizer;
-        _mapper = mapper;
     }
     public async Task<Result<CardDto>> Handle(MoveCardCommand request, CancellationToken cancellationToken)
     {
@@ -85,7 +82,7 @@ public class MoveCardCommandHandler : IRequestHandler<MoveCardCommand, Result<Ca
                     await _notificationsPublisher.PublishMessageAsync(cardMovedNotification,
                         NotificationType.CardMoved, routingKey: BrokerConstants.RoutingKeys.Automation);
 
-                    var result = _mapper.Map<CardDto>(card);
+                    var result = ManagementMapper.ToCardDto(card);
 
                     return await Result<CardDto>.SuccessAsync(result);
                 }
@@ -119,7 +116,7 @@ public class MoveCardCommandHandler : IRequestHandler<MoveCardCommand, Result<Ca
                 await _cardRepository.Update(card);
             }
 
-            var result = _mapper.Map<CardDto>(card);
+            var result = ManagementMapper.ToCardDto(card);
 
             if (previousBoardListId != request.ListId)
             {

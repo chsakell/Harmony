@@ -3,7 +3,6 @@
 // - Stub only what the handler reads; assert the result and every outgoing call that matters.
 // - The localizer echoes its key, so failure messages are readable in test output.
 
-using AutoMapper;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Contracts.Repositories;
@@ -39,7 +38,6 @@ namespace Harmony.Application.UnitTests.Features.Cards
         private readonly ICardActivityService _cardActivityService = Substitute.For<ICardActivityService>();
         private readonly ISearchService _searchService = Substitute.For<ISearchService>();
         private readonly INotificationsPublisher _notificationsPublisher = Substitute.For<INotificationsPublisher>();
-        private readonly IMapper _mapper = Substitute.For<IMapper>();
         private readonly IBoardService _boardService = Substitute.For<IBoardService>();
         private readonly IStringLocalizer<UpdateCardTitleCommandHandler> _localizer =
             Substitute.For<IStringLocalizer<UpdateCardTitleCommandHandler>>();
@@ -58,7 +56,7 @@ namespace Harmony.Application.UnitTests.Features.Cards
             _boardService.GetBoardInfo(_boardId).Returns(new BoardInfo { Id = _boardId, IndexName = IndexName });
 
             _handler = new UpdateCardTitleCommandHandler(_cardRepository, _currentUserService, _cardActivityService,
-                _searchService, _notificationsPublisher, _mapper, _boardService, _localizer);
+                _searchService, _notificationsPublisher, _boardService, _localizer);
         }
 
         [Theory]

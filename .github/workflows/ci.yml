@@ -25,7 +25,7 @@ env:
   # reported by a clean `dotnet build Harmony.slnx` on ubuntu-latest. See Known issues in docs/architecture/overview.md.
   # Lower it when warnings are fixed. Raise it only in a dedicated pull request that explains why,
   # for example when an SDK update adds warnings that cannot be fixed in the same change.
-  WARNING_BASELINE: 585
+  WARNING_BASELINE: 576
 
 jobs:
   build:

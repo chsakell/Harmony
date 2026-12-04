@@ -1,0 +1,20 @@
+<Project>
+
+  <!--
+    The mapper-settings fixture (spec #46, FR-408, FR-409): it builds with the settings every src/ project gets and
+    nothing from tests/Directory.Build.props. MapperSettingsTests builds it with -p:FixtureArtifacts=<temp folder>,
+    so bin and obj stay out of the repository and two runs never share them. It is not part of Harmony.slnx.
+  -->
+  <Import Project="../../../src/Directory.Build.props" />
+
+  <PropertyGroup Condition="'$(FixtureArtifacts)' != ''">
+    <BaseIntermediateOutputPath>$([MSBuild]::EnsureTrailingSlash('$(FixtureArtifacts)'))obj\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$([MSBuild]::EnsureTrailingSlash('$(FixtureArtifacts)'))bin\</BaseOutputPath>
+    <!--
+      An IDE that loads this project builds it in place, into bin and obj here. The SDK excludes only the moved
+      folders, so without this the build would compile the IDE's generated AssemblyInfo files a second time.
+    -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+</Project>

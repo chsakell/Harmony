@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Grpc.Core;
+﻿using Grpc.Core;
 using Harmony.Application.DTO.Automation;
 using Harmony.Application.Features.Automations.Commands.CreateAutomation;
 using Harmony.Application.Features.Automations.Commands.RemoveAutomation;
@@ -16,12 +15,10 @@ namespace Harmony.Automations.Services
     public class AutomationService : Protos.AutomationService.AutomationServiceBase
     {
         private readonly IMediator _mediator;
-        private readonly IMapper _mapper;
 
-        public AutomationService(IMediator mediator, IMapper mapper)
+        public AutomationService(IMediator mediator)
         {
             _mediator = mediator;
-            _mapper = mapper;
         }
 
         public async override Task<GetAutomationTemplatesResponse> GetAutomationTemplates(GetAutomationTemplatesRequest request, ServerCallContext context)
@@ -33,7 +30,7 @@ namespace Harmony.Automations.Services
                 Success = result.Succeeded
             };
 
-            if(result.Succeeded)
+            if (result.Succeeded)
             {
                 response.Templates.AddRange(result.Data.Select(MapToProto));
             }
@@ -45,7 +42,7 @@ namespace Harmony.Automations.Services
         public async override Task<CreateAutomationResponse> CreateAutomation(CreateAutomationRequest request, ServerCallContext context)
         {
             var result = await _mediator
-                .Send(new CreateAutomationCommand(request.Automation,(AutomationType) request.Type));
+                .Send(new CreateAutomationCommand(request.Automation, (AutomationType)request.Type));
 
             var response = new CreateAutomationResponse()
             {
@@ -58,20 +55,20 @@ namespace Harmony.Automations.Services
             return response;
         }
 
-        public async override Task<HasSumUpStoryPointsAutomationResponse> HasSumUpStoryPointsEnabledAutomation(HasSumUpStoryPointsAutomationRequest request, 
+        public async override Task<HasSumUpStoryPointsAutomationResponse> HasSumUpStoryPointsEnabledAutomation(HasSumUpStoryPointsAutomationRequest request,
             ServerCallContext context)
         {
             var hasActiveAutomationForIssue = false;
 
             var automationsResult = await _mediator
-                .Send(new GetAutomationsQuery(AutomationType.SumUpStoryPoints, 
+                .Send(new GetAutomationsQuery(AutomationType.SumUpStoryPoints,
                 Guid.Parse(request.BoardId)));
 
-            if(automationsResult.Succeeded && automationsResult.Data.Any())
+            if (automationsResult.Succeeded && automationsResult.Data.Any())
             {
                 var automation = (SumUpStoryPointsAutomationDto)automationsResult.Data.First();
 
-                if(!automation.IssueTypes.Any() || automation.IssueTypes.Contains(request.IssueType)) 
+                if (!automation.IssueTypes.Any() || automation.IssueTypes.Contains(request.IssueType))
                 {
                     hasActiveAutomationForIssue = true;
                 }
@@ -124,7 +121,7 @@ namespace Harmony.Automations.Services
                 Type = request.AutomationType
             };
 
-            if(result.Succeeded)
+            if (result.Succeeded)
             {
                 response.Automations.AddRange(result.Data
                     .Select(automation => JsonSerializer.Serialize((object)automation)));
@@ -137,11 +134,11 @@ namespace Harmony.Automations.Services
         {
             return new AutomationTemplateProto()
             {
-                 Id = automationTemplateDto.Id,
-                 Enabled = automationTemplateDto.Enabled,
-                 Name = automationTemplateDto.Name,
-                 Summary = automationTemplateDto.Summary,
-                 Type = (int)automationTemplateDto.Type
+                Id = automationTemplateDto.Id,
+                Enabled = automationTemplateDto.Enabled,
+                Name = automationTemplateDto.Name,
+                Summary = automationTemplateDto.Summary,
+                Type = (int)automationTemplateDto.Type
             };
         }
     }

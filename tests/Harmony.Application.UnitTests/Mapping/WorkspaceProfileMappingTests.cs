@@ -1,4 +1,3 @@
-using AutoMapper;
 using Harmony.Application.DTO;
 using Harmony.Application.Features.Cards.Queries.LoadCard;
 using Harmony.Application.Features.Workspaces.Queries.GetWorkspaceBoards;
@@ -14,10 +13,9 @@ namespace Harmony.Application.UnitTests.Mapping
     /// Expected values are written by hand, so the tests survive replacing AutoMapper (R-14).
     /// </summary>
     [Trait("Requirement", "FR-015")]
+    [Trait("Requirement", "FR-404")]
     public class WorkspaceProfileMappingTests
     {
-        private readonly IMapper _mapper = MappingConfigurationFactory.CreateMapper();
-
         [Fact]
         public void Map_BoardToGetWorkspaceBoardResponse_CountsUsers()
         {
@@ -28,7 +26,7 @@ namespace Harmony.Application.UnitTests.Mapping
                 Users = [new() { UserId = "u1" }, new() { UserId = "u2" }, new() { UserId = "u3" }],
             };
 
-            var response = _mapper.Map<GetWorkspaceBoardResponse>(board);
+            var response = MapperUnderTest.ToGetWorkspaceBoardResponse(board);
 
             response.TotalUsers.ShouldBe(3);
         }
@@ -53,7 +51,7 @@ namespace Harmony.Application.UnitTests.Mapping
             ];
             card.BoardList = new BoardList { Title = "Released", CardStatus = BoardListCardStatus.DONE };
 
-            var dto = _mapper.Map<CardDto>(card);
+            var dto = MapperUnderTest.ToCardDto(card);
 
             dto.ShouldSatisfyAllConditions(
                 () => dto.TotalItems.ShouldBe(3),
@@ -73,7 +71,7 @@ namespace Harmony.Application.UnitTests.Mapping
             var card = NewCard();
             card.BoardList = null!;
 
-            var dto = _mapper.Map<CardDto>(card);
+            var dto = MapperUnderTest.ToCardDto(card);
 
             dto.ShouldSatisfyAllConditions(
                 () => dto.BoardList.ShouldBe(string.Empty),
@@ -102,7 +100,7 @@ namespace Harmony.Application.UnitTests.Mapping
             };
             card.Labels = [new() { Label = new Label { Title = "Backend" } }];
 
-            var response = _mapper.Map<LoadCardResponse>(card);
+            var response = MapperUnderTest.ToLoadCardResponse(card);
 
             response.ShouldSatisfyAllConditions(
                 () => response.BoardId.ShouldBe(issueTypeBoardId),
@@ -125,7 +123,7 @@ namespace Harmony.Application.UnitTests.Mapping
                 Board = new Board { Id = listBoardId, Title = "List board", Type = BoardType.Kanban },
             };
 
-            var response = _mapper.Map<LoadCardResponse>(card);
+            var response = MapperUnderTest.ToLoadCardResponse(card);
 
             response.ShouldSatisfyAllConditions(
                 () => response.BoardId.ShouldBe(listBoardId),
@@ -139,7 +137,7 @@ namespace Harmony.Application.UnitTests.Mapping
         {
             var cardLabel = new CardLabel { Label = new Label { Title = "Backend" } };
 
-            var dto = _mapper.Map<LabelDto>(cardLabel);
+            var dto = MapperUnderTest.ToLabelDto(cardLabel);
 
             dto.Title.ShouldBe("Backend");
         }
@@ -149,7 +147,7 @@ namespace Harmony.Application.UnitTests.Mapping
         {
             var attachment = new Attachment { Type = AttachmentType.CardDocument, FileName = "4f2a-report.pdf" };
 
-            var dto = _mapper.Map<AttachmentDto>(attachment);
+            var dto = MapperUnderTest.ToAttachmentDto(attachment);
 
             dto.Url.ShouldBe("files/Cards/Documents/4f2a-report.pdf");
         }
@@ -159,7 +157,7 @@ namespace Harmony.Application.UnitTests.Mapping
         {
             var userCard = new UserCard { UserId = "user-7", CardId = Guid.NewGuid() };
 
-            var dto = _mapper.Map<CardMemberDto>(userCard);
+            var dto = MapperUnderTest.ToCardMemberDto(userCard);
 
             dto.Id.ShouldBe("user-7");
         }

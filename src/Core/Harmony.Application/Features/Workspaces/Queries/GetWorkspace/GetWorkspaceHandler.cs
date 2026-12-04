@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
@@ -13,17 +13,14 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetWorkspace
         private readonly IWorkspaceRepository _workspaceRepository;
         private readonly ICurrentUserService _currentUserService;
         private readonly IStringLocalizer<GetWorkspaceHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public GetWorkspaceHandler(IWorkspaceRepository workspaceRepository,
             ICurrentUserService currentUserService,
-            IStringLocalizer<GetWorkspaceHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<GetWorkspaceHandler> localizer)
         {
             _workspaceRepository = workspaceRepository;
             _currentUserService = currentUserService;
             _localizer = localizer;
-            _mapper = mapper;
         }
 
         public async Task<IResult<WorkspaceDto>> Handle(GetWorkspaceQuery request, CancellationToken cancellationToken)
@@ -37,7 +34,7 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetWorkspace
 
             var workspace = await _workspaceRepository.GetAsync(request.WorkspaceId);
 
-            var result = _mapper.Map<WorkspaceDto>(workspace);
+            var result = ManagementMapper.ToWorkspaceDto(workspace);
 
             return await Result<WorkspaceDto>.SuccessAsync(result);
         }

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
@@ -30,7 +30,6 @@ namespace Harmony.Application.Features.Lists.Queries.LoadBoardList
         private readonly ICacheService _cacheService;
         private readonly IStringLocalizer<GetBoardListHandler> _localizer;
         private readonly IUserService _userService;
-        private readonly IMapper _mapper;
 
         public GetBoardListHandler(IBoardRepository boardRepository,
             IBoardListRepository boardListRepository,
@@ -38,8 +37,7 @@ namespace Harmony.Application.Features.Lists.Queries.LoadBoardList
             ICurrentUserService currentUserService,
             ICacheService cacheService,
             IStringLocalizer<GetBoardListHandler> localizer,
-            IUserService userService,
-            IMapper mapper)
+            IUserService userService)
         {
             _boardRepository = boardRepository;
             _boardListRepository = boardListRepository;
@@ -48,7 +46,6 @@ namespace Harmony.Application.Features.Lists.Queries.LoadBoardList
             _cacheService = cacheService;
             _localizer = localizer;
             _userService = userService;
-            _mapper = mapper;
         }
 
         public async Task<IResult<List<CardDto>>> Handle(LoadBoardListQuery request, CancellationToken cancellationToken)
@@ -74,7 +71,7 @@ namespace Harmony.Application.Features.Lists.Queries.LoadBoardList
                     .LoadBoardListCards(board, request.BoardListId,
                     request.Page, request.PageSize, request.SprintId);
 
-            var result = _mapper.Map<List<CardDto>>(cards);
+            var result = ManagementMapper.ToCardDtos(cards);
 
             var cardUserIds = result.SelectMany(c => c.Members)
                     .Select(m => m.Id).Distinct();
@@ -84,7 +81,7 @@ namespace Harmony.Application.Features.Lists.Queries.LoadBoardList
             foreach (var card in result.Where(c => c.Members.Any()))
             {
                 var users = cardUsers.Where(u => card.Members.Select(m => m.Id).Contains(u.Id)).Distinct();
-                card.Members = _mapper.Map<List<CardMemberDto>>(users);
+                card.Members = ManagementMapper.ToCardMemberDtos(users);
             }
 
             return await Result<List<CardDto>>.SuccessAsync(result);

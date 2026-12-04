@@ -5,4 +5,12 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
+  <!--
+    Mapperly (spec #46): a target member that nothing fills (RMG012), or an ignore that names a member that does not
+    exist (RMG004 target, RMG021 source), fails the build instead of warning (FR-408, FR-409).
+  -->
+  <PropertyGroup>
+    <WarningsAsErrors>$(WarningsAsErrors);RMG012;RMG004;RMG021</WarningsAsErrors>
+  </PropertyGroup>
+
 </Project>

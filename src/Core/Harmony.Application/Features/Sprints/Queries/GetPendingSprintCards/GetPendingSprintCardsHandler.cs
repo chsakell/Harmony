@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services.Management;
 using Harmony.Application.DTO;
@@ -10,25 +10,22 @@ using Microsoft.Extensions.Localization;
 
 namespace Harmony.Application.Features.Sprints.Queries.GetPendingSprintCards
 {
-    public class GetPendingSprintCardsHandler : IRequestHandler<GetPendingSprintCardsQuery, 
+    public class GetPendingSprintCardsHandler : IRequestHandler<GetPendingSprintCardsQuery,
             IResult<GetPendingSprintCardsResponse>>
     {
         private readonly ISprintRepository _sprintRepository;
         private readonly IBoardService _boardService;
         private readonly ICardRepository _cardRepository;
-        private readonly IMapper _mapper;
         private readonly IStringLocalizer<GetPendingSprintCardsHandler> _localizer;
 
         public GetPendingSprintCardsHandler(ISprintRepository sprintRepository,
             IBoardService boardService,
             ICardRepository cardRepository,
-            IMapper mapper,
             IStringLocalizer<GetPendingSprintCardsHandler> localizer)
         {
             _sprintRepository = sprintRepository;
             _boardService = boardService;
             _cardRepository = cardRepository;
-            _mapper = mapper;
             _localizer = localizer;
         }
 
@@ -40,8 +37,8 @@ namespace Harmony.Application.Features.Sprints.Queries.GetPendingSprintCards
 
             var result = new GetPendingSprintCardsResponse()
             {
-                PendingCards = _mapper.Map<List<CardDto>>(pendingSprintCards),
-                AvailableSprints = _mapper.Map<List<SprintDto>>(nonCompletedSprints.Where(s => s.Id != request.SprintId))
+                PendingCards = ManagementMapper.ToCardDtos(pendingSprintCards),
+                AvailableSprints = ManagementMapper.ToSprintDtos(nonCompletedSprints.Where(s => s.Id != request.SprintId))
             };
 
             return Result<GetPendingSprintCardsResponse>.Success(result);

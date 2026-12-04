@@ -11,7 +11,6 @@ using Harmony.Application.Notifications;
 using Harmony.Automations.Contracts;
 using Harmony.Automations.Services;
 using Harmony.Infrastructure.Extensions;
-using Harmony.Infrastructure.Mappings;
 using Harmony.Infrastructure.Repositories;
 using Harmony.Infrastructure.Seed;
 using Harmony.Infrastructure.Services.Identity;
@@ -34,7 +33,6 @@ namespace Harmony.Automations.Extensions
         {
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IBoardService, BoardService>();
-            services.AddAutoMapper(typeof(UserProfile).Assembly);
 
             return services;
         }
@@ -145,7 +143,6 @@ namespace Harmony.Automations.Extensions
 
         public static void AddAutomationApplicationLayer(this IServiceCollection services)
         {
-            //services.AddAutoMapper(Assembly.GetExecutingAssembly());
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
         }
 

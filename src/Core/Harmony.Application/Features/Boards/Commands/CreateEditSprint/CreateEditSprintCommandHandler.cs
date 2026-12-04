@@ -6,7 +6,7 @@ using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
 using Harmony.Domain.Enums;
 using Harmony.Application.DTO;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 
 namespace Harmony.Application.Features.Boards.Commands.CreateSprint
 {
@@ -17,17 +17,14 @@ namespace Harmony.Application.Features.Boards.Commands.CreateSprint
     {
         private readonly ICurrentUserService _currentUserService;
         private readonly ISprintRepository _sprintRepository;
-        private readonly IMapper _mapper;
         private readonly IStringLocalizer<CreateEditSprintCommandHandler> _localizer;
 
         public CreateEditSprintCommandHandler(ICurrentUserService currentUserService,
             ISprintRepository sprintRepository,
-            IMapper mapper,
             IStringLocalizer<CreateEditSprintCommandHandler> localizer)
         {
             _currentUserService = currentUserService;
             _sprintRepository = sprintRepository;
-            _mapper = mapper;
             _localizer = localizer;
         }
         public async Task<Result<SprintDto>> Handle(CreateEditSprintCommand request, CancellationToken cancellationToken)
@@ -39,7 +36,7 @@ namespace Harmony.Application.Features.Boards.Commands.CreateSprint
                 return await Result<SprintDto>.FailAsync(_localizer["Login required to complete this operator"]);
             }
 
-            if(request.StartDate.HasValue && request.EndDate.HasValue
+            if (request.StartDate.HasValue && request.EndDate.HasValue
                 && request.StartDate > request.EndDate)
             {
                 return await Result<SprintDto>.FailAsync(_localizer["Due date must be greater than start date"]);
@@ -76,9 +73,9 @@ namespace Harmony.Application.Features.Boards.Commands.CreateSprint
 
             if (dbResult > 0)
             {
-                var result = _mapper.Map<SprintDto>(sprint);
+                var result = ManagementMapper.ToSprintDto(sprint);
 
-                return await Result<SprintDto>.SuccessAsync(result, 
+                return await Result<SprintDto>.SuccessAsync(result,
                     request.SprintId.HasValue ? _localizer["Sprint updated"] : _localizer["Sprint created"]);
             }
 

@@ -102,6 +102,8 @@ As a contributor starting R-05, R-15 or R-16, I want one complete example of a r
 
 > **Note (#12):** FR-005 is extended by [ADR 2026-11-26-test-traceability-tags](../../adr/2026-11-26-test-traceability-tags.md): a test may carry a `Bug` trait with a GitHub issue number instead of a requirement tag (Track S bug fixes), and the guard is shared from `tests/Shared/`. The FR-005 text above is unchanged.
 
+> **Note (#46):** FR-016 and FR-017 have no tests since 2026-12-04. The unmapped-member guard read AutoMapper's configuration, so its three tests were retired with AutoMapper ([spec #46](../46-replace-automapper/spec.md), Flagged concern 1). Spec #46's FR-407 to FR-409 replace them: an unmapped destination member, or an ignore that names a missing member, is now a build error, and the 21 members left unmapped on purpose are tested one by one. The FR-016 and FR-017 text above is unchanged.
+
 ### Acceptance scenarios
 
 - **FR-001**

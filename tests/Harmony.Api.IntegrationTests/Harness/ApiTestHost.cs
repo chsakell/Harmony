@@ -11,10 +11,10 @@ namespace Harmony.Api.IntegrationTests.Harness
 {
     /// <summary>
     /// The run's test host (assembly fixture). The first <see cref="GetAsync"/> starts, once: a disposable
-    /// PostgreSQL container (random name and port, no volume; NFR-002), a temporary folder that becomes the process's
-    /// current directory (the Api resolves its <c>Files</c> folder from it; plan, Flagged concern 3(b)), and the Api
-    /// on a new database, which the Api's own startup migrates and seeds (FR-001). A run that selects only pure tests
-    /// starts nothing. <see cref="DisposeAsync"/> undoes only what started.
+    /// PostgreSQL container (random name and port, no volume; NFR-002), an empty temporary folder that becomes the
+    /// process's current directory (the Api resolves its <c>Files</c> folder from it and creates it; plan, Flagged
+    /// concern 3(b), and #48), and the Api on a new database, which the Api's own startup migrates and seeds (FR-001).
+    /// A run that selects only pure tests starts nothing. <see cref="DisposeAsync"/> undoes only what started.
     /// </summary>
     public sealed class ApiTestHost : IAsyncDisposable
     {
@@ -245,7 +245,8 @@ namespace Harmony.Api.IntegrationTests.Harness
             container = await StartPostgreSqlAsync();
 
             folder = Path.Combine(Path.GetTempPath(), "h-api-" + Guid.NewGuid().ToString("N")[..8]);
-            Directory.CreateDirectory(Path.Combine(folder, "Files"));
+            // No Files folder: the Api's startup creates it (#48).
+            Directory.CreateDirectory(folder);
             previousDirectory = Directory.GetCurrentDirectory();
             Directory.SetCurrentDirectory(folder);
 

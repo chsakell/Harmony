@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Harmony.Application.Contracts.Services;
+﻿using Harmony.Application.Contracts.Services;
 using Harmony.Application.Contracts.Services.Account;
 using Harmony.Application.Requests.Identity;
 using Harmony.Shared.Wrapper;
@@ -16,8 +15,7 @@ namespace Harmony.Application.Features.Users.Commands.UpdatePassword
         private readonly ICurrentUserService _currentUserService;
 
         public UpdatePasswordCommandHandler(IAccountService accountService,
-            ICurrentUserService currentUserService,
-            IMapper mapper)
+            ICurrentUserService currentUserService)
         {
             _accountService = accountService;
             _currentUserService = currentUserService;
@@ -35,7 +33,7 @@ namespace Harmony.Application.Features.Users.Commands.UpdatePassword
                         ConfirmNewPassword = command.ConfirmNewPassword,
                     }, userId);
 
-            if(updateResult.Succeeded)
+            if (updateResult.Succeeded)
             {
                 return Result<UpdatePasswordResponse>.Success(new UpdatePasswordResponse(), "Password updated");
             }

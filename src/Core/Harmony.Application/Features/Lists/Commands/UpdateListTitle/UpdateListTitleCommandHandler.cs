@@ -3,7 +3,6 @@ using Harmony.Shared.Wrapper;
 using MediatR;
 using Microsoft.Extensions.Localization;
 using Harmony.Application.Contracts.Services;
-using AutoMapper;
 using Harmony.Application.Constants;
 using Harmony.Application.Contracts.Messaging;
 using Harmony.Application.Notifications;
@@ -17,19 +16,16 @@ namespace Harmony.Application.Features.Lists.Commands.UpdateListTitle
         private readonly ICurrentUserService _currentUserService;
         private readonly INotificationsPublisher _notificationsPublisher;
         private readonly IStringLocalizer<UpdateListTitleCommandHandler> _localizer;
-        private readonly IMapper _mapper;
 
         public UpdateListTitleCommandHandler(IBoardListRepository ListRepository,
             ICurrentUserService currentUserService,
             INotificationsPublisher notificationsPublisher,
-            IStringLocalizer<UpdateListTitleCommandHandler> localizer,
-            IMapper mapper)
+            IStringLocalizer<UpdateListTitleCommandHandler> localizer)
         {
             _boardListRepository = ListRepository;
             _currentUserService = currentUserService;
             _notificationsPublisher = notificationsPublisher;
             _localizer = localizer;
-            _mapper = mapper;
         }
         public async Task<Result<UpdateListTitleResponse>> Handle(UpdateListTitleCommand request, CancellationToken cancellationToken)
         {
@@ -49,7 +45,7 @@ namespace Harmony.Application.Features.Lists.Commands.UpdateListTitle
             if (dbResult > 0)
             {
                 var result = new UpdateListTitleResponse(request.BoardId, list.Id, list.Title);
-                
+
                 var message = new BoardListTitleChangedMessage(request.BoardId, list.Id, list.Title);
 
                 await _notificationsPublisher.PublishMessageAsync(message,

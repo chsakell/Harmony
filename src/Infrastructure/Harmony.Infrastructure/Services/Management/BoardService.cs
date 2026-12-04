@@ -14,7 +14,7 @@ using Harmony.Application.Extensions;
 using Harmony.Application.Constants;
 using Harmony.Shared.Utilities;
 using Harmony.Application.Features.Boards.Queries.GetSprintsSummary;
-using AutoMapper;
+using Harmony.Application.Mappings.Management;
 using MediatR;
 using Harmony.Application.Features.Workspaces.Queries.GetIssueTypes;
 using Harmony.Application.Contracts.Services;
@@ -34,7 +34,6 @@ namespace Harmony.Infrastructure.Services.Management
         private readonly ISprintRepository _sprintRepository;
         private readonly IIssueTypeRepository _issueTypeRepository;
         private readonly ICardRepository _cardRepository;
-        private readonly IMapper _mapper;
         private readonly IMediator _mediator;
         private readonly ICacheService _cacheService;
         private readonly IUserCardRepository _userCardRepository;
@@ -51,7 +50,6 @@ namespace Harmony.Infrastructure.Services.Management
             ISprintRepository sprintRepository,
             IIssueTypeRepository issueTypeRepository,
             ICardRepository cardRepository,
-            IMapper mapper,
             IMediator mediator,
             ICacheService cacheService,
             IUserCardRepository userCardRepository,
@@ -69,7 +67,6 @@ namespace Harmony.Infrastructure.Services.Management
             _sprintRepository = sprintRepository;
             _issueTypeRepository = issueTypeRepository;
             _cardRepository = cardRepository;
-            _mapper = mapper;
             _mediator = mediator;
             _cacheService = cacheService;
             _userCardRepository = userCardRepository;
@@ -161,8 +158,8 @@ namespace Harmony.Infrastructure.Services.Management
                 Id = board.Id,
                 Title = board.Title,
                 Type = board.Type,
-                Lists = _mapper.Map<List<BoardListDto>>(board.Lists),
-                IssueTypes = _mapper.Map<List<IssueTypeDto>>(board.IssueTypes),
+                Lists = ManagementMapper.ToBoardListDtos(board.Lists),
+                IssueTypes = ManagementMapper.ToIssueTypeDtos(board.IssueTypes),
                 Key = board.Key,
                 IndexName = StringUtilities.SlugifyString($"{board.Workspace.Name}-{board.Title}"),
                 ActiveSprints = new List<SprintDto>()
@@ -174,7 +171,7 @@ namespace Harmony.Infrastructure.Services.Management
 
                 if (activeSprints.Any())
                 {
-                    result.ActiveSprints = [.. _mapper.Map<List<SprintDto>>(activeSprints)];
+                    result.ActiveSprints = [.. ManagementMapper.ToSprintDtos(activeSprints)];
                 }
             }
 
