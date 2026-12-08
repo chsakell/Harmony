@@ -45,6 +45,8 @@ See [intent.md](./intent.md).
 | **Unmapped-member baseline** | A checked-in list of (type map, destination member) pairs that the Application mapping configuration leaves unmapped today. On 2026-11-26 it has 28 members across 12 type maps. |
 | **Known-wrong behaviour** | Current behaviour that is probably a defect. A test pins the current output, its method name ends with `_KnownIssue`, and Flagged concern 4 names it. It is not fixed in this feature. |
 
+> **Note (#7):** since #7, the allowed neighbours also include `.` and `,`, because git ref names can contain them (`feature/HAR-42.fix`); `:` is still not allowed, because git ref names cannot contain it. FR-006 and FR-007 use the wider set. The glossary row above is unchanged.
+
 ## User stories
 
 ### US1 - Run the tests with one command (P1)
@@ -134,6 +136,8 @@ As a contributor starting R-05, R-15 or R-16, I want one complete example of a r
   - Given `"AB-1"` (only 2 letters), then no key.
   - **Known-wrong (4f):** given `"Fixes HAR-42."`, then no key, because `.` is not an allowed neighbour.
   - **Known-wrong (4d):** given no text (null), then the helper throws.
+
+  > **Note (#7):** 4f and 4d are fixed by #7. `"Fixes HAR-42."` now gives `HAR-42` (`CardHelperGetSerialKeyTests.GetSerialKey_KeyNextToPeriodOrComma_ReturnsKey`), and no text gives no key (`GetSerialKey_NullText_ReturnsNull`). #7 also made a repeated key count where it is valid, not only at its first position (`GetSerialKey_RepeatedKeyValidOnlyLater_ReturnsLaterOccurrence`).
 - Unless a scenario says otherwise, the date scenarios (FR-008 to FR-011) run with the current culture set to the invariant culture.
 - **FR-008**
   - Given start 2026-03-05 and due 2026-03-19, then `Mar 05 - 19`.

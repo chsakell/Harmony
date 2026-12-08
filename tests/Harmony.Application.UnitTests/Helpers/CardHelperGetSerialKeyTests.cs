@@ -60,7 +60,6 @@ namespace Harmony.Application.UnitTests.Helpers
 
         [Theory]
         [Trait("Requirement", "FR-007")]
-        [Trait("Bug", "7")]
         [InlineData("HAR-42: fix login")]
         [InlineData("HAR-1x HAR-1y")]
         public void GetSerialKey_NoOccurrenceWithAllowedNeighbours_ReturnsNull(string text)
@@ -77,6 +76,13 @@ namespace Harmony.Application.UnitTests.Helpers
         {
             // Formerly pinned as known defect 4d: no text means no key, not an exception.
             CardHelper.GetSerialKey(null!).ShouldBeNull();
+        }
+
+        [Fact]
+        [Trait("Requirement", "FR-007")]
+        public void GetSerialKey_EmptyText_ReturnsNull()
+        {
+            CardHelper.GetSerialKey(string.Empty).ShouldBeNull();
         }
     }
 }
