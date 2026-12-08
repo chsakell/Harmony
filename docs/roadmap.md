@@ -558,6 +558,8 @@ Recorded so they are not lost. Promote one into the list when its turn comes.
   - **Limit the user directory.** `GET api/Board/{id}/members/search` and `GET api/Workspace/{id}/members` with `membersOnly=false` list every user of the server, and a public reader can call the first one on a Public board.
   - **Define or remove the workspace Public switch.** It is stored and shown in the create dialog, but nothing enforces it and no page documents it.
   - **Role-aware client.** Observers and public readers still see every edit control; a refusal shows only as a snackbar.
+- **From #38:**
+  - **Restore an archived workspace.** An archived workspace can never be made active again: `PUT api/Workspace/{id}/status` answers 404 for an inactive workspace, as rename, info, edit and the member calls do (#34, #38), and the client has no restore action. Restoring needs `/status` to read inactive workspaces for their creator, and a client action. New behaviour, so Track M. Related question: #36 (the board list of an inactive workspace).
 - **Package moves:** EasyCaching to HybridCache, `Serilog.Sinks.Elasticsearch` to `Elastic.Serilog.Sinks`, Newtonsoft.Json to System.Text.Json in the publisher.
 - **Jira features:** components, versions and releases, time tracking, custom fields, configurable workflows and transitions, JQL-like and saved filters, dashboards, cumulative flow and control charts, auto-create subtasks automation.
 - **From the GitBook roadmap:** an Elasticsearch-backed search service, and Gmail and Facebook login.

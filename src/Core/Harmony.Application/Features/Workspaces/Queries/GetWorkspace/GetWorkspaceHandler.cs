@@ -1,4 +1,5 @@
-﻿using Harmony.Application.Mappings.Management;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Mappings.Management;
 using Harmony.Application.Contracts.Repositories;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.DTO;
@@ -33,6 +34,13 @@ namespace Harmony.Application.Features.Workspaces.Queries.GetWorkspace
             }
 
             var workspace = await _workspaceRepository.GetAsync(request.WorkspaceId);
+
+            // The authorization step reads a workspace whatever its status, but GetAsync reads only active ones. An
+            // inactive one is answered as not there, as the member calls (#34) are (#38).
+            if (workspace == null)
+            {
+                return await Result<WorkspaceDto>.FailAsync(_localizer[AccessMessages.NotFound], ResultCode.NotFound);
+            }
 
             var result = ManagementMapper.ToWorkspaceDto(workspace);
 
