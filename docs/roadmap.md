@@ -428,6 +428,7 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
   - `src/Infrastructure/Harmony.Messaging/RabbitMQNotificationPublisher.cs`
   - Every repository calls `SaveChangesAsync` itself.
 - **Notes:** ADR: a library with outbox, retry and DLQ (MassTransit, Wolverine) or a hand-rolled one. Amends the 2026-11-25 messaging ADR. Update `overview.md`.
+  - The board and workspace member changes already run in one transaction that locks the workspace's row first (#35, `IWorkspaceLock`). The unit of work must keep that lock or replace it with one that gives the same guarantee, and it may revise [ADR 2026-12-08](adr/2026-12-08-check-then-write-rules-lock-the-owning-row.md). The lock's transaction rules out a retrying execution strategy unless the strategy wraps the whole transaction (ADR rule 6).
 
 ### R-24 Validation and error contract
 
@@ -560,6 +561,9 @@ Recorded so they are not lost. Promote one into the list when its turn comes.
   - **Role-aware client.** Observers and public readers still see every edit control; a refusal shows only as a snackbar.
 - **From #38:**
   - **Restore an archived workspace.** An archived workspace can never be made active again: `PUT api/Workspace/{id}/status` answers 404 for an inactive workspace, as rename, info, edit and the member calls do (#34, #38), and the client has no restore action. Restoring needs `/status` to read inactive workspaces for their creator, and a client action. New behaviour, so Track M. Related question: #36 (the board list of an inactive workspace).
+- **From #35 (Flagged concerns 2 and 3):** both reuse the rule of [ADR 2026-12-08](adr/2026-12-08-check-then-write-rules-lock-the-owning-row.md).
+  - **The caller's own access can change while their request waits.** The authorization step checks access before the handler takes the workspace lock. A member change that waits for another one therefore goes ahead with access its caller has since lost, as long as the Admin rule still holds. Pinned by `WorkspaceRemovalRaceTests.WorkspaceRemovalThenDemote_DemoteIsRefused` and `WorkspaceRemovalThenBoardRemoval_BoardRemovalIsRefused`. A fix re-checks access under the lock, which changes ADR 2026-11-30's "access is checked once, in the authorization step".
+  - **Other check-then-write rules are still racy.** "A board member must be a workspace member" (spec #27, FR-224, FR-226) can be broken by adding someone to a board while they are removed from the workspace.
 - **Package moves:** EasyCaching to HybridCache, `Serilog.Sinks.Elasticsearch` to `Elastic.Serilog.Sinks`, Newtonsoft.Json to System.Text.Json in the publisher.
 - **Jira features:** components, versions and releases, time tracking, custom fields, configurable workflows and transitions, JQL-like and saved filters, dashboards, cumulative flow and control charts, auto-create subtasks automation.
 - **From the GitBook roadmap:** an Elasticsearch-backed search service, and Gmail and Facebook login.
