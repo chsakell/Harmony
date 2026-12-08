@@ -27,7 +27,7 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
         {
             var name = $"h_{Guid.NewGuid():N}"[..10];
             var database = new TestDatabase(provider, await ConnectionStringForAsync(servers, provider, name));
-            await using var context = database.CreateContext<Persistence.DbContext.HarmonyContext>();
+            await using var context = database.CreateContext<Harmony.Persistence.DbContext.HarmonyContext>();
             await context.GetService<IRelationalDatabaseCreator>().CreateAsync();
             return database;
         }
