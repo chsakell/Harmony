@@ -102,7 +102,7 @@ Tasks run in order. No task is `[P]`: T2 to T5 share the harness, and T4 depends
   - Proof: T2's run filtered by `NFR-501`, `NFR-502` and `Requirement=FR-50x` is all green on both providers, plus the NFR-506 test.
 - [x] **T5** Snapshot reads - covers NFR-505 - files: `Harness/ReadCommittedSnapshotDatabaseFixture.cs`, `MemberChanges/SnapshotReadsMemberChangeTests.cs`. Proof: `RoleChanges_CompetingUnderSnapshotReads_SecondIsRefused`. It needs `[BothProviders]` by convention: on SQL Server it runs with `READ_COMMITTED_SNAPSHOT ON`, and on PostgreSQL on a plain database, whose Read Committed already reads row versions. Both runs are green.
 - [x] **T6** Documentation - covers NFR-508 - files: `docs/architecture/overview.md`, `docs/roadmap.md`. Proof: review in the PR. No harmony-docs change (NFR-508, NFR-507).
-- [ ] **T7** Full proof - covers NFR-502 (20 runs), NFR-503, NFR-507 - files: `plan.md` (Proof filled in). Proof: every command under Proof below.
+- [x] **T7** Full proof - covers NFR-502 (20 runs), NFR-503, NFR-507 - files: `plan.md` (Proof filled in). Proof: every command under Proof below.
 
 ### Coverage
 
@@ -202,6 +202,17 @@ The spec's design alternatives (Serializable, conditional write, version column,
   ```
 
   The whole `MemberChanges` namespace: 32 tests, 28 failed and 4 passed. The failures are the 20 above plus FR-501, FR-502 and both FR-508 cases on both providers (one FR-508 case fails with `DbUpdateConcurrencyException`, as planned). The passes are FR-507 and FR-509 on both providers. Every failure is an assertion on the result or on `SecondWaited`; no bounded wait timed out.
+- **Green run (T7, 2026-12-08, on `ed7e3e07`):**
+  - Build (`--no-incremental`): `576 Warning(s)`, `0 Error(s)`, which equals `WARNING_BASELINE: 576`. No NU19xx.
+  - Test: `total: 437, failed: 0`.
+  - Integration tests: `total: 175, failed: 0` (133 before this feature, plus 42 new).
+  - Api tests: `total: 859, failed: 0`.
+  - Determinism (NFR-502): 20 consecutive runs filtered by `Requirement=NFR-502`, each `total: 36, failed: 0`.
+  - Regression (NFR-503), integration / Api: FR-225 2 / 2, FR-234 2 / 2, FR-233 4 / 1, FR-214 0 / 271, all green. FR-214 is tagged only in the Api tests. Among existing test files, `git diff develop --stat -- tests/` changes only `Harness/TestDatabase.cs`.
+  - Contract (NFR-507): `git diff --exit-code develop -- tests/Harmony.Api.IntegrationTests/Authorization/authorization-matrix.md` exits 0.
+  - No schema change (NFR-505): `git diff develop --stat -- src/Infrastructure/Harmony.Persistence.Migrations.*` is empty.
+  - Format: `dotnet format Harmony.slnx --verify-no-changes --include` with the 21 `.cs` files changed against `develop` exits 0.
+  - Traceability: every FR-501 to FR-509 ID and NFR-501, NFR-502, NFR-504, NFR-505, NFR-506 and NFR-509 has a passing test tagged with it. NFR-503, NFR-507 and NFR-508 are proved as stated above.
 
 ## Deviations log
 
