@@ -2,9 +2,9 @@
 id: 35
 title: Concurrent member changes keep a board's Admin
 artifact: plan
-status: draft            # draft | approved | superseded
+status: approved         # draft | approved | superseded
 owner: chsakell
-approved-by:             # <name>, <YYYY-MM-DD> - filled in when the sdlc:plan-approved label is added
+approved-by: chsakell, 2026-12-08
 created: 2026-12-08
 spec: ./spec.md
 ---
