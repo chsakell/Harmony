@@ -1,4 +1,6 @@
-﻿using Harmony.Application.Contracts.Repositories;
+﻿using Harmony.Application.Contracts.Persistence;
+using Harmony.Application.Contracts.Repositories;
+using Harmony.Infrastructure.Persistence;
 using Harmony.Infrastructure.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,6 +11,7 @@ namespace Harmony.Infrastructure.Extensions
         public static IServiceCollection AddSqlServerRepositories(this IServiceCollection services)
         {
             return services
+                .AddScoped<IWorkspaceLock, WorkspaceLock>()
                 .AddScoped<IWorkspaceRepository, WorkspaceRepository>()
                 .AddScoped<IUserWorkspaceRepository, UserWorkspaceRepository>()
                 .AddScoped<IBoardRepository, BoardRepository>()

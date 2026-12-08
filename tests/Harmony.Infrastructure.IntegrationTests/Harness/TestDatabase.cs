@@ -1,5 +1,6 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
@@ -26,7 +27,7 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
         {
             var name = $"h_{Guid.NewGuid():N}"[..10];
             var database = new TestDatabase(provider, await ConnectionStringForAsync(servers, provider, name));
-            await using var context = database.CreateContext<Persistence.DbContext.HarmonyContext>();
+            await using var context = database.CreateContext<Harmony.Persistence.DbContext.HarmonyContext>();
             await context.GetService<IRelationalDatabaseCreator>().CreateAsync();
             return database;
         }
@@ -54,10 +55,11 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
         }
 
         /// <summary>
-        /// A new context on this database. Use one per unit of work, as the hosts do per request.
+        /// A new context on this database. Use one per unit of work, as the hosts do per request. Interceptors are added
+        /// after the hosts' configuration (<see cref="ProviderSetup.For{TContext}"/>), which stays as it is.
         /// </summary>
-        public TContext CreateContext<TContext>()
-            where TContext : DbContext => Create<TContext>(Provider, ConnectionString);
+        public TContext CreateContext<TContext>(params IInterceptor[] interceptors)
+            where TContext : DbContext => Create<TContext>(Provider, ConnectionString, interceptors);
 
         private static async Task<string> ConnectionStringForAsync(DatabaseServers servers, RelationalProvider provider, string database)
         {
@@ -76,8 +78,16 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
             }
         }
 
-        private static TContext Create<TContext>(RelationalProvider provider, string connectionString)
-            where TContext : DbContext =>
-            (TContext)Activator.CreateInstance(typeof(TContext), ProviderSetup.For<TContext>(provider, connectionString))!;
+        private static TContext Create<TContext>(RelationalProvider provider, string connectionString, params IInterceptor[] interceptors)
+            where TContext : DbContext
+        {
+            var options = ProviderSetup.For<TContext>(provider, connectionString);
+            if (interceptors.Length > 0)
+            {
+                options = new DbContextOptionsBuilder<TContext>(options).AddInterceptors(interceptors).Options;
+            }
+
+            return (TContext)Activator.CreateInstance(typeof(TContext), options)!;
+        }
     }
 }
