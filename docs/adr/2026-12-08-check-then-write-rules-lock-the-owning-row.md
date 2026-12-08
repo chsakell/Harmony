@@ -1,6 +1,6 @@
 ---
 title: A rule that reads stored rows and then writes first locks one row that owns them all, in a Read Committed transaction
-status: proposed         # proposed | accepted | rejected | superseded | deprecated
+status: accepted         # proposed | accepted | rejected | superseded | deprecated
 date: 2026-12-08
 deciders: chsakell
 work-item: "#35"
