@@ -6,6 +6,7 @@ using Harmony.Application.Features.Boards.Commands.SetUserBoardAccess;
 using Harmony.Application.Features.Boards.Commands.UpdateUserBoardAccess;
 using Harmony.Application.Features.Workspaces.Commands.RemoveMember;
 using Harmony.Domain.Enums;
+using Harmony.Infrastructure.Persistence;
 using Harmony.Infrastructure.Repositories;
 using Harmony.Infrastructure.Services.Authorization;
 using Harmony.Persistence.DbContext;
@@ -62,6 +63,7 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                     CurrentUser(),
                     Cache,
                     new ResourceAccessService(Context),
+                    new WorkspaceLock(Context),
                     new FormattingLocalizer<UpdateUserBoardAccessCommandHandler>())
                 .Handle(new UpdateUserBoardAccessCommand(boardId, userId, access), CancellationToken.None);
 
@@ -74,6 +76,7 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                     Options.Create(new AppEndpointConfiguration { FrontendUrl = "https://harmony.test" }),
                     Cache,
                     new ResourceAccessService(Context),
+                    new WorkspaceLock(Context),
                     new FormattingLocalizer<RemoveUserBoardCommandHandler>())
                 .Handle(new RemoveUserBoardCommand(boardId, userId), CancellationToken.None);
 
@@ -84,6 +87,7 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                     new WorkspaceRepository(Context, Substitute.For<IUserService>()),
                     Publisher,
                     Cache,
+                    new WorkspaceLock(Context),
                     new FormattingLocalizer<RemoveWorkspaceMemberCommandHandler>())
                 .Handle(new RemoveWorkspaceMemberCommand { WorkspaceId = workspaceId, UserId = userId }, CancellationToken.None);
 

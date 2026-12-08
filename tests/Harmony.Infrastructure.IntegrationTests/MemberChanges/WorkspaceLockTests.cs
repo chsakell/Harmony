@@ -90,5 +90,27 @@ namespace Harmony.Infrastructure.IntegrationTests.MemberChanges
             await held.DisposeAsync();
             await using var acquired = await BoundedWait.ForAsync(second, "the second lock after the first was released");
         }
+
+        [Theory]
+        [BothProviders]
+        [Trait("Requirement", "NFR-506")]
+        public async Task RoleChange_LockWaitTimesOut_FailsAndStoresNothing(RelationalProvider provider)
+        {
+            var workspace = await MemberChangeWorkspace.CreateAsync(await databases.GetAsync(provider));
+            var a = await workspace.AdminAsync();
+            var b = await workspace.AdminAsync();
+            await using var holder = workspace.Database.CreateContext<HarmonyContext>();
+            await using var held = await new WorkspaceLock(holder).BeginAsync(workspace.Workspace.Id, TestContext.Current.CancellationToken);
+
+            await using var request = await MemberChangeRequest.StartAsync(workspace.Database, a);
+            request.Context.Database.SetCommandTimeout(2);
+            await BoundedWait.ForAsync(
+                Should.ThrowAsync<Exception>(() => request.ChangeRoleAsync(workspace.Board.Id, b.Id, UserBoardAccess.Member)),
+                "the role change to fail when its lock wait timed out");
+
+            (await workspace.RoleAsync(b)).ShouldBe(UserBoardAccess.Admin);
+            request.Cache.Evicted.ShouldBeEmpty();
+            request.Publisher.Published.ShouldBeEmpty();
+        }
     }
 }
