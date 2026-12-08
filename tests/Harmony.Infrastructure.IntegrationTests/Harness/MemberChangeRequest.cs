@@ -13,6 +13,7 @@ using Harmony.Persistence.DbContext;
 using Harmony.Persistence.Identity;
 using Harmony.Shared.Wrapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 
@@ -22,7 +23,8 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
     /// One member-change request, as one request scope in the Api (spec #35): its own <see cref="HarmonyContext"/>, the
     /// real handler over the real repositories, and recording stand-ins for the cache and the publisher. Its connection
     /// is opened up front, so <see cref="BackendId"/> names the database session the request runs on. Pass a
-    /// <see cref="PauseAtFirstWriteInterceptor"/> to hold the request at its first membership write.
+    /// <see cref="PauseAtFirstWriteInterceptor"/> to hold the request at its first membership write, or a
+    /// <see cref="CancelAfterCommitInterceptor"/> to cancel its token as its commit lands.
     /// </summary>
     public sealed class MemberChangeRequest : IAsyncDisposable
     {
@@ -46,9 +48,9 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
         public RecordingCacheService Cache { get; }
 
         public static async Task<MemberChangeRequest> StartAsync(TestDatabase database, HarmonyUser actor,
-            PauseAtFirstWriteInterceptor? pause = null)
+            params IInterceptor[] interceptors)
         {
-            var context = pause is null ? database.CreateContext<HarmonyContext>() : database.CreateContext<HarmonyContext>(pause);
+            var context = database.CreateContext<HarmonyContext>(interceptors);
             var request = new MemberChangeRequest(context, actor);
             await context.Database.OpenConnectionAsync();
             await using var command = context.Database.GetDbConnection().CreateCommand();
@@ -57,7 +59,8 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
             return request;
         }
 
-        public async Task<Result<UpdateUserBoardAccessResponse>> ChangeRoleAsync(Guid boardId, string userId, UserBoardAccess access) =>
+        public async Task<Result<UpdateUserBoardAccessResponse>> ChangeRoleAsync(Guid boardId, string userId, UserBoardAccess access,
+            CancellationToken cancellationToken = default) =>
             await new UpdateUserBoardAccessCommandHandler(
                     new UserBoardRepository(Context),
                     CurrentUser(),
@@ -65,9 +68,10 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                     new ResourceAccessService(Context),
                     new WorkspaceLock(Context),
                     new FormattingLocalizer<UpdateUserBoardAccessCommandHandler>())
-                .Handle(new UpdateUserBoardAccessCommand(boardId, userId, access), CancellationToken.None);
+                .Handle(new UpdateUserBoardAccessCommand(boardId, userId, access), cancellationToken);
 
-        public async Task<Result<RemoveUserBoardResponse>> RemoveFromBoardAsync(Guid boardId, string userId) =>
+        public async Task<Result<RemoveUserBoardResponse>> RemoveFromBoardAsync(Guid boardId, string userId,
+            CancellationToken cancellationToken = default) =>
             await new RemoveUserBoardCommandHandler(
                     new UserBoardRepository(Context),
                     CurrentUser(),
@@ -78,9 +82,10 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                     new ResourceAccessService(Context),
                     new WorkspaceLock(Context),
                     new FormattingLocalizer<RemoveUserBoardCommandHandler>())
-                .Handle(new RemoveUserBoardCommand(boardId, userId), CancellationToken.None);
+                .Handle(new RemoveUserBoardCommand(boardId, userId), cancellationToken);
 
-        public async Task<Result<bool>> RemoveFromWorkspaceAsync(Guid workspaceId, string userId) =>
+        public async Task<Result<bool>> RemoveFromWorkspaceAsync(Guid workspaceId, string userId,
+            CancellationToken cancellationToken = default) =>
             await new RemoveWorkspaceMemberCommandHandler(
                     new UserWorkspaceRepository(Context),
                     CurrentUser(),
@@ -89,7 +94,7 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                     Cache,
                     new WorkspaceLock(Context),
                     new FormattingLocalizer<RemoveWorkspaceMemberCommandHandler>())
-                .Handle(new RemoveWorkspaceMemberCommand { WorkspaceId = workspaceId, UserId = userId }, CancellationToken.None);
+                .Handle(new RemoveWorkspaceMemberCommand { WorkspaceId = workspaceId, UserId = userId }, cancellationToken);
 
         public ValueTask DisposeAsync() => Context.DisposeAsync();
 

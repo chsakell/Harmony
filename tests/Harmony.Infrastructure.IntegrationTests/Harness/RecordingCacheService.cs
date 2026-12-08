@@ -8,7 +8,8 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
 {
     /// <summary>
     /// A <see cref="PassThroughCacheService"/> that records every evicted key and whether the request's database
-    /// transaction was still open at the eviction (spec #35, NFR-504).
+    /// transaction was still open at the eviction (spec #35, NFR-504). An eviction with a cancelled token throws, as
+    /// <see cref="ICacheService"/> allows, and is not recorded.
     /// </summary>
     public sealed class RecordingCacheService(Func<bool> inTransaction) : ICacheService
     {
@@ -19,6 +20,7 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
 
         public Task RemoveAsync(string cacheKey, CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             evicted.Add(new Evicted(cacheKey, inTransaction()));
             return inner.RemoveAsync(cacheKey, cancellationToken);
         }

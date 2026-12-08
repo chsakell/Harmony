@@ -115,6 +115,50 @@ namespace Harmony.Infrastructure.IntegrationTests.MemberChanges
             request.Publisher.Published.ShouldBeEmpty();
         }
 
+        [Theory]
+        [BothProviders]
+        [Trait("Requirement", "NFR-506")]
+        [Trait("Requirement", "NFR-502")]
+        public async Task RoleChange_DatabaseEndsWaitingSession_FailsAndStoresNothing(RelationalProvider provider)
+        {
+            var workspace = await MemberChangeWorkspace.CreateAsync(await databases.GetAsync(provider));
+            var a = await workspace.AdminAsync();
+            var b = await workspace.AdminAsync();
+            var probe = new LockWaitProbe(workspace.Database);
+            await using var holder = workspace.Database.CreateContext<HarmonyContext>();
+            await using var held = await new WorkspaceLock(holder).BeginAsync(workspace.Workspace.Id, TestContext.Current.CancellationToken);
+
+            await using var request = await MemberChangeRequest.StartAsync(workspace.Database, a);
+            var roleChange = Task.Run(() => request.ChangeRoleAsync(workspace.Board.Id, b.Id, UserBoardAccess.Member));
+            await BoundedWait.UntilAsync(() => probe.IsWaitingOnWorkspaceRowAsync(request.BackendId),
+                "the role change to wait on the Workspaces row");
+
+            await DatabaseSession.TerminateAsync(workspace.Database, request.BackendId);
+            await BoundedWait.ForAsync(Should.ThrowAsync<Exception>(() => roleChange),
+                "the role change to fail when the database ended its session");
+
+            await held.DisposeAsync();
+            (await workspace.RoleAsync(b)).ShouldBe(UserBoardAccess.Admin);
+            request.Cache.Evicted.ShouldBeEmpty();
+            request.Publisher.Published.ShouldBeEmpty();
+        }
+
+        [Theory]
+        [BothProviders]
+        [Trait("Requirement", "FR-501")]
+        public async Task WorkspaceLock_UnknownWorkspace_ThrowsAndLeavesNoTransaction(RelationalProvider provider)
+        {
+            var database = await databases.GetAsync(provider);
+            await using var context = database.CreateContext<HarmonyContext>();
+            var unknown = Guid.NewGuid();
+
+            var failure = await Should.ThrowAsync<InvalidOperationException>(
+                () => new WorkspaceLock(context).BeginAsync(unknown, TestContext.Current.CancellationToken));
+
+            failure.Message.ShouldContain(unknown.ToString());
+            context.Database.CurrentTransaction.ShouldBeNull("a failed lock should not leave its transaction open");
+        }
+
         // SQL Server reports a command timeout as SqlException -2; Npgsql as an NpgsqlException whose inner exception
         // is a TimeoutException.
         private static bool IsCommandTimeout(Exception exception) =>
