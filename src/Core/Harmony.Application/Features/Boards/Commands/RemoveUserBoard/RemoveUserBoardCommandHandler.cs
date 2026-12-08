@@ -99,15 +99,16 @@ namespace Harmony.Application.Features.Boards.Commands.RemoveUserBoard
 
                 if (dbResult > 0)
                 {
-                    await transaction.CommitAsync(cancellationToken);
+                    await transaction.CommitAsync();
                 }
             }
 
-            // The cache, the board read and the email run after the commit, outside the lock (NFR-504).
+            // The cache, the board read and the email run after the commit, outside the lock (NFR-504). The removal is
+            // stored, so they no longer observe the request's token: a cancelled request still evicts and emails.
             if (dbResult > 0)
             {
                 // The member list shows the change on its next read (spec #27, FR-243).
-                await _cacheService.RemoveAsync(CacheKeys.BoardMembers(request.BoardId), cancellationToken);
+                await _cacheService.RemoveAsync(CacheKeys.BoardMembers(request.BoardId), CancellationToken.None);
 
                 var board = await _boardRepository.GetAsync(request.BoardId);
 

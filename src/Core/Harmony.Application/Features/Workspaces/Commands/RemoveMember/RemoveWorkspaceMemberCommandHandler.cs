@@ -88,17 +88,18 @@ namespace Harmony.Application.Features.Workspaces.Commands.RemoveMember
 
                 if (boards != null)
                 {
-                    await transaction.CommitAsync(cancellationToken);
+                    await transaction.CommitAsync();
                 }
             }
 
-            // The cache and the email run after the commit, outside the lock (NFR-504).
+            // The cache and the email run after the commit, outside the lock (NFR-504). The removal is stored, so they no
+            // longer observe the request's token: a cancelled request still evicts and emails.
             if (boards != null)
             {
                 // Each board the user left shows it in its member list on the next read (spec #27, FR-243).
                 foreach (var boardId in boards)
                 {
-                    await _cacheService.RemoveAsync(CacheKeys.BoardMembers(boardId), cancellationToken);
+                    await _cacheService.RemoveAsync(CacheKeys.BoardMembers(boardId), CancellationToken.None);
                 }
 
                 var slug = StringUtilities.SlugifyString(workspace.Name);

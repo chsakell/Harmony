@@ -9,7 +9,8 @@ namespace Harmony.Application.Contracts.Persistence
     {
         /// <summary>
         /// Starts a Read Committed transaction on the request's Harmony database context and locks the workspace's row
-        /// first. A second lock of the same workspace waits until this one commits or is disposed.
+        /// first. A second lock of the same workspace waits until this one commits or is disposed. Throws
+        /// <see cref="InvalidOperationException"/>, with no transaction left open, if the workspace's row does not exist.
         /// </summary>
         Task<ILockedTransaction> BeginAsync(Guid workspaceId, CancellationToken cancellationToken);
     }
@@ -19,7 +20,11 @@ namespace Harmony.Application.Contracts.Persistence
     /// </summary>
     public interface ILockedTransaction : IAsyncDisposable
     {
-        /// <summary>Stores the changes and releases the lock. Disposing without a commit rolls back.</summary>
-        Task CommitAsync(CancellationToken cancellationToken);
+        /// <summary>
+        /// Stores the changes and releases the lock. Disposing without a commit rolls back. It takes no cancellation
+        /// token: once a commit starts, a cancelled request must not leave the client unsure whether it was stored. The
+        /// work that follows a commit runs without the request's token for the same reason.
+        /// </summary>
+        Task CommitAsync();
     }
 }

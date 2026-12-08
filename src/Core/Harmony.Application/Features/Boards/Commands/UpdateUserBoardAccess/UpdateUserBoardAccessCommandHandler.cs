@@ -89,15 +89,16 @@ namespace Harmony.Application.Features.Boards.Commands.SetUserBoardAccess
 
                 if (dbResult > 0)
                 {
-                    await transaction.CommitAsync(cancellationToken);
+                    await transaction.CommitAsync();
                 }
             }
 
-            // The cache and the response read run after the commit, outside the lock (NFR-504).
+            // The cache and the response read run after the commit, outside the lock (NFR-504). The change is stored, so
+            // they no longer observe the request's token: a cancelled request still evicts the member list (FR-243).
             if (dbResult > 0)
             {
                 // The member list shows the change on its next read (spec #27, FR-243).
-                await _cacheService.RemoveAsync(CacheKeys.BoardMembers(request.BoardId), cancellationToken);
+                await _cacheService.RemoveAsync(CacheKeys.BoardMembers(request.BoardId), CancellationToken.None);
 
                 var user = await _userBoardRepository.GetBoardAccessMember(request.BoardId, request.UserId);
 

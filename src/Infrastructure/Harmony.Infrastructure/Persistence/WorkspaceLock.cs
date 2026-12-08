@@ -29,7 +29,12 @@ namespace Harmony.Infrastructure.Persistence
             var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
             try
             {
-                await context.Database.ExecuteSqlRawAsync(lockStatement, [workspaceId], cancellationToken);
+                // A missing row would lock nothing and leave member changes unserialized, so it fails instead.
+                var locked = await context.Database.SqlQueryRaw<int>(lockStatement, workspaceId).ToListAsync(cancellationToken);
+                if (locked.Count == 0)
+                {
+                    throw new InvalidOperationException($"Workspace {workspaceId} does not exist, so there is no row to lock.");
+                }
             }
             catch
             {
@@ -47,15 +52,17 @@ namespace Harmony.Infrastructure.Persistence
             var sql = context.GetService<ISqlGenerationHelper>();
             var table = sql.DelimitIdentifier(workspace.GetTableName()!, workspace.GetSchema());
             var id = sql.DelimitIdentifier(workspace.FindProperty(nameof(Workspace.Id))!.GetColumnName());
+            // SqlQueryRaw<int> reads its scalar from a column named Value.
+            var value = sql.DelimitIdentifier("Value");
 
             if (context.Database.IsNpgsql())
             {
-                return $"SELECT 1 FROM {table} WHERE {id} = {{0}} FOR NO KEY UPDATE";
+                return $"SELECT 1 AS {value} FROM {table} WHERE {id} = {{0}} FOR NO KEY UPDATE";
             }
 
             if (context.Database.IsSqlServer())
             {
-                return $"SELECT 1 FROM {table} WITH (UPDLOCK, ROWLOCK) WHERE {id} = {{0}}";
+                return $"SELECT 1 AS {value} FROM {table} WITH (UPDLOCK, ROWLOCK) WHERE {id} = {{0}}";
             }
 
             throw new NotSupportedException($"The workspace lock does not support the provider {context.Database.ProviderName}.");
@@ -63,7 +70,7 @@ namespace Harmony.Infrastructure.Persistence
 
         private sealed class LockedTransaction(IDbContextTransaction transaction) : ILockedTransaction
         {
-            public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
+            public Task CommitAsync() => transaction.CommitAsync(CancellationToken.None);
 
             public ValueTask DisposeAsync() => transaction.DisposeAsync();
         }
