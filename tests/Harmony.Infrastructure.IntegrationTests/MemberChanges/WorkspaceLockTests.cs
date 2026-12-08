@@ -5,6 +5,7 @@ using Harmony.Infrastructure.Persistence;
 using Harmony.Infrastructure.Repositories;
 using Harmony.Application.Contracts.Services.Identity;
 using Harmony.Persistence.DbContext;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using Shouldly;
@@ -104,13 +105,20 @@ namespace Harmony.Infrastructure.IntegrationTests.MemberChanges
 
             await using var request = await MemberChangeRequest.StartAsync(workspace.Database, a);
             request.Context.Database.SetCommandTimeout(2);
-            await BoundedWait.ForAsync(
+            var failure = await BoundedWait.ForAsync(
                 Should.ThrowAsync<Exception>(() => request.ChangeRoleAsync(workspace.Board.Id, b.Id, UserBoardAccess.Member)),
                 "the role change to fail when its lock wait timed out");
 
+            IsCommandTimeout(failure).ShouldBeTrue($"the role change should fail because its lock wait timed out, but it failed with: {failure}");
             (await workspace.RoleAsync(b)).ShouldBe(UserBoardAccess.Admin);
             request.Cache.Evicted.ShouldBeEmpty();
             request.Publisher.Published.ShouldBeEmpty();
         }
+
+        // SQL Server reports a command timeout as SqlException -2; Npgsql as an NpgsqlException whose inner exception
+        // is a TimeoutException.
+        private static bool IsCommandTimeout(Exception exception) =>
+            exception is TimeoutException or SqlException { Number: -2 }
+            || (exception.InnerException is { } inner && IsCommandTimeout(inner));
     }
 }
