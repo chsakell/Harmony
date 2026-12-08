@@ -1,4 +1,5 @@
-﻿using Harmony.Application.Contracts.Repositories;
+﻿using Harmony.Application.Authorization;
+using Harmony.Application.Contracts.Repositories;
 using Harmony.Shared.Wrapper;
 using Mediator;
 using Microsoft.Extensions.Localization;
@@ -35,9 +36,11 @@ namespace Harmony.Application.Features.Workspaces.Commands.Rename
 
             var workspace = await _workspaceRepository.GetAsync(request.Id);
 
+            // The authorization step reads a workspace whatever its status, but GetAsync reads only active ones. An
+            // inactive one is answered as not there, as the member calls (#34) and an edit (spec #27, FR-213) are (#38).
             if (workspace == null)
             {
-                return await Result<bool>.FailAsync(_localizer["Workspace not found"]);
+                return await Result<bool>.FailAsync(_localizer[AccessMessages.NotFound], ResultCode.NotFound);
             }
 
             workspace.Name = request.Name;
