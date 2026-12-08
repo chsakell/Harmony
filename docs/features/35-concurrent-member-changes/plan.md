@@ -83,8 +83,8 @@ Shared hot spots: `Harmony.Infrastructure/Extensions/ServiceCollectionExtensions
 
 Tasks run in order. No task is `[P]`: T2 to T5 share the harness, and T4 depends on T3.
 
-- [ ] **T1** Harness - covers NFR-502 - files: `Harness/TestDatabase.cs`, `PauseAtFirstWriteInterceptor.cs`, `LockWaitProbe.cs`, `BoundedWait.cs`, `MemberChangeRequest.cs`, `RecordingNotificationsPublisher.cs`, `RecordingCacheService.cs`, `FormattingLocalizer.cs`. `MemberChangeRequest` builds the handlers with **today's** constructors. Proof: compiles; exercised by T2. No test of its own, because T2's first test (`RoleChange_WhileFirstHoldsLock_WaitsOnWorkspaceRow`) is the probe's smoke check on both providers.
-- [ ] **T2** Red: the concurrency tests, run against today's code - covers FR-501 to FR-509, FR-506, NFR-501, NFR-502, NFR-504 - files: `MemberChanges/BoardAdminRaceTests.cs`, `WorkspaceRemovalRaceTests.cs`, `NonCompetingMemberChangeTests.cs`. Each case is its own `[BothProviders]` method, as `HarnessConventionTests` requires (no `InlineData`), with a shared private `RunCompetingAsync(first, second)`:
+- [x] **T1** Harness - covers NFR-502 - files: `Harness/TestDatabase.cs`, `PauseAtFirstWriteInterceptor.cs`, `LockWaitProbe.cs`, `BoundedWait.cs`, `MemberChangeRequest.cs`, `RecordingNotificationsPublisher.cs`, `RecordingCacheService.cs`, `FormattingLocalizer.cs`. `MemberChangeRequest` builds the handlers with **today's** constructors. Proof: compiles; exercised by T2. No test of its own, because T2's first test (`RoleChange_WhileFirstHoldsLock_WaitsOnWorkspaceRow`) is the probe's smoke check on both providers.
+- [x] **T2** Red: the concurrency tests, run against today's code - covers FR-501 to FR-509, FR-506, NFR-501, NFR-502, NFR-504 - files: `MemberChanges/BoardAdminRaceTests.cs`, `WorkspaceRemovalRaceTests.cs`, `NonCompetingMemberChangeTests.cs`. Each case is its own `[BothProviders]` method, as `HarnessConventionTests` requires (no `InlineData`), with a shared private `RunCompetingAsync(first, second)`:
   1. Start the first request with the pause interceptor and await `Paused` (bounded).
   2. Start the second request.
   3. Await `WhenAny(second finished, probe says waiting on the Workspaces row)` (bounded).
@@ -172,7 +172,36 @@ The spec's design alternatives (Serializable, conditional write, version column,
 - No schema change (NFR-505): `git diff develop --stat -- src/Infrastructure/Harmony.Persistence.Migrations.*` - empty.
 - Format: `dotnet format Harmony.slnx --verify-no-changes --include <changed files>` - exit 0.
 - Every FR-501 to FR-509 and NFR-501 to NFR-509 ID has a passing test tagged with it, except NFR-508 (documentation, reviewed in the PR) and NFR-503/NFR-507 (proved by unchanged existing suites).
-- **Red run (NFR-501, T2):** output pasted here before T3 starts.
+- **Red run (NFR-501, T2):** against today's handlers, on 2026-12-08. `--filter-trait "Requirement=NFR-501"` failed all 20 (10 cases x 2 providers):
+
+  ```text
+  failed WorkspaceRemovalRaceTests.BoardRemovalThenWorkspaceRemoval_WorkspaceRemovalIsRefused(provider: PostgreSql)
+  failed WorkspaceRemovalRaceTests.BoardRemovalThenWorkspaceRemoval_WorkspaceRemovalIsRefused(provider: SqlServer)
+  failed BoardAdminRaceTests.DemoteThenRemove_SecondIsRefused(provider: SqlServer)
+  failed WorkspaceRemovalRaceTests.WorkspaceRemovalThenDemote_DemoteIsRefused(provider: PostgreSql)
+  failed WorkspaceRemovalRaceTests.WorkspaceRemovalThenDemote_DemoteIsRefused(provider: SqlServer)
+  failed BoardAdminRaceTests.DemoteThenRemove_SecondIsRefused(provider: PostgreSql)
+  failed WorkspaceRemovalRaceTests.WorkspaceRemovalThenBoardRemoval_BoardRemovalIsRefused(provider: SqlServer)
+  failed BoardAdminRaceTests.RemoveThenRemove_SecondIsRefused(provider: SqlServer)
+  failed WorkspaceRemovalRaceTests.WorkspaceRemovalThenBoardRemoval_BoardRemovalIsRefused(provider: PostgreSql)
+  failed BoardAdminRaceTests.RemoveThenRemove_SecondIsRefused(provider: PostgreSql)
+  failed WorkspaceRemovalRaceTests.TwoWorkspaceRemovals_OneBoard_SecondIsRefused(provider: SqlServer)
+  failed BoardAdminRaceTests.RemoveThenDemote_SecondIsRefused(provider: SqlServer)
+  failed WorkspaceRemovalRaceTests.TwoWorkspaceRemovals_OneBoard_SecondIsRefused(provider: PostgreSql)
+  failed BoardAdminRaceTests.RemoveThenDemote_SecondIsRefused(provider: PostgreSql)
+  failed WorkspaceRemovalRaceTests.DemoteThenWorkspaceRemoval_WorkspaceRemovalIsRefused(provider: SqlServer)
+  failed BoardAdminRaceTests.DemoteThenDemote_SecondIsRefused(provider: SqlServer)
+  failed WorkspaceRemovalRaceTests.DemoteThenWorkspaceRemoval_WorkspaceRemovalIsRefused(provider: PostgreSql)
+  failed BoardAdminRaceTests.DemoteThenDemote_SecondIsRefused(provider: PostgreSql)
+  failed WorkspaceRemovalRaceTests.TwoWorkspaceRemovals_TwoBoards_SecondCountsTwoBoards(provider: SqlServer)
+  failed WorkspaceRemovalRaceTests.TwoWorkspaceRemovals_TwoBoards_SecondCountsTwoBoards(provider: PostgreSql)
+  Test run summary: Failed!
+    total: 20
+    failed: 20
+    succeeded: 0
+  ```
+
+  The whole `MemberChanges` namespace: 32 tests, 28 failed and 4 passed. The failures are the 20 above plus FR-501, FR-502 and both FR-508 cases on both providers (one FR-508 case fails with `DbUpdateConcurrencyException`, as planned). The passes are FR-507 and FR-509 on both providers. Every failure is an assertion on the result or on `SecondWaited`; no bounded wait timed out.
 
 ## Deviations log
 
@@ -181,4 +210,5 @@ Update this table in the same commit as any change that departs from the plan.
 | Date | Task | What changed and why |
 |---|---|---|
 | 2026-12-08 | T1 | **NFR-502 amended in `spec.md` with this plan (chsakell, 2026-12-08).** The approved text expected "a `pg_locks` row with `granted = false` on the `Workspaces` relation". That does not match how PostgreSQL waits on a row lock: the first waiter holds a granted `tuple` lock on the relation and waits on the holder's `transactionid`. The spec now names that condition (`wait_event_type = 'Lock'` plus a `tuple` lock on `Workspaces`). For SQL Server it names `sys.dm_tran_locks` (`request_status = 'WAIT'`, `KEY` resource of `Workspaces`) instead of parsing `sys.dm_exec_requests.wait_resource`. It also says a condition may be polled within its bound, which the probe does on a `PeriodicTimer`. |
+| 2026-12-08 | T2 | The shared race steps live in a new file, `MemberChanges/MemberChangeRace.cs`, instead of a private `RunCompetingAsync` in each class, because all three test classes use them. It holds `MemberChangeRace.RunAsync` (the plan's steps 1 to 4), the `RaceOutcome` record, the `ShouldBeConflict` and NFR-504 assertions, and `MemberChangeWorkspace`: a seed of a workspace, its creator C and one board, with helpers that add Admins and read stored roles. |
 | 2026-12-08 | T5 | **NFR-505** runs on both providers (FR-005 convention): SQL Server with `READ_COMMITTED_SNAPSHOT ON`, PostgreSQL plain. |
