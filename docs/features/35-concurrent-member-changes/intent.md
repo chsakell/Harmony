@@ -2,9 +2,9 @@
 id: 35
 title: A board always keeps an Admin, even when member changes happen at the same time
 artifact: intent
-status: draft            # draft | approved | superseded
+status: approved         # draft | approved | superseded
 owner: chsakell
-approved-by:             # <name>, <YYYY-MM-DD> - filled in when the sdlc:intent-approved label is added
+approved-by: chsakell, 2026-12-08
 created: 2026-12-08
 source: "#35"
 ---
