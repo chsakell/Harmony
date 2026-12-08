@@ -73,7 +73,10 @@ namespace Harmony.Api.IntegrationTests.Membership
             await ResponseBodies.ShouldBeNotFoundAsync(response);
         }
 
-        /// <summary>Sets the workspace's status directly and returns the workspace as stored before the request.</summary>
+        /// <summary>
+        /// Sets the workspace's status directly and returns the stored workspace: its status is already the new one, its
+        /// other values are those before the request under test.
+        /// </summary>
         private static async Task<Workspace> SetStatusAsync(ApiTestHost api, Guid workspaceId, WorkspaceStatus status)
         {
             using var scope = api.Services.CreateScope();
