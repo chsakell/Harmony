@@ -127,7 +127,7 @@ Tasks run in order. `[P]` marks a task that touches no file used by another `[P]
   - The existing `MigrationTests` (applied in order, no pending model changes) stay green.
   - `ManagementMappingOutputTests.ToSprintDto_CompletedSprint_CopiesDateCompleted` [FR-632]
   - `BoardServiceLoadBoardTests.GetSprintsSummaries_CompletedSprint_ReturnsDateCompleted` [FR-632]
-- [ ] **T3** Characterise and adjust the shared card moves and the pending-issue query - covers FR-603, FR-604, FR-610, FR-635, Flagged concern 4 - files: `CardService.cs`, `CardRepository.cs`, `ICardRepository.cs`, `Services/CardServiceMoveTests.cs`, `Repositories/CardRepositoryTests.cs`. First write the pins against today's code (they pass), then the red ones:
+- [x] **T3** Characterise and adjust the shared card moves and the pending-issue query - covers FR-603, FR-604, FR-610, FR-635, Flagged concern 4 - files: `CardService.cs`, `CardRepository.cs`, `ICardRepository.cs`, `Services/CardServiceMoveTests.cs`, `Repositories/CardRepositoryTests.cs`. First write the pins against today's code (they pass), then the red ones:
   - pin: `CardServiceMoveTests.MoveCardsToSprint_ChildCard_DetachesAndTakesFirstIssueType` [FR-604] (the Backlog view path that needs `GetIssueTypesQuery`)
   - pin: `CardServiceMoveTests.MoveCardsToSprint_AppendsAfterListMaximum_StatusActive` [FR-604]
   - red: `CardServiceMoveTests.MoveCardsToBacklog_EqualPositions_OrdersBySerialNumber` [FR-603]
@@ -306,3 +306,5 @@ Update this table in the same commit as any change that departs from the plan.
 
 | Date | Task | What changed and why |
 |---|---|---|
+| 2026-12-28 | T2 | `Sprint.cs` also lost a double space in `Goal {  get; set; }`: the file changed, so it has to pass `dotnet format`. `SprintDateCompletedMigrationTests` seeds the user, workspace and board through `TestBoard` (EF) after migrating to the previous migration, because only `Sprints` changes; the sprints are inserted with plain SQL as planned. |
+| 2026-12-28 | T3 | `ICardRepository.cs` and `CardRepository.cs` were tab-indented, so `dotnet format whitespace` was applied to both: they changed, so they have to pass `dotnet format`. Whitespace only; `git diff -w` shows the planned changes alone. `TestData.ListAsync` gained its optional category here (planned for T6) because the T3 tests need TODO and DONE lists. |

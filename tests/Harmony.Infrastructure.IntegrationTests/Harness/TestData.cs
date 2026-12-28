@@ -95,7 +95,8 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
             return board;
         }
 
-        public Task<BoardList> ListAsync(Board board, HarmonyUser owner, short position = 0) =>
+        public Task<BoardList> ListAsync(Board board, HarmonyUser owner, short position = 0,
+            BoardListCardStatus? category = null) =>
             AddAsync(new BoardList
             {
                 Id = Guid.NewGuid(),
@@ -104,6 +105,7 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                 UserId = owner.Id,
                 Position = position,
                 Status = BoardListStatus.Active,
+                CardStatus = category,
             });
 
         public Task<IssueType> IssueTypeAsync(Board board, string summary = "Task") =>
