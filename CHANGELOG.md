@@ -4,6 +4,26 @@ All notable changes to Harmony are recorded in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Harmony follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases before 3.0.0 are listed only on the [GitHub releases page](https://github.com/chsakell/Harmony/releases).
 
+## [Unreleased]
+
+### Added
+
+- An Idle sprint can be deleted, in the Api (`DELETE api/Sprints/{id}`) and from the Sprints and Sprint views. Its issues move to the backlog; archived issues and a linked retrospective stay, without the sprint. The confirmation says how many issues will move. (#56)
+- A completed sprint records when it was completed (`DateCompleted` in `SprintDto` and `SprintSummary`). Sprints completed before this release have no completion time. (#56)
+
+### Changed
+
+- **Breaking:** "Move to a new sprint" when completing a sprint needs the new sprint's start and end dates (`NewSprintStartDate` and `NewSprintEndDate`). A request without them is refused. The complete dialog asks for them, pre-filled with today and the completing sprint's length. (#56)
+- Completing a sprint that has unfinished issues needs exactly one destination: the backlog, an open sprint of the same board, or a new sprint. Without one the Api answers 409; with more than one it refuses the request. The complete dialog keeps Complete disabled until one is chosen. (#56)
+- The Api enforces the sprint lifecycle: only an Idle sprint with both dates can be started, only an Active sprint can be completed, a Completed sprint keeps its dates and a running sprint keeps its start date. A refused action answers 409 with the reason, which the client shows before it reloads the page. (#56)
+- A board opened without a chosen sprint shows the Active sprint that starts first (empty start dates last, then by name), and lists its Active sprints in that order. (#56)
+
+### Fixed
+
+- Completing a sprint brought archived issues back and moved finished ones. Only unfinished issues move now; archived and finished issues stay in the completed sprint. (#56)
+- A completion whose "create new sprint" step failed crashed the request, and a failure halfway through left issues half-moved. Each start, completion, edit and delete now runs in one transaction under a board lock, so two users acting on the same board's sprints at once cannot both succeed. (#56)
+- Completing a sprint into another sprint put the moved issues in whichever list the database returned first. They now go to the open TODO or IN_PROGRESS list with the lowest position, at its end, in their previous order. (#56)
+
 ## [3.1.0] - 2026-12-04
 
 This release hardens sign-in and tokens, and removes a mapping library with known security flaws. A self-hosted server needs a signing key before it upgrades: read **Upgrading from 3.0.0** first. Everyone is signed out once after the upgrade.

@@ -47,19 +47,20 @@ namespace Harmony.Api.IntegrationTests.Authorization
             }
         }
 
-        /// <summary>The spec's <i>Matrix rules</i> table: 69, 69, 69, 46 and 11 rows, 264 in all (spec #27).</summary>
+        /// <summary>The spec's <i>Matrix rules</i> table: 69, 69, 69, 46 and 11 rows, 264 in all (spec #27); 70, 70, 70, 47 and 11, 268 in all, since spec #56 added DELETE api/Sprints/{id:guid} (FR-624).</summary>
         [Fact]
         [Trait("Requirement", "FR-260")]
         [Trait("Requirement", "FR-223")]
         [Trait("Requirement", "FR-230")]
+        [Trait("Requirement", "FR-624")]
         public void RoleRows_PerRuleCountsMatchSpec()
         {
             (string Name, List<TheoryDataRow<string, string>> Rows, int Expected, string Example)[] rules =
             [
-                ("Observer", MatrixRows.ObserverRows().ToList(), 69, "Observer PUT api/Cards/{id:guid}/title"),
-                ("Public reader", MatrixRows.PublicReaderRows().ToList(), 69, "Public reader GET api/Cards/{id:guid}"),
-                ("Workspace insider", MatrixRows.WorkspaceInsiderRows().ToList(), 69, "Workspace insider POST api/Board/{id:guid}/members"),
-                ("Board Member", MatrixRows.BoardMemberRows().ToList(), 46, "Board Member PUT api/Board/{id:guid}/members/{userId}/status"),
+                ("Observer", MatrixRows.ObserverRows().ToList(), 70, "Observer PUT api/Cards/{id:guid}/title"),
+                ("Public reader", MatrixRows.PublicReaderRows().ToList(), 70, "Public reader GET api/Cards/{id:guid}"),
+                ("Workspace insider", MatrixRows.WorkspaceInsiderRows().ToList(), 70, "Workspace insider POST api/Board/{id:guid}/members"),
+                ("Board Member", MatrixRows.BoardMemberRows().ToList(), 47, "Board Member PUT api/Board/{id:guid}/members/{userId}/status"),
                 ("Workspace member", MatrixRows.WorkspaceMemberRows().ToList(), 11, "Workspace member POST api/Workspace"),
             ];
 
@@ -71,7 +72,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
                 rows.ShouldContain(row => row.TestDisplayName == example, name);
             }
 
-            rules.Sum(rule => rule.Rows.Count).ShouldBe(264);
+            rules.Sum(rule => rule.Rows.Count).ShouldBe(268);
         }
 
         [Fact]

@@ -45,7 +45,7 @@
 | **Phase 2: Make what exists correct** | | | | | | | |
 | [R-15](#r-15-backlog-reorder-moves-cards-on-every-board) | Backlog reorder moves cards on every board | bug | S | | R-01 | [#11](https://github.com/chsakell/Harmony/issues/11) | done |
 | [R-16](#r-16-card-search-returns-nothing-without-an-excluded-card) | Card search returns nothing without an excluded card | bug | S | | R-01 | [#17](https://github.com/chsakell/Harmony/issues/17) | done |
-| [R-17](#r-17-sprint-lifecycle-rules) | Sprint lifecycle rules | bug | M | | R-05 | | todo |
+| [R-17](#r-17-sprint-lifecycle-rules) | Sprint lifecycle rules | bug | M | | R-05 | [#56](https://github.com/chsakell/Harmony/issues/56) | done |
 | [R-18](#r-18-status-categories-and-reliable-completion-dates) | Status categories and reliable completion dates | bug | M | | R-05 | | todo |
 | [R-19](#r-19-correct-burndown-chart) | Correct burndown chart | bug | M | | R-17, R-18 | | todo |
 | [R-20](#r-20-subtask-integrity) | Subtask integrity | bug | M | | R-05 | | todo |
@@ -320,7 +320,8 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
   - `CompleteSprintCommandHandler.cs:83` (`operationResult.Messages` while `operationResult` is null); `:68-71` (next sprint created without dates); `:114-115` (unordered "first" list)
   - `src/Infrastructure/Harmony.Infrastructure/Repositories/CardRepository.cs:190-195` (`GetPendingSprintCards` has no status filter)
 - **Notes:**
-  - **Decision:** one active sprint per board, or several? `harmony-docs/guide/scrum/sprints.md` says several are allowed, while the board shows an arbitrary one (`GetBoardHandler.cs:114`).
+  - **Decision (owner, 2026-12-28):** a board may have several Active sprints at once, as `harmony-docs/guide/scrum/sprints.md` says. Which one the board shows (today an arbitrary one, `GetBoardHandler.cs:114`) is a question for the spec.
+  - Deleting a sprint does not exist yet; deleting an Idle sprint, in the API and the UI, is in scope (owner, 2026-12-28).
   - Update `sprints.md` either way.
 
 ### R-18 Status categories and reliable completion dates
@@ -552,7 +553,6 @@ Recorded so they are not lost. Promote one into the list when its turn comes.
     - `AutomationRepository.GetAutomations(List<AutomationType>, Guid)` always returns `SyncParentAndChildIssuesAutomationDto`.
     - `BoardService.GetBoard` includes the filtered `Workspace`, so a board in an inactive workspace probably comes back as null.
 - **Known defects pinned by R-05 (#57):** characterization tests record today's Scrum and automation behaviour, tagged `[Trait("Bug", "57")]`. Each defect below is already described in the item that fixes it and is pinned by the `_KnownIssue` test named on its line. The fix changes that test on purpose.
-  - R-17, in `CompleteSprintCommandHandlerCharacterizationTests`: `Handle_IdleSprint_CompletesIt_KnownIssue`, `Handle_NoOptionChosen_CompletesTheSprintWithItsPendingCardsInside_KnownIssue`, `Handle_CreateNewSprintFails_ThrowsNullReferenceException_KnownIssue`, `Handle_CreateNewSprint_CreatesItWithoutDates_KnownIssue`, `Handle_MoveToSprint_TakesTheFirstOpenListInLoadOrder_KnownIssue`.
   - R-18, in `MoveCardCommandHandlerCharacterizationTests`: `Handle_IntoDoneList_DateCompletedIsServerLocalTime_KnownIssue`, `Handle_ReorderInsideDone_ResetsDateCompletedAndResendsTheEmail_KnownIssue`, `Handle_ChildIssueWithoutPositionIntoDone_SetsNoDateCompleted_KnownIssue`.
   - R-19, in `SprintServiceSprintReportsCharacterizationTests`: `GetSprintReports_CountsArchivedIssues_KnownIssue`, `GetSprintReports_OneWorkDaySprintDividesByZero_KnownIssue`, `GetSprintReports_IssueWithoutTypeThrows_KnownIssue`.
   - R-20, in `CreateChildIssueCommandHandlerCharacterizationTests`: `Handle_IndexesTheParentInsteadOfTheSubTask_KnownIssue`.
@@ -570,6 +570,7 @@ Recorded so they are not lost. Promote one into the list when its turn comes.
 - **From #35 (Flagged concerns 2 and 3):** both reuse the rule of [ADR 2026-12-08](adr/2026-12-08-check-then-write-rules-lock-the-owning-row.md).
   - **The caller's own access can change while their request waits.** The authorization step checks access before the handler takes the workspace lock. A member change that waits for another one therefore goes ahead with access its caller has since lost, as long as the Admin rule still holds. Pinned by `WorkspaceRemovalRaceTests.WorkspaceRemovalThenDemote_DemoteIsRefused` and `WorkspaceRemovalThenBoardRemoval_BoardRemovalIsRefused`. A fix re-checks access under the lock, which changes ADR 2026-11-30's "access is checked once, in the authorization step".
   - **Other check-then-write rules are still racy.** "A board member must be a workspace member" (spec #27, FR-224, FR-226) can be broken by adding someone to a board while they are removed from the workspace.
+- **From #56 (Flagged concern 1):** card-level writes do not take the board lock of [ADR 2026-12-08](adr/2026-12-08-check-then-write-rules-lock-the-owning-row.md). Archiving a card, moving a card into or out of a sprint, or creating a sprint issue can commit while a sprint completion or delete runs. An issue archived during a completion may already have moved; an issue added to a sprint being deleted makes the delete fail its foreign-key check and answer 500, with nothing stored. Locking every card write on the board row would serialize all card edits on a board; R-23's unit of work can widen the lock instead.
 - **Package moves:** EasyCaching to HybridCache, `Serilog.Sinks.Elasticsearch` to `Elastic.Serilog.Sinks`, Newtonsoft.Json to System.Text.Json in the publisher.
 - **Jira features:** components, versions and releases, time tracking, custom fields, configurable workflows and transitions, JQL-like and saved filters, dashboards, cumulative flow and control charts, auto-create subtasks automation.
 - **From the GitBook roadmap:** an Elasticsearch-backed search service, and Gmail and Facebook login.

@@ -30,11 +30,23 @@ namespace Harmony.Infrastructure.Repositories
                 .ToListAsync();
         }
 
+        /// <summary>
+        /// The board's Active sprints in the order the board shows them (FR-627): earliest start date first,
+        /// empty start dates last, then by name (ordinal, case-insensitive), then by Id. Sorted in memory, so the
+        /// name comparison does not depend on the database collation.
+        /// </summary>
         public async Task<List<Sprint>> GetActiveSprints(Guid boardId)
         {
-            return await _context.Sprints
+            var sprints = await _context.Sprints
                 .Where(s => s.BoardId == boardId && s.Status == Domain.Enums.SprintStatus.Active)
                 .ToListAsync();
+
+            return sprints
+                .OrderBy(s => s.StartDate.HasValue ? 0 : 1)
+                .ThenBy(s => s.StartDate)
+                .ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(s => s.Id)
+                .ToList();
         }
 
         public async Task<List<Sprint>> GetNonCompletedSprints(Guid boardId)

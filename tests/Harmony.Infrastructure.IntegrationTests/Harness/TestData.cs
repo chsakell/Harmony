@@ -95,7 +95,8 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
             return board;
         }
 
-        public Task<BoardList> ListAsync(Board board, HarmonyUser owner, short position = 0) =>
+        public Task<BoardList> ListAsync(Board board, HarmonyUser owner, short position = 0,
+            BoardListCardStatus? category = null) =>
             AddAsync(new BoardList
             {
                 Id = Guid.NewGuid(),
@@ -104,6 +105,7 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                 UserId = owner.Id,
                 Position = position,
                 Status = BoardListStatus.Active,
+                CardStatus = category,
             });
 
         public Task<IssueType> IssueTypeAsync(Board board, string summary = "Task") =>
@@ -115,13 +117,17 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                 BoardId = board.Id,
             });
 
-        public Task<Sprint> SprintAsync(Board board, SprintStatus status = SprintStatus.Active) =>
+        public Task<Sprint> SprintAsync(Board board, SprintStatus status = SprintStatus.Active,
+            DateTime? start = null, DateTime? end = null, DateTime? completedAt = null, string? name = null) =>
             AddAsync(new Sprint
             {
                 Id = Guid.NewGuid(),
-                Name = $"Sprint {Unique()}",
+                Name = name ?? $"Sprint {Unique()}",
                 BoardId = board.Id,
                 Status = status,
+                StartDate = start,
+                EndDate = end,
+                DateCompleted = completedAt,
             });
 
         /// <summary>
@@ -146,6 +152,22 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
 
         public Task<Label> LabelAsync(Board board) =>
             AddAsync(new Label { Id = Guid.NewGuid(), Title = $"Label {Unique()[..6]}", Colour = "#2196f3", BoardId = board.Id });
+
+        /// <summary>A retrospective of <paramref name="parent"/>'s sprint, with its own Retrospective board (spec #56, FR-626).</summary>
+        public async Task<Retrospective> RetrospectiveAsync(Workspace workspace, Board parent, HarmonyUser owner, Sprint sprint)
+        {
+            var retrospectiveBoard = await BoardAsync(workspace, owner, type: BoardType.Retrospective);
+            return await AddAsync(new Retrospective
+            {
+                Id = Guid.NewGuid(),
+                Name = $"Retrospective {Unique()}",
+                UserId = owner.Id,
+                BoardId = retrospectiveBoard.Id,
+                ParentBoardId = parent.Id,
+                SprintId = sprint.Id,
+                Type = RetrospectiveType.Start_Stop_Continue,
+            });
+        }
 
         public Task<CardLabel> CardLabelAsync(Card card, Label label) =>
             AddAsync(new CardLabel { CardId = card.Id, LabelId = label.Id });

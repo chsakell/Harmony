@@ -78,10 +78,15 @@ namespace Harmony.Infrastructure.Services.Management
                 // Get the last index in the board list id
                 var currentMaxPosition = await _cardRepository.GetMaxActivePosition(sprintId, boardListId);
 
-                var issueTypesResult = await _mediator
-                            .Send(new GetIssueTypesQuery(boardId));
+                // Only a child card needs an issue type, so only then is the query dispatched: a sprint lifecycle
+                // action moves top-level issues under the board lock and must not read the cache there (spec #56, NFR-603).
+                IResult<List<IssueTypeDto>>? issueTypesResult = null;
+                if (cards.Any(card => card.ParentCardId.HasValue))
+                {
+                    issueTypesResult = await _mediator.Send(new GetIssueTypesQuery(boardId));
+                }
 
-                foreach (var card in cards.OrderBy(c => c.Position))
+                foreach (var card in InMoveOrder(cards))
                 {
                     card.BoardListId = boardListId;
                     card.Position = ++currentMaxPosition;
@@ -92,7 +97,7 @@ namespace Harmony.Infrastructure.Services.Management
                     {
                         card.ParentCardId = null;
 
-                        if (issueTypesResult.Succeeded && issueTypesResult.Data.Any())
+                        if (issueTypesResult!.Succeeded && issueTypesResult.Data.Any())
                         {
                             card.IssueTypeId = issueTypesResult.Data.First().Id;
                         }
@@ -194,7 +199,7 @@ namespace Harmony.Infrastructure.Services.Management
 
             if (cards.Any())
             {
-                foreach (var card in cards.OrderBy(c => c.Position))
+                foreach (var card in InMoveOrder(cards))
                 {
                     card.BoardListId = null;
                     card.Position = (short)nextPosition++;
@@ -549,5 +554,9 @@ namespace Harmony.Infrastructure.Services.Management
 
             return children.Any();
         }
+
+        /// <summary>The order moved cards take their new positions in: current position, ties by serial number (spec #56, FR-603).</summary>
+        private static IEnumerable<Card> InMoveOrder(List<Card> cards) =>
+            cards.OrderBy(card => card.Position).ThenBy(card => card.SerialNumber);
     }
 }

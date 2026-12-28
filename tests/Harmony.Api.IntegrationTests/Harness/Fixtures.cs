@@ -93,6 +93,9 @@ namespace Harmony.Api.IntegrationTests.Harness
                 Name = $"Sprint {Unique()}",
                 BoardId = board.Id,
                 Status = SprintStatus.Active,
+                // Every Active sprint has both dates under the start rule (spec #56, FR-616).
+                StartDate = new DateTime(2027, 1, 4, 0, 0, 0, DateTimeKind.Utc),
+                EndDate = new DateTime(2027, 1, 18, 0, 0, 0, DateTimeKind.Utc),
             };
             var card = NewCard(owner, list, issueType, position: 0, serialNumber: 1);
             var card2 = NewCard(owner, list, issueType, position: 1, serialNumber: 2);

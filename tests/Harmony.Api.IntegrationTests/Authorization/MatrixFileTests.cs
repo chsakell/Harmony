@@ -141,14 +141,16 @@ namespace Harmony.Api.IntegrationTests.Authorization
         /// <summary>The checked-in file states the plan's required access on every resource line (plan, <i>Decisions</i>).</summary>
         [Fact]
         [Trait("Requirement", "FR-260")]
+        [Trait("Requirement", "FR-624")]
+        [Trait("Requirement", "NFR-606")]
         public void MatrixFile_Counts_PerRequiredAccess()
         {
             var resource = MatrixFile.Load().Lines.Where(line => line.Scope == Scope.Resource).ToList();
 
-            resource.Count.ShouldBe(80);
+            resource.Count.ShouldBe(81);
             resource.ShouldAllBe(line => line.Access != null);
             resource.Count(line => line.Access == RequiredAccess.Read).ShouldBe(23);
-            resource.Count(line => line.Access == RequiredAccess.Change).ShouldBe(43);
+            resource.Count(line => line.Access == RequiredAccess.Change).ShouldBe(44);
             resource.Count(line => line.Access == RequiredAccess.BoardAdmin).ShouldBe(3);
             resource.Count(line => line.Access == RequiredAccess.WorkspaceMember).ShouldBe(6);
             resource.Count(line => line.Access == RequiredAccess.WorkspaceCreator).ShouldBe(5);

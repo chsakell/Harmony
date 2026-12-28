@@ -12,6 +12,7 @@ namespace Harmony.Application.Features.Boards.Queries.GetSprintsSummary
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public SprintStatus Status { get; set; }
+        public DateTime? DateCompleted { get; set; }
         public int TotalCards { get; set; }
         public int StoryPoints { get; set; }
     }

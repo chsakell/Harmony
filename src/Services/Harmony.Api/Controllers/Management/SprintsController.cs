@@ -1,5 +1,6 @@
 ﻿using Harmony.Application.Features.Cards.Commands.CreateSprintIssue;
 using Harmony.Application.Features.Sprints.Commands.CompleteSprint;
+using Harmony.Application.Features.Sprints.Commands.DeleteSprint;
 using Harmony.Application.Features.Sprints.Commands.StartSprint;
 using Harmony.Application.Features.Sprints.Queries.GetSprint;
 using Harmony.Application.Features.Sprints.Queries.GetSprintCards;
@@ -67,6 +68,13 @@ namespace Harmony.Api.Controllers.Management
         {
             command.SprintId = id;
             return Ok(await _sender.Send(command));
+        }
+
+        [HttpDelete("{id:guid}")]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            // The authorization step writes the sprint's board into BoardId.
+            return Ok(await _sender.Send(new DeleteSprintCommand(Guid.Empty, id)));
         }
     }
 }
