@@ -63,3 +63,4 @@ A rule that counts or reads stored rows and then writes runs as **lock, read, ch
   - R-23's unit of work and outbox must keep rule 1's order and rule 4's "publish after commit", or replace this ADR with one that supersedes it.
   - The other check-then-write races, such as "a board member must be a workspace member" while that person leaves the workspace, and re-checking the caller's access under the lock (spec #35, Flagged concerns 2 and 3), follow this ADR when they are filed.
   - Adding a retrying execution strategy to `HarmonyContext` must run this unit inside it (rule 6).
+  - Spec #56 applies this ADR to the sprint lifecycle with the board row as the owning row (`IBoardLock`). Card-level writes (archive a card, move a card into or out of a sprint, create a sprint issue) do not take that lock, so one can still commit while a completion or delete runs (spec #56, Flagged concern 1). Widening the lock to them, or R-23's unit of work, follows this ADR.
