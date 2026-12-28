@@ -117,7 +117,7 @@ Shared hot spots: `ServiceCollectionExtensions.cs` (one line), both migration sn
 
 Tasks run in order. `[P]` marks a task that touches no file used by another `[P]` task. Each task starts with a failing test. Integration test methods are `[BothProviders]`, one case per method (`HarnessConventionTests`).
 
-- [ ] **T1** Board lock and harness generalisation - covers NFR-603, FR-614 (probe) - files: `IBoardLock.cs`, `ILockedTransaction.cs`, `IWorkspaceLock.cs`, `OwningRowLock.cs`, `WorkspaceLock.cs`, `BoardLock.cs`, `ServiceCollectionExtensions.cs`, `Harness/LockWaitProbe.cs`, `Harness/PauseAtFirstWriteInterceptor.cs`, `Sprints/BoardLockTests.cs`. Proof (red: does not compile):
+- [x] **T1** Board lock and harness generalisation - covers NFR-603, FR-614 (probe) - files: `IBoardLock.cs`, `ILockedTransaction.cs`, `IWorkspaceLock.cs`, `OwningRowLock.cs`, `WorkspaceLock.cs`, `BoardLock.cs`, `ServiceCollectionExtensions.cs`, `Harness/LockWaitProbe.cs`, `Harness/PauseAtFirstWriteInterceptor.cs`, `Sprints/BoardLockTests.cs`. Proof (red: does not compile):
   - `BoardLockTests.BoardLock_HeldByOther_SecondBeginWaitsOnBoardRow` [NFR-603, FR-614]
   - `BoardLockTests.BoardLock_UnknownBoard_ThrowsAndLeavesNoTransaction` [NFR-603]
   - `BoardLockTests.BoardLock_Held_SprintInsertOnSameBoardDoesNotWait` [NFR-603] (FK checks of inserts into `Sprints` and `Cards` must not wait).

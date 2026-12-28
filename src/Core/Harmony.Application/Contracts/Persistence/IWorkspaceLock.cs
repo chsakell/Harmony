@@ -14,17 +14,4 @@ namespace Harmony.Application.Contracts.Persistence
         /// </summary>
         Task<ILockedTransaction> BeginAsync(Guid workspaceId, CancellationToken cancellationToken);
     }
-
-    /// <summary>
-    /// The transaction that holds a workspace lock. The repositories' saves inside it join it.
-    /// </summary>
-    public interface ILockedTransaction : IAsyncDisposable
-    {
-        /// <summary>
-        /// Stores the changes and releases the lock. Disposing without a commit rolls back. It takes no cancellation
-        /// token: once a commit starts, a cancelled request must not leave the client unsure whether it was stored. The
-        /// work that follows a commit runs without the request's token for the same reason.
-        /// </summary>
-        Task CommitAsync();
-    }
 }

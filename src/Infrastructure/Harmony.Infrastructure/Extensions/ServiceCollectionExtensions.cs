@@ -12,6 +12,7 @@ namespace Harmony.Infrastructure.Extensions
         {
             return services
                 .AddScoped<IWorkspaceLock, WorkspaceLock>()
+                .AddScoped<IBoardLock, BoardLock>()
                 .AddScoped<IWorkspaceRepository, WorkspaceRepository>()
                 .AddScoped<IUserWorkspaceRepository, UserWorkspaceRepository>()
                 .AddScoped<IBoardRepository, BoardRepository>()
