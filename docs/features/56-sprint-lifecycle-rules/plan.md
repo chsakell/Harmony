@@ -2,9 +2,9 @@
 id: 56
 title: Sprint lifecycle rules
 artifact: plan
-status: draft
+status: approved
 owner: chsakell
-approved-by:
+approved-by: chsakell, 2026-12-28
 created: 2026-12-28
 spec: ./spec.md
 ---
