@@ -187,7 +187,7 @@ Tasks run in order. `[P]` marks a task that touches no file used by another `[P]
   - `GetActiveSprints_MixedStartDates_EarliestFirstEmptyLast` [FR-627]
   - `GetActiveSprints_SameStartDate_OrdersByNameIgnoringCase` [FR-627]
   - `GetBoardHandler` keeps `activeSprints[0]`, which is now the FR-627 choice.
-- [ ] **T10** Api statuses - covers NFR-602, FR-624 - files: `tests/Harmony.Api.IntegrationTests/Sprints/SprintLifecycleApiTests.cs`. Proof:
+- [x] **T10** Api statuses - covers NFR-602, FR-624 - files: `tests/Harmony.Api.IntegrationTests/Sprints/SprintLifecycleApiTests.cs`. Proof:
   - `Start_ActiveSprint_Returns409` [NFR-602, FR-615]
   - `Complete_IdleSprint_Returns409` [NFR-602, FR-601]
   - `Edit_CompletedSprintDates_Returns409` [NFR-602, FR-618] (`POST api/Board/{id}/sprints` with `SprintId`)
@@ -308,6 +308,8 @@ Red runs of the race tests (T8), written before the code they prove:
 - 2026-12-28, T7, before `DeleteSprintCommand` existed: `DeleteThenCompleteToIt_CompletionIsRefused`, `CompleteToItThenDelete_DeleteMovesArrivedIssuesToBacklog`, `DeleteSprintTests` and `DeleteSprintCommandHandlerTests` did not compile (CS0234, namespace `DeleteSprint` missing). With the endpoint but without its matrix line, `MatrixCheckTests.TestHostAndMatrixFile_AreConsistent` failed: "The endpoint DELETE api/Sprints/{id:guid} ... has no line in the matrix file".
 
 Stability (T8), 2026-12-28 on Docker Desktop: `dotnet test --project tests/Harmony.Infrastructure.IntegrationTests -p:HarmonyIntegrationTests=true --filter-trait "Requirement=FR-614"` ran 10 times in a row; every run passed 8 of 8 (the four races and the lock tests, on both providers), with no failure or retry.
+
+Api statuses (T10), 2026-12-28: the six `SprintLifecycleApiTests` passed on their first run, because the handlers' result codes came with T4 to T7 and `AccessRefusalFilter` already maps `Conflict` to 409. To show they are not vacuous, the `Conflict => 409` line of `AccessRefusalFilter.StatusFor` was removed for one run: the four 409 tests failed and the two 200 tests passed. The line was restored with `git checkout` before the commit.
 
 NFR-605 (`Complete_500UnfinishedIssues_StoresWithinBound`, run with `-diagnostics`), 2026-12-28 on Docker Desktop: SQL Server 1116 ms, PostgreSQL 305 ms (bound 10 s, target 5 s).
 
