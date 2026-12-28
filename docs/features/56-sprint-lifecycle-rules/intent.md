@@ -2,9 +2,9 @@
 id: 56
 title: The server enforces the sprint lifecycle
 artifact: intent
-status: draft            # draft | approved | superseded
+status: approved         # draft | approved | superseded
 owner: chsakell
-approved-by:             # <name>, <YYYY-MM-DD> - filled in when the sdlc:intent-approved label is added
+approved-by: chsakell, 2026-12-28
 created: 2026-12-28
 source: "#56 (roadmap R-17)"
 ---
