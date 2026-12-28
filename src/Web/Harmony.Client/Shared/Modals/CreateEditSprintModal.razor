@@ -31,12 +31,16 @@
                 <MudItem xs="12" md="6">
                     <MudDatePicker Label="Start date"
                                    For="@(() => CreateEditSprintCommandModel.StartDate)"
-                                   @bind-Date="CreateEditSprintCommandModel.StartDate" />
+                                   @bind-Date="CreateEditSprintCommandModel.StartDate"
+                                   ReadOnly="_startDateReadOnly"
+                                   HelperText="@DateHelperText(_startDateReadOnly)" />
                 </MudItem>
                 <MudItem xs="12" md="6">
                     <MudDatePicker Label="End date"
                                    For="@(() => CreateEditSprintCommandModel.EndDate)"
-                                   @bind-Date="CreateEditSprintCommandModel.EndDate" />
+                                   @bind-Date="CreateEditSprintCommandModel.EndDate"
+                                   ReadOnly="_endDateReadOnly"
+                                   HelperText="@DateHelperText(_endDateReadOnly)" />
                 </MudItem>
             </MudGrid>
             

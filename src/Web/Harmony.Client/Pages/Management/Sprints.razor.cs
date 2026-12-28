@@ -1,8 +1,11 @@
 ﻿
 using Harmony.Application.Features.Boards.Commands.CreateSprint;
 using Harmony.Application.Features.Boards.Queries.GetSprintsSummary;
+using System.Net;
 using Harmony.Application.Features.Sprints.Commands.StartSprint;
+using Harmony.Application.Features.Sprints.Queries.GetSprintCards;
 using Harmony.Application.Features.Workspaces.Queries.GetSprints;
+using Harmony.Client.Infrastructure.Models.Board;
 using Harmony.Client.Shared.Dialogs;
 using Harmony.Client.Shared.Modals;
 using Harmony.Domain.Enums;
@@ -97,7 +100,8 @@ namespace Harmony.Client.Pages.Management
                         EndDate = sprint.EndDate,
                         Goal = sprint.Goal
                     }
-                }
+                },
+                { modal => modal.Status, sprint.Status }
             };
 
             var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false };
@@ -149,13 +153,49 @@ namespace Harmony.Client.Pages.Management
 
                 var result = await _sprintManager.StartSprint(request);
 
-                if (result.Succeeded)
-                {
-                    await _table.ReloadServerData();
-                }
-
                 DisplayMessage(result);
+
+                // Reload after any result: a refusal means this list is stale (FR-628).
+                await _table.ReloadServerData();
             }
+        }
+
+        private async Task DeleteSprint(SprintSummary sprint)
+        {
+            var issues = await _sprintManager.GetSprintCards(new GetSprintCardsQuery(sprint.Id)
+            {
+                PageNumber = 1,
+                PageSize = 1,
+                Status = CardStatus.Active,
+            });
+
+            if (!issues.Succeeded)
+            {
+                DisplayMessage(issues);
+                await _table.ReloadServerData();
+                return;
+            }
+
+            var parameters = new DialogParameters<Confirmation>
+            {
+                { x => x.ContentText, WebUtility.HtmlEncode(SprintLifecycleRules.DeleteConfirmation(sprint.Name, issues.TotalCount)) },
+                { x => x.ButtonText, "Delete" },
+                { x => x.Color, Color.Error }
+            };
+
+            var dialog = await _dialogService.ShowAsync<Confirmation>("Confirm", parameters);
+            var dialogResult = await dialog.Result;
+
+            if (dialogResult is null || dialogResult.Canceled)
+            {
+                return;
+            }
+
+            var result = await _sprintManager.DeleteSprint(sprint.Id);
+
+            DisplayMessage(result);
+
+            await _table.ReloadServerData();
         }
 
         private async Task CompleteSprint(SprintSummary sprint)
@@ -174,6 +214,8 @@ namespace Harmony.Client.Pages.Management
                     { x => x.PendingCards, pendingCards },
                     { x => x.AvailableSprints, availableSprints },
                     { x => x.SprintId , sprint.Id },
+                    { x => x.SprintStartDate, sprint.StartDate },
+                    { x => x.SprintEndDate, sprint.EndDate },
                 };
 
                 var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false };
@@ -181,10 +223,15 @@ namespace Harmony.Client.Pages.Management
 
                 var result = await dialog.Result;
 
-                if (!result.Canceled && result.Data is bool sprintSucceeded)
+                if (!result.Canceled)
                 {
                     await _table.ReloadServerData();
                 }
+            }
+            else
+            {
+                DisplayMessage(pendingSprintResult);
+                await _table.ReloadServerData();
             }
         }
 

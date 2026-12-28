@@ -1,6 +1,7 @@
 ﻿@using Harmony.Application.DTO
 @using Harmony.Application.Features.Lists.Queries.GetBoardLists
 @using Harmony.Client.Infrastructure.Helper
+@using Harmony.Client.Infrastructure.Models.Board
 @using Harmony.Domain.Enums;
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CompleteSprintModal> _localizer
 
@@ -44,6 +45,19 @@
                 <MudSelectItem Value="@_backLogSprint" />
                 <MudSelectItem Value="@_newSprint" />
             </MudSelect>
+            @if (Destination == CompletionDestination.NewSprint)
+            {
+                <MudGrid Class="mt-2">
+                    <MudItem xs="12" md="6">
+                        <MudDatePicker Label="@_localizer["New sprint start date"]" @bind-Date="_newSprintStartDate" Required="true" />
+                    </MudItem>
+                    <MudItem xs="12" md="6">
+                        <MudDatePicker Label="@_localizer["New sprint end date"]" @bind-Date="_newSprintEndDate" Required="true"
+                                       Error="@(_newSprintStartDate > _newSprintEndDate)"
+                                       ErrorText="@_localizer["The end date must not be before the start date"]" />
+                    </MudItem>
+                </MudGrid>
+            }
         }
         else
         {
@@ -52,7 +66,7 @@
     </DialogContent>
     <DialogActions>
         <MudButton Variant="Variant.Filled" OnClick="Cancel">@_localizer["Cancel"]</MudButton>
-            <MudButton OnClick="CompleteSprint" Disabled="(PendingCards.Any() && (_moveToSprint == null || _processing))"
+            <MudButton OnClick="CompleteSprint" Disabled="!CanComplete"
                        ButtonType="ButtonType.Button" Variant="Variant.Filled" Color="Color.Success">
                 @if (_processing)
             {

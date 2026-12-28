@@ -38,6 +38,14 @@ namespace Harmony.Client.Infrastructure.Managers.Project
             return await response.ToResult<bool>();
         }
 
+        public async Task<IResult<bool>> DeleteSprint(Guid sprintId)
+        {
+            var response = await _httpClient
+                .DeleteAsync(Routes.SprintEndpoints.Sprint(sprintId));
+
+            return await response.ToResult<bool>();
+        }
+
         public async Task<IResult<CardDto>> CreateSprintCardAsync(CreateSprintIssueCommand request)
         {
             var response = await _httpClient.PostAsJsonAsync(Routes.SprintEndpoints
@@ -65,7 +73,7 @@ namespace Harmony.Client.Infrastructure.Managers.Project
         public async Task<PaginatedResult<CardDto>> GetSprintCards(GetSprintCardsQuery query)
         {
             var response = await _httpClient
-                .GetAsync(Routes.SprintEndpoints.Cards(query.SprintId, query.PageNumber, 
+                .GetAsync(Routes.SprintEndpoints.Cards(query.SprintId, query.PageNumber,
                 query.PageSize, query.SearchTerm, query.OrderBy, query.Status));
 
             return await response.ToPaginatedResult<CardDto>();
