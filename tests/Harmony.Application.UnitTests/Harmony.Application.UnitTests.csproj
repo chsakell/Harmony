@@ -25,4 +25,9 @@
     <ProjectReference Include="..\..\src\Core\Harmony.Application.SourceControl\Harmony.Application.SourceControl.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Lets handlers that query a repository's Entities run over in-memory lists (#57), shared with the Infrastructure tests. -->
+    <Compile Include="..\Harmony.Infrastructure.UnitTests\TestSupport\AsyncQueryable.cs" Link="TestSupport\AsyncQueryable.cs" />
+  </ItemGroup>
+
 </Project>

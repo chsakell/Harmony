@@ -9,7 +9,7 @@ namespace Harmony.Application.Features.Boards.Commands.CreateSprint
     /// <summary>
     /// Command to create sprint
     /// </summary>
-    public class CreateEditSprintCommand : IRequest<Result<SprintDto>>, IResourceRequest
+    public class CreateEditSprintCommand : IRequest<Result<SprintDto>>, IResourceRequest, IValidatableObject
     {
         [Required]
         public Guid BoardId { get; set; }
@@ -28,11 +28,31 @@ namespace Harmony.Application.Features.Boards.Commands.CreateSprint
         [MaxLength(200)]
         public string Goal { get; set; }
 
-        [Required]
         public DateTime? StartDate { get; set; }
 
-        [Required]
         public DateTime? EndDate { get; set; }
+
+        /// <summary>
+        /// Creating a sprint requires both dates. An edit may send empty dates: the handler applies the date rules of
+        /// the sprint's stored status (spec #56, FR-618 to FR-623, FR-634).
+        /// </summary>
+        IEnumerable<ValidationResult> IValidatableObject.Validate(ValidationContext validationContext)
+        {
+            if (SprintId.HasValue)
+            {
+                yield break;
+            }
+
+            if (!StartDate.HasValue)
+            {
+                yield return new ValidationResult("The StartDate field is required.", [nameof(StartDate)]);
+            }
+
+            if (!EndDate.HasValue)
+            {
+                yield return new ValidationResult("The EndDate field is required.", [nameof(EndDate)]);
+            }
+        }
 
         RequiredAccess IResourceRequest.RequiredAccess => RequiredAccess.Change;
 

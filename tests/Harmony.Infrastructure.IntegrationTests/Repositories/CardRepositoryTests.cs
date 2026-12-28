@@ -188,6 +188,26 @@ namespace Harmony.Infrastructure.IntegrationTests.Repositories
             totals.ShouldBe(new Dictionary<Guid, int> { [cardA.Id] = 2 });
         }
 
+        [Theory]
+        [BothProviders]
+        [Trait("Requirement", "FR-610")]
+        [Trait("Requirement", "FR-635")]
+        public async Task GetPendingSprintCards_ArchivedAndDoneIssues_AreExcluded(RelationalProvider provider)
+        {
+            var board = await NewBoardAsync(provider);
+            var todo = await board.Data.ListAsync(board.Board, board.User, position: 1, category: BoardListCardStatus.TODO);
+            var done = await board.Data.ListAsync(board.Board, board.User, position: 2, category: BoardListCardStatus.DONE);
+            var sprint = await board.Data.SprintAsync(board.Board);
+            var unfinished = await board.Data.CardAsync(board.User, todo, board.IssueType, sprint: sprint);
+            await board.Data.CardAsync(board.User, todo, board.IssueType, status: CardStatus.Archived, position: 1, sprint: sprint);
+            await board.Data.CardAsync(board.User, done, board.IssueType, sprint: sprint);
+
+            await using var services = new ServiceFactory(board.Database);
+            var pending = await services.CardRepository.GetPendingSprintCards(sprint.Id);
+
+            pending.Select(card => card.Id).ShouldBe([unfinished.Id]);
+        }
+
         /// <summary>
         /// Card A with 2 active subtasks and 1 archived subtask.
         /// </summary>

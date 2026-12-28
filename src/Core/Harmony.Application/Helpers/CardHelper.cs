@@ -7,7 +7,8 @@ namespace Harmony.Application.Helpers
     /// </summary>
     public class CardHelper
     {
-        private static char[] SERIAL_KEY_ALLOWED_NEIGHBOUR_CHARS = [' ', '_', '-', '/'];
+        // '.' and ',' are legal in git ref names (feature/HAR-42.fix); ':' is not, so it is left out.
+        private static char[] SERIAL_KEY_ALLOWED_NEIGHBOUR_CHARS = [' ', '_', '-', '/', '.', ','];
 
         public static string DisplayDates(DateTime? startDate, DateTime? dueDate)
         {
@@ -35,26 +36,20 @@ namespace Harmony.Application.Helpers
             return result;
         }
 
+        /// <summary>
+        /// Returns the first card key (for example <c>HAR-42</c>) in the text that has an allowed neighbour
+        /// on both sides, or null when there is none or no text.
+        /// </summary>
         public static string GetSerialKey(string text)
         {
-            List<string> matches = Regex.Matches(text, @"([a-zA-Z]{3,5})-(\d+)", RegexOptions.IgnoreCase)
-                       .Cast<Match>()
-                       .Select(x => x.Value).ToList();
-
-            foreach (var match in matches)
+            if (!string.IsNullOrEmpty(text))
             {
-                var matchIndex = text.IndexOf(match, StringComparison.InvariantCultureIgnoreCase);
-
-                if (matchIndex == 0 && NextCharAllowed(text, match, matchIndex))
+                foreach (Match match in Regex.Matches(text, @"([a-zA-Z]{3,5})-(\d+)", RegexOptions.IgnoreCase))
                 {
-                    return match;
-                }
-                else if (matchIndex > 0)
-                {
-                    var previousChar = text[matchIndex - 1];
-                    if (PreviewCharAllowed(text, matchIndex) && NextCharAllowed(text, match, matchIndex))
+                    // Check each occurrence at its own position: a repeated key can be valid only later in the text.
+                    if (PreviousCharAllowed(text, match.Index) && NextCharAllowed(text, match.Index + match.Length))
                     {
-                        return match;
+                        return match.Value;
                     }
                 }
             }
@@ -62,33 +57,14 @@ namespace Harmony.Application.Helpers
             return null;
         }
 
-        private static bool PreviewCharAllowed(string original, int termIndex)
+        private static bool PreviousCharAllowed(string text, int keyStart)
         {
-            var previousChar = original[termIndex - 1];
-
-            if (SERIAL_KEY_ALLOWED_NEIGHBOUR_CHARS.Contains(previousChar))
-            {
-                return true;
-            }
-
-            return false;
+            return keyStart == 0 || SERIAL_KEY_ALLOWED_NEIGHBOUR_CHARS.Contains(text[keyStart - 1]);
         }
 
-        private static bool NextCharAllowed(string original, string term, int termIndex)
+        private static bool NextCharAllowed(string text, int keyEnd)
         {
-            if (original.Length == term.Length + termIndex)
-            {
-                return true;
-            }
-
-            var nextChar = original[termIndex + term.Length];
-
-            if (SERIAL_KEY_ALLOWED_NEIGHBOUR_CHARS.Contains(nextChar))
-            {
-                return true;
-            }
-
-            return false;
+            return keyEnd == text.Length || SERIAL_KEY_ALLOWED_NEIGHBOUR_CHARS.Contains(text[keyEnd]);
         }
     }
 }

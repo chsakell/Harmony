@@ -69,6 +69,7 @@ Harmony.Application.Features.Search.Commands.AdvancedSearch.AdvancedSearchComman
 Harmony.Application.Features.Search.Queries.GlobalSearch.GlobalSearchQuery
 Harmony.Application.Features.Search.Queries.InitAdvancedSearch.InitAdvancedSearchQuery
 Harmony.Application.Features.Sprints.Commands.CompleteSprint.CompleteSprintCommand
+Harmony.Application.Features.Sprints.Commands.DeleteSprint.DeleteSprintCommand
 Harmony.Application.Features.Sprints.Commands.StartSprint.StartSprintCommand
 Harmony.Application.Features.Sprints.Queries.GetSprint.GetSprintQuery
 Harmony.Application.Features.Sprints.Queries.GetSprintCards.GetSprintCardsQuery

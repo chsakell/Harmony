@@ -31,7 +31,7 @@
 | [R-02](#r-02-ci-build-workflow) | CI build workflow | improvement | S | | R-01 | [#9](https://github.com/chsakell/Harmony/issues/9) | done |
 | [R-03](#r-03-integration-test-harness) | Integration test harness (SQL Server + PostgreSQL) | test | M | | R-01 | [#19](https://github.com/chsakell/Harmony/issues/19) | done |
 | [R-04](#r-04-api-test-host-and-authorization-matrix) | Api test host and authorization matrix | test | M | | R-01 | [#22](https://github.com/chsakell/Harmony/issues/22) | done |
-| [R-05](#r-05-characterization-tests-for-scrum-and-automations) | Characterization tests for Scrum and automations | test | S | | R-01 | | todo |
+| [R-05](#r-05-characterization-tests-for-scrum-and-automations) | Characterization tests for Scrum and automations | test | S | | R-01 | [#57](https://github.com/chsakell/Harmony/issues/57) | done |
 | [R-06](#r-06-architecture-tests) | Architecture tests | test | S | | R-01 | | todo |
 | **Phase 1: Security** | | | | | | | |
 | [R-07](#r-07-authenticated-by-default-api) | Authenticated-by-default API | security | M | high | R-04 | [#25](https://github.com/chsakell/Harmony/issues/25) | done |
@@ -45,7 +45,7 @@
 | **Phase 2: Make what exists correct** | | | | | | | |
 | [R-15](#r-15-backlog-reorder-moves-cards-on-every-board) | Backlog reorder moves cards on every board | bug | S | | R-01 | [#11](https://github.com/chsakell/Harmony/issues/11) | done |
 | [R-16](#r-16-card-search-returns-nothing-without-an-excluded-card) | Card search returns nothing without an excluded card | bug | S | | R-01 | [#17](https://github.com/chsakell/Harmony/issues/17) | done |
-| [R-17](#r-17-sprint-lifecycle-rules) | Sprint lifecycle rules | bug | M | | R-05 | | todo |
+| [R-17](#r-17-sprint-lifecycle-rules) | Sprint lifecycle rules | bug | M | | R-05 | [#56](https://github.com/chsakell/Harmony/issues/56) | done |
 | [R-18](#r-18-status-categories-and-reliable-completion-dates) | Status categories and reliable completion dates | bug | M | | R-05 | | todo |
 | [R-19](#r-19-correct-burndown-chart) | Correct burndown chart | bug | M | | R-17, R-18 | | todo |
 | [R-20](#r-20-subtask-integrity) | Subtask integrity | bug | M | | R-05 | | todo |
@@ -320,7 +320,8 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
   - `CompleteSprintCommandHandler.cs:83` (`operationResult.Messages` while `operationResult` is null); `:68-71` (next sprint created without dates); `:114-115` (unordered "first" list)
   - `src/Infrastructure/Harmony.Infrastructure/Repositories/CardRepository.cs:190-195` (`GetPendingSprintCards` has no status filter)
 - **Notes:**
-  - **Decision:** one active sprint per board, or several? `harmony-docs/guide/scrum/sprints.md` says several are allowed, while the board shows an arbitrary one (`GetBoardHandler.cs:114`).
+  - **Decision (owner, 2026-12-28):** a board may have several Active sprints at once, as `harmony-docs/guide/scrum/sprints.md` says. Which one the board shows (today an arbitrary one, `GetBoardHandler.cs:114`) is a question for the spec.
+  - Deleting a sprint does not exist yet; deleting an Idle sprint, in the API and the UI, is in scope (owner, 2026-12-28).
   - Update `sprints.md` either way.
 
 ### R-18 Status categories and reliable completion dates
@@ -428,6 +429,7 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
   - `src/Infrastructure/Harmony.Messaging/RabbitMQNotificationPublisher.cs`
   - Every repository calls `SaveChangesAsync` itself.
 - **Notes:** ADR: a library with outbox, retry and DLQ (MassTransit, Wolverine) or a hand-rolled one. Amends the 2026-11-25 messaging ADR. Update `overview.md`.
+  - The board and workspace member changes already run in one transaction that locks the workspace's row first (#35, `IWorkspaceLock`). The unit of work must keep that lock or replace it with one that gives the same guarantee, and it may revise [ADR 2026-12-08](adr/2026-12-08-check-then-write-rules-lock-the-owning-row.md). The lock's transaction rules out a retrying execution strategy unless the strategy wraps the whole transaction (ADR rule 6).
 
 ### R-24 Validation and error contract
 
@@ -536,8 +538,8 @@ Recorded so they are not lost. Promote one into the list when its turn comes.
 - **Known defects found by R-01:** each behaviour defect is pinned by the `_KnownIssue` test named on its line in `Harmony.Application.UnitTests`. The fix changes that test on purpose. See [spec #5](features/5-test-foundation/spec.md), Flagged concern 4.
   - Card date display ignores the year when the months match: 2026-01-05 to 2027-01-10 shows `Jan 05 - 10` (`CardHelper.DisplayDates`, FR-008). Pinned by `CardHelperDisplayDatesTests.DisplayDates_SameMonthDifferentYear_OmitsYear_KnownIssue`.
   - Card date display uses the server's culture for month names, so emails from Notifications depend on how the server is configured (`CardHelper.DisplayDates`, FR-008). Pinned by `CardHelperDisplayDatesTests.DisplayDates_GreekCulture_UsesGreekMonthName_KnownIssue`.
-  - The card key is not found when followed by `.` or `,`. The GitHub integration reads keys from branch and ref names, so a branch such as `feature/HAR-42.fix` links no card (`CardHelper.GetSerialKey`, FR-007). Related defects in the same routine: #7. Pinned by `CardHelperGetSerialKeyTests.GetSerialKey_KeyFollowedByPeriod_ReturnsNull_KnownIssue`.
-  - Card key extraction throws on null text (`CardHelper.GetSerialKey`, FR-007). Pinned by `CardHelperGetSerialKeyTests.GetSerialKey_NullText_Throws_KnownIssue`.
+  - ~~The card key is not found when followed by `.` or `,`.~~ Fixed by #7: `.` and `,` are allowed neighbours, so a branch such as `feature/HAR-42.fix` links its card. #7 also fixed a repeated key that is valid only at a later position. Proven by `CardHelperGetSerialKeyTests.GetSerialKey_KeyNextToPeriodOrComma_ReturnsKey` and `GetSerialKey_RepeatedKeyValidOnlyLater_ReturnsLaterOccurrence`.
+  - ~~Card key extraction throws on null text.~~ Fixed by #7: it returns no key, proven by `CardHelperGetSerialKeyTests.GetSerialKey_NullText_ReturnsNull`.
   - The issue-type filter throws on an issue type with no summary (`IssueTypeExtensions.Normal`, FR-012). Pinned by `IssueTypeExtensionsTests.Normal_TypeWithoutSummary_Throws_KnownIssue`.
 - **Known defects found by R-03:** each behaviour defect is pinned by the `_KnownIssue` test named on its line in `Harmony.Infrastructure.IntegrationTests`, on both providers. The fix changes that test on purpose. See [spec #19](features/19-integration-test-harness/spec.md), Flagged concern 5.
   - Workspace card search is case-sensitive on PostgreSQL: `CardService.SearchWorkspaceCards` matches titles with `Contains`, so each server's default collation applies; on PostgreSQL the term `login` does not find `Fix Login` (FR-042). Needs its own item. Pinned by `CardServiceSearchTests.SearchWorkspaceCards_TermDiffersInCase_CaseInsensitiveOnSqlServerOnly_KnownIssue`, which asserts "found" on SQL Server and "not found" on PostgreSQL.
@@ -550,6 +552,11 @@ Recorded so they are not lost. Promote one into the list when its turn comes.
     - `SourceControlRepository.FindBranchByCommit` ignores its `repositoryId`.
     - `AutomationRepository.GetAutomations(List<AutomationType>, Guid)` always returns `SyncParentAndChildIssuesAutomationDto`.
     - `BoardService.GetBoard` includes the filtered `Workspace`, so a board in an inactive workspace probably comes back as null.
+- **Known defects pinned by R-05 (#57):** characterization tests record today's Scrum and automation behaviour, tagged `[Trait("Bug", "57")]`. Each defect below is already described in the item that fixes it and is pinned by the `_KnownIssue` test named on its line. The fix changes that test on purpose.
+  - R-18, in `MoveCardCommandHandlerCharacterizationTests`: `Handle_IntoDoneList_DateCompletedIsServerLocalTime_KnownIssue`, `Handle_ReorderInsideDone_ResetsDateCompletedAndResendsTheEmail_KnownIssue`, `Handle_ChildIssueWithoutPositionIntoDone_SetsNoDateCompleted_KnownIssue`.
+  - R-19, in `SprintServiceSprintReportsCharacterizationTests`: `GetSprintReports_CountsArchivedIssues_KnownIssue`, `GetSprintReports_OneWorkDaySprintDividesByZero_KnownIssue`, `GetSprintReports_IssueWithoutTypeThrows_KnownIssue`.
+  - R-20, in `CreateChildIssueCommandHandlerCharacterizationTests`: `Handle_IndexesTheParentInsteadOfTheSubTask_KnownIssue`.
+  - R-21, in the `Harmony.Automations.UnitTests` service tests: `Process_DisabledAutomation_StillSyncs_KnownIssue` (sum up), `Process_DisabledAutomation_StillMovesTheParent_KnownIssue` (sync), `Process_DisabledAutomation_StillSchedulesAJob_KnownIssue` and `Process_After5Minutes_SchedulesTheJob5SecondsAhead_KnownIssue` (smart auto-assign).
 - **From R-11 (#44, Flagged concerns 6 and 9):**
   - **User deactivation.** `IsActive` is set to true at registration and changed nowhere, so deactivating a user, which ends their sessions at the next renewal (FR-326), needs a database change today. An administrator action to deactivate and reactivate users would close it.
   - **Registration reveals existing accounts.** `POST api/identity/user` says whether a username, email or phone number is taken, so anyone can test whether an account exists. Sign-in no longer does (#44, FR-335).
@@ -558,6 +565,12 @@ Recorded so they are not lost. Promote one into the list when its turn comes.
   - **Limit the user directory.** `GET api/Board/{id}/members/search` and `GET api/Workspace/{id}/members` with `membersOnly=false` list every user of the server, and a public reader can call the first one on a Public board.
   - **Define or remove the workspace Public switch.** It is stored and shown in the create dialog, but nothing enforces it and no page documents it.
   - **Role-aware client.** Observers and public readers still see every edit control; a refusal shows only as a snackbar.
+- **From #38:**
+  - **Restore an archived workspace.** An archived workspace can never be made active again: `PUT api/Workspace/{id}/status` answers 404 for an inactive workspace, as rename, info, edit and the member calls do (#34, #38), and the client has no restore action. Restoring needs `/status` to read inactive workspaces for their creator, and a client action. New behaviour, so Track M. Related question: #36 (the board list of an inactive workspace).
+- **From #35 (Flagged concerns 2 and 3):** both reuse the rule of [ADR 2026-12-08](adr/2026-12-08-check-then-write-rules-lock-the-owning-row.md).
+  - **The caller's own access can change while their request waits.** The authorization step checks access before the handler takes the workspace lock. A member change that waits for another one therefore goes ahead with access its caller has since lost, as long as the Admin rule still holds. Pinned by `WorkspaceRemovalRaceTests.WorkspaceRemovalThenDemote_DemoteIsRefused` and `WorkspaceRemovalThenBoardRemoval_BoardRemovalIsRefused`. A fix re-checks access under the lock, which changes ADR 2026-11-30's "access is checked once, in the authorization step".
+  - **Other check-then-write rules are still racy.** "A board member must be a workspace member" (spec #27, FR-224, FR-226) can be broken by adding someone to a board while they are removed from the workspace.
+- **From #56 (Flagged concern 1):** card-level writes do not take the board lock of [ADR 2026-12-08](adr/2026-12-08-check-then-write-rules-lock-the-owning-row.md). Archiving a card, moving a card into or out of a sprint, or creating a sprint issue can commit while a sprint completion or delete runs. An issue archived during a completion may already have moved; an issue added to a sprint being deleted makes the delete fail its foreign-key check and answer 500, with nothing stored. Locking every card write on the board row would serialize all card edits on a board; R-23's unit of work can widen the lock instead.
 - **Package moves:** EasyCaching to HybridCache, `Serilog.Sinks.Elasticsearch` to `Elastic.Serilog.Sinks`, Newtonsoft.Json to System.Text.Json in the publisher.
 - **Jira features:** components, versions and releases, time tracking, custom fields, configurable workflows and transitions, JQL-like and saved filters, dashboards, cumulative flow and control charts, auto-create subtasks automation.
 - **From the GitBook roadmap:** an Elasticsearch-backed search service, and Gmail and Facebook login.

@@ -310,6 +310,19 @@ namespace Harmony.Application.UnitTests.Mapping
         }
 
         [Fact]
+        [Trait("Requirement", "FR-632")]
+        public void ToSprintDto_CompletedSprint_CopiesDateCompleted()
+        {
+            var sprint = Sprint();
+            sprint.Status = SprintStatus.Completed;
+            sprint.DateCompleted = D(29);
+
+            var dto = MapperUnderTest.ToSprintDto(sprint).ShouldNotBeNull();
+
+            dto.DateCompleted.ShouldBe(D(29));
+        }
+
+        [Fact]
         public void Map_RetrospectiveToRetrospectiveDto_AllMembersMatchPreChangeOutput()
         {
             var dto = MapperUnderTest.ToRetrospectiveDto(Retrospective());

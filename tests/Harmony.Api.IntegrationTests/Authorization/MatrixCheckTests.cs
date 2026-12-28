@@ -22,6 +22,8 @@ namespace Harmony.Api.IntegrationTests.Authorization
     {
         [Fact]
         [Trait("Requirement", "FR-010")]
+        [Trait("Requirement", "FR-624")]
+        [Trait("Requirement", "NFR-606")]
         public async Task Discovery_TestHost_FindsOneEndpointPerControllerAction()
         {
             var api = await host.GetAsync();
@@ -37,7 +39,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
 
             discoveredMethods.ShouldBeUnique();
             discoveredMethods.ShouldBe(actionMethods, ignoreOrder: true);
-            discovery.Actions.Count.ShouldBe(105, "the count on 2026-11-27, after #25 removed POST api/Test (spec #22, FR-010); update it with the matrix file");
+            discovery.Actions.Count.ShouldBe(106, "the count on 2026-12-28, after #56 added DELETE api/Sprints/{id:guid} (spec #56, FR-624); update it with the matrix file");
             discovery.Actions.ShouldAllBe(action => action.Api != null);
         }
 

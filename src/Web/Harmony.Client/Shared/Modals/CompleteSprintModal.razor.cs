@@ -1,5 +1,6 @@
 ﻿using Harmony.Application.DTO;
 using Harmony.Application.Features.Sprints.Commands.CompleteSprint;
+using Harmony.Client.Infrastructure.Models.Board;
 using Harmony.Shared.Wrapper;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -26,9 +27,34 @@ namespace Harmony.Client.Shared.Modals
         [Parameter]
         public List<SprintDto> AvailableSprints { get; set; }
 
+        /// <summary>The completing sprint's start date, for the new sprint's default length (FR-629).</summary>
+        [Parameter]
+        public DateTime? SprintStartDate { get; set; }
+
+        /// <summary>The completing sprint's end date, for the new sprint's default length (FR-629).</summary>
+        [Parameter]
+        public DateTime? SprintEndDate { get; set; }
+
         private SprintDto _moveToSprint;
         private SprintDto _backLogSprint = new SprintDto() { Id = BackLogSprint, Name = "Backlog" };
-        private SprintDto _newSprint = new SprintDto() { Id = NewSprint,  Name = "New sprint" };
+        private SprintDto _newSprint = new SprintDto() { Id = NewSprint, Name = "New sprint" };
+        private DateTime? _newSprintStartDate;
+        private DateTime? _newSprintEndDate;
+
+        protected override void OnInitialized()
+        {
+            (_newSprintStartDate, _newSprintEndDate) =
+                SprintLifecycleRules.DefaultNewSprintDates(SprintStartDate, SprintEndDate, DateTime.Today);
+        }
+
+        private CompletionDestination? Destination =>
+            _moveToSprint == null ? null
+            : _moveToSprint.Id == BackLogSprint ? CompletionDestination.Backlog
+            : _moveToSprint.Id == NewSprint ? CompletionDestination.NewSprint
+            : CompletionDestination.ExistingSprint;
+
+        private bool CanComplete => !_processing && SprintLifecycleRules.CanComplete(
+            PendingCards.Any(), Destination, _newSprintStartDate, _newSprintEndDate);
 
         private void Cancel()
         {
@@ -39,31 +65,28 @@ namespace Harmony.Client.Shared.Modals
         {
             _processing = true;
 
-            Guid? moveToSprintId = null;
-
-            var moveToBacklog = _moveToSprint?.Id == BackLogSprint;
-            var createNewSprint = _moveToSprint?.Id == NewSprint;
-
-            if(!moveToBacklog && !createNewSprint)
-            {
-                moveToSprintId = _moveToSprint?.Id;
-            }
+            var destination = Destination;
+            var createNewSprint = destination == CompletionDestination.NewSprint;
 
             var result = await _sprintManager
                 .CompleteSprint(new CompleteSprintCommand(BoardId, SprintId)
                 {
-                    MoveToBacklog = moveToBacklog,
+                    MoveToBacklog = destination == CompletionDestination.Backlog,
                     CreateNewSprint = createNewSprint,
-                    MoveToSprintId = moveToSprintId
+                    MoveToSprintId = destination == CompletionDestination.ExistingSprint ? _moveToSprint.Id : null,
+                    NewSprintStartDate = createNewSprint ? _newSprintStartDate : null,
+                    NewSprintEndDate = createNewSprint ? _newSprintEndDate : null,
                 });
 
             DisplayMessage(result);
 
             _processing = false;
 
-            if (result.Succeeded)
+            // A 409 means the page is stale (another user changed the sprint or the destination): close, so the
+            // page reloads (FR-628). An input refusal keeps the dialog open to correct the choice.
+            if (result.Succeeded || result.Code == ResultCode.Conflict)
             {
-                MudDialog.Close(result.Data);
+                MudDialog.Close(result.Succeeded);
             }
         }
 
@@ -83,7 +106,7 @@ namespace Harmony.Client.Shared.Modals
 
             foreach (var message in result.Messages)
             {
-               // _snackBar.Add(message, severity);
+                _snackBar.Add(message, severity);
             }
         }
     }

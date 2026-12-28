@@ -18,6 +18,7 @@ namespace Harmony.Persistence.Configurations
             builder.Property(b => b.BoardId).IsRequired();
             builder.Property(b => b.StartDate).IsRequired(false);
             builder.Property(b => b.EndDate).IsRequired(false);
+            builder.Property(b => b.DateCompleted).IsRequired(false);
 
             builder.HasMany(sprint => sprint.Cards)
                 .WithOne(c => c.Sprint)

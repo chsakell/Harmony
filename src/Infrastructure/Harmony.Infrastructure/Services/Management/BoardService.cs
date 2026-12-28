@@ -751,6 +751,7 @@ namespace Harmony.Infrastructure.Services.Management
                     Name = sprint.Name,
                     StartDate = sprint.StartDate,
                     EndDate = sprint.EndDate,
+                    DateCompleted = sprint.DateCompleted,
                     Status = sprint.Status,
                     Goal = sprint.Goal,
                     TotalCards = sprint.Cards.Count,

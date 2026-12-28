@@ -1,4 +1,5 @@
 ﻿
+using System.Net;
 using Harmony.Application.DTO;
 using Harmony.Application.Features.Boards.Queries.GetBacklog;
 using Harmony.Application.Features.Boards.Queries.GetSprintsSummary;
@@ -39,12 +40,24 @@ namespace Harmony.Client.Pages.Management
 
         protected override async Task OnInitializedAsync()
         {
+            await LoadSprint();
+        }
+
+        private async Task LoadSprint()
+        {
             var sprintResult = await _sprintManager.GetSprint(Guid.Parse(SprintId));
 
             if (sprintResult.Succeeded)
             {
                 _sprint = sprintResult.Data;
             }
+        }
+
+        /// <summary>Reloads the sprint and its issues after any lifecycle result: a refusal means the page is stale (FR-628).</summary>
+        private async Task Reload()
+        {
+            await LoadSprint();
+            await _table.ReloadServerData();
         }
 
         private async Task<TableData<CardDto>> ReloadData(TableState state, CancellationToken token)
@@ -159,13 +172,54 @@ namespace Harmony.Client.Pages.Management
 
                 var result = await _sprintManager.StartSprint(request);
 
-                if(result.Succeeded)
-                {
-                    _sprint.Status = SprintStatus.Active;
-                }
-
                 DisplayMessage(result);
+
+                await Reload();
             }
+        }
+
+        private async Task DeleteSprint()
+        {
+            var issues = await _sprintManager.GetSprintCards(new GetSprintCardsQuery(_sprint.Id)
+            {
+                PageNumber = 1,
+                PageSize = 1,
+                Status = CardStatus.Active,
+            });
+
+            if (!issues.Succeeded)
+            {
+                DisplayMessage(issues);
+                await Reload();
+                return;
+            }
+
+            var parameters = new DialogParameters<Confirmation>
+            {
+                { x => x.ContentText, WebUtility.HtmlEncode(SprintLifecycleRules.DeleteConfirmation(_sprint.Name, issues.TotalCount)) },
+                { x => x.ButtonText, "Delete" },
+                { x => x.Color, Color.Error }
+            };
+
+            var dialog = await _dialogService.ShowAsync<Confirmation>("Confirm", parameters);
+            var dialogResult = await dialog.Result;
+
+            if (dialogResult is null || dialogResult.Canceled)
+            {
+                return;
+            }
+
+            var result = await _sprintManager.DeleteSprint(_sprint.Id);
+
+            DisplayMessage(result);
+
+            if (result.Succeeded)
+            {
+                _navigationManager.NavigateTo($"/projects/{Id}/sprints");
+                return;
+            }
+
+            await Reload();
         }
 
         private async Task CompleteSprint()
@@ -184,6 +238,8 @@ namespace Harmony.Client.Pages.Management
                     { x => x.PendingCards, pendingCards },
                     { x => x.AvailableSprints, availableSprints },
                     { x => x.SprintId , _sprint.Id },
+                    { x => x.SprintStartDate, _sprint.StartDate },
+                    { x => x.SprintEndDate, _sprint.EndDate },
                 };
 
                 var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true, BackdropClick = false };
@@ -191,16 +247,21 @@ namespace Harmony.Client.Pages.Management
 
                 var result = await dialog.Result;
 
-                if (!result.Canceled && result.Data is bool sprintSucceeded)
+                if (!result.Canceled)
                 {
-                    await _table.ReloadServerData();
+                    await Reload();
                 }
+            }
+            else
+            {
+                DisplayMessage(pendingSprintResult);
+                await Reload();
             }
         }
 
         private void OpenRetrospective()
         {
-            if(_sprint?.Retrospective == null)
+            if (_sprint?.Retrospective == null)
             {
                 return;
             }

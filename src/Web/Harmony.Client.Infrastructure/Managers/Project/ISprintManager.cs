@@ -12,6 +12,7 @@ namespace Harmony.Client.Infrastructure.Managers.Project
     {
         Task<IResult> StartSprint(StartSprintCommand request);
         Task<IResult<bool>> CompleteSprint(CompleteSprintCommand request);
+        Task<IResult<bool>> DeleteSprint(Guid sprintId);
         Task<IResult<SprintDto>> GetSprint(Guid sprintId);
         Task<IResult<GetSprintReportsResponse>> GetSprintReports(Guid sprintId);
         Task<PaginatedResult<CardDto>> GetSprintCards(GetSprintCardsQuery query);

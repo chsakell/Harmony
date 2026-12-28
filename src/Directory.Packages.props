@@ -7,8 +7,8 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <AspNetCoreVersion>10.0.15</AspNetCoreVersion>
-    <EfCoreVersion>10.0.15</EfCoreVersion>
+    <AspNetCoreVersion>10.0.16</AspNetCoreVersion>
+    <EfCoreVersion>10.0.16</EfCoreVersion>
     <GrpcVersion>2.85.0</GrpcVersion>
     <HangfireVersion>1.8.25</HangfireVersion>
     <SqlClientVersion Condition="'$(SqlClientVersion)' == ''">6.1.8</SqlClientVersion>
@@ -144,6 +144,12 @@
       via PerformanceCounter. Latest 2.x stays binary-compatible with EasyCaching and the SignalR Redis backplane (>= 2.7.27).
     -->
     <PackageVersion Include="StackExchange.Redis" Version="2.13.23" />
+    <!-- The .NET 10 libraries pull in 10.0.2 and 10.0.14: GHSA-jhxf-6qff-p2jg (high). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(AspNetCoreVersion)" />
+    <!-- Ocelot pulls in 10.0.15: GHSA-ffhp-5cmr-mj35 (high). -->
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="$(AspNetCoreVersion)" />
+    <!-- Aspire.Hosting pulls in 18.1.0: GHSA-r5w3-c3gf-w53h (high). -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <!--
