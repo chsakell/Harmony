@@ -118,11 +118,11 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
             });
 
         public Task<Sprint> SprintAsync(Board board, SprintStatus status = SprintStatus.Active,
-            DateTime? start = null, DateTime? end = null, DateTime? completedAt = null) =>
+            DateTime? start = null, DateTime? end = null, DateTime? completedAt = null, string? name = null) =>
             AddAsync(new Sprint
             {
                 Id = Guid.NewGuid(),
-                Name = $"Sprint {Unique()}",
+                Name = name ?? $"Sprint {Unique()}",
                 BoardId = board.Id,
                 Status = status,
                 StartDate = start,
