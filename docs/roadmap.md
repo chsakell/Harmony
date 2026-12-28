@@ -31,7 +31,7 @@
 | [R-02](#r-02-ci-build-workflow) | CI build workflow | improvement | S | | R-01 | [#9](https://github.com/chsakell/Harmony/issues/9) | done |
 | [R-03](#r-03-integration-test-harness) | Integration test harness (SQL Server + PostgreSQL) | test | M | | R-01 | [#19](https://github.com/chsakell/Harmony/issues/19) | done |
 | [R-04](#r-04-api-test-host-and-authorization-matrix) | Api test host and authorization matrix | test | M | | R-01 | [#22](https://github.com/chsakell/Harmony/issues/22) | done |
-| [R-05](#r-05-characterization-tests-for-scrum-and-automations) | Characterization tests for Scrum and automations | test | S | | R-01 | | todo |
+| [R-05](#r-05-characterization-tests-for-scrum-and-automations) | Characterization tests for Scrum and automations | test | S | | R-01 | [#57](https://github.com/chsakell/Harmony/issues/57) | done |
 | [R-06](#r-06-architecture-tests) | Architecture tests | test | S | | R-01 | | todo |
 | **Phase 1: Security** | | | | | | | |
 | [R-07](#r-07-authenticated-by-default-api) | Authenticated-by-default API | security | M | high | R-04 | [#25](https://github.com/chsakell/Harmony/issues/25) | done |
@@ -551,6 +551,12 @@ Recorded so they are not lost. Promote one into the list when its turn comes.
     - `SourceControlRepository.FindBranchByCommit` ignores its `repositoryId`.
     - `AutomationRepository.GetAutomations(List<AutomationType>, Guid)` always returns `SyncParentAndChildIssuesAutomationDto`.
     - `BoardService.GetBoard` includes the filtered `Workspace`, so a board in an inactive workspace probably comes back as null.
+- **Known defects pinned by R-05 (#57):** characterization tests record today's Scrum and automation behaviour, tagged `[Trait("Bug", "57")]`. Each defect below is already described in the item that fixes it and is pinned by the `_KnownIssue` test named on its line. The fix changes that test on purpose.
+  - R-17, in `CompleteSprintCommandHandlerCharacterizationTests`: `Handle_IdleSprint_CompletesIt_KnownIssue`, `Handle_NoOptionChosen_CompletesTheSprintWithItsPendingCardsInside_KnownIssue`, `Handle_CreateNewSprintFails_ThrowsNullReferenceException_KnownIssue`, `Handle_CreateNewSprint_CreatesItWithoutDates_KnownIssue`, `Handle_MoveToSprint_TakesTheFirstOpenListInLoadOrder_KnownIssue`.
+  - R-18, in `MoveCardCommandHandlerCharacterizationTests`: `Handle_IntoDoneList_DateCompletedIsServerLocalTime_KnownIssue`, `Handle_ReorderInsideDone_ResetsDateCompletedAndResendsTheEmail_KnownIssue`, `Handle_ChildIssueWithoutPositionIntoDone_SetsNoDateCompleted_KnownIssue`.
+  - R-19, in `SprintServiceSprintReportsCharacterizationTests`: `GetSprintReports_CountsArchivedIssues_KnownIssue`, `GetSprintReports_OneWorkDaySprintDividesByZero_KnownIssue`, `GetSprintReports_IssueWithoutTypeThrows_KnownIssue`.
+  - R-20, in `CreateChildIssueCommandHandlerCharacterizationTests`: `Handle_IndexesTheParentInsteadOfTheSubTask_KnownIssue`.
+  - R-21, in the `Harmony.Automations.UnitTests` service tests: `Process_DisabledAutomation_StillSyncs_KnownIssue` (sum up), `Process_DisabledAutomation_StillMovesTheParent_KnownIssue` (sync), `Process_DisabledAutomation_StillSchedulesAJob_KnownIssue` and `Process_After5Minutes_SchedulesTheJob5SecondsAhead_KnownIssue` (smart auto-assign).
 - **From R-11 (#44, Flagged concerns 6 and 9):**
   - **User deactivation.** `IsActive` is set to true at registration and changed nowhere, so deactivating a user, which ends their sessions at the next renewal (FR-326), needs a database change today. An administrator action to deactivate and reactivate users would close it.
   - **Registration reveals existing accounts.** `POST api/identity/user` says whether a username, email or phone number is taken, so anyone can test whether an account exists. Sign-in no longer does (#44, FR-335).
