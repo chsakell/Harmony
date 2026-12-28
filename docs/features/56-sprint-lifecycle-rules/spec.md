@@ -2,9 +2,9 @@
 id: 56
 title: Sprint lifecycle rules
 artifact: spec
-status: draft            # draft | approved | superseded
+status: approved           # draft | approved | superseded
 owner: chsakell
-approved-by:             # <name>, <YYYY-MM-DD> - filled in when the sdlc:spec-approved label is added
+approved-by: chsakell, 2026-12-28            # <name>, <YYYY-MM-DD> - filled in when the sdlc:spec-approved label is added
 created: 2026-12-28
 intent: ./intent.md
 ---
