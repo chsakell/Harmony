@@ -134,7 +134,7 @@ Tasks run in order. `[P]` marks a task that touches no file used by another `[P]
   - red: `CardServiceMoveTests.MoveCardsToSprint_TopLevelCardsOnly_DispatchesNoQuery` [NFR-603] (throwing mediator)
   - red: `CardRepositoryTests.GetPendingSprintCards_ArchivedAndDoneIssues_AreExcluded` [FR-610, FR-635]
   - `GetSprintIssues` is added here and proven in T7.
-- [ ] **T4** Start rules - covers FR-615, FR-616, FR-617 - files: `SprintLifecycleMessages.cs`, `StartSprintCommandHandler.cs`, `StartSprintCommandHandlerTests.cs`, `Harness/Fixtures.cs` (Api). Proof:
+- [x] **T4** Start rules - covers FR-615, FR-616, FR-617 - files: `SprintLifecycleMessages.cs`, `StartSprintCommandHandler.cs`, `StartSprintCommandHandlerTests.cs`, `Harness/Fixtures.cs` (Api). Proof:
   - `Handle_ActiveSprint_RefusesWithConflict`, `Handle_CompletedSprint_RefusesWithConflict` [FR-615]
   - `Handle_IdleSprintWithoutEndDate_RefusesWithConflict`, `Handle_IdleSprintWithoutStartDate_RefusesWithConflict` [FR-616]
   - `Handle_IdleSprintWithDates_StartsAndCommits`, `Handle_BoardHasAnotherActiveSprint_StillStarts` [FR-617]
