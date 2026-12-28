@@ -136,6 +136,21 @@ namespace Harmony.Infrastructure.IntegrationTests.Services
             CardIds(loaded, board.List).Count.ShouldBe(5);
         }
 
+        [Theory]
+        [BothProviders]
+        [Trait("Requirement", "FR-632")]
+        public async Task GetSprintsSummaries_CompletedSprint_ReturnsDateCompleted(RelationalProvider provider)
+        {
+            var board = await NewBoardAsync(provider);
+            var completedAt = new DateTime(2026, 12, 20, 16, 45, 0, DateTimeKind.Utc);
+            var sprint = await board.Data.SprintAsync(board.Board, SprintStatus.Completed, completedAt: completedAt);
+
+            await using var services = new ServiceFactory(board.Database);
+            var summaries = await services.BoardService.GetSprintsSummaries(board.Board.Id, string.Empty, 1, 10, null);
+
+            summaries.Single(summary => summary.Id == sprint.Id).DateCompleted.ShouldBe(completedAt);
+        }
+
         private static async Task<Board> LoadAsync(TestBoard board, Guid? sprintId = null,
             List<Guid>? issueTypeIds = null, List<string>? assignees = null, int maxCardsPerList = 20)
         {

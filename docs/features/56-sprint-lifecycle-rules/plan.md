@@ -122,7 +122,7 @@ Tasks run in order. `[P]` marks a task that touches no file used by another `[P]
   - `BoardLockTests.BoardLock_UnknownBoard_ThrowsAndLeavesNoTransaction` [NFR-603]
   - `BoardLockTests.BoardLock_Held_SprintInsertOnSameBoardDoesNotWait` [NFR-603] (FK checks of inserts into `Sprints` and `Cards` must not wait).
   - The whole `MemberChanges` namespace stays green (refactor guard).
-- [ ] **T2** `DateCompleted` column, migrations, DTOs - covers NFR-601, FR-632 - files: `Sprint.cs`, `SprintConfiguration.cs`, both migrations and snapshots, `SprintDto.cs`, `SprintSummary.cs`, `BoardService.cs`, `Migrations/SprintDateCompletedMigrationTests.cs`, `ManagementMappingOutputTests.cs`, `Services/BoardServiceLoadBoardTests.cs`. Proof:
+- [x] **T2** `DateCompleted` column, migrations, DTOs - covers NFR-601, FR-632 - files: `Sprint.cs`, `SprintConfiguration.cs`, both migrations and snapshots, `SprintDto.cs`, `SprintSummary.cs`, `BoardService.cs`, `Migrations/SprintDateCompletedMigrationTests.cs`, `ManagementMappingOutputTests.cs`, `Services/BoardServiceLoadBoardTests.cs`. Proof:
   - `SprintDateCompletedMigrationTests.Migrate_ExistingSprints_KeepValuesAndHaveNoCompletionTime` [NFR-601]: migrate to the migration before, insert a user, workspace, board, one Completed sprint with dates and one Idle sprint with plain SQL, migrate to the end, and check that every value is kept and `DateCompleted` is null.
   - The existing `MigrationTests` (applied in order, no pending model changes) stay green.
   - `ManagementMappingOutputTests.ToSprintDto_CompletedSprint_CopiesDateCompleted` [FR-632]
