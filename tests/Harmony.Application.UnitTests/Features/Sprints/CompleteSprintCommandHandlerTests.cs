@@ -37,12 +37,15 @@ namespace Harmony.Application.UnitTests.Features.Sprints
         private readonly TimeProvider _clock = Substitute.For<TimeProvider>();
         private readonly CompleteSprintCommandHandler _handler;
 
+        private readonly IStringLocalizer<CompleteSprintCommandHandler> _localizer;
+
         public CompleteSprintCommandHandlerTests()
         {
             var currentUser = Substitute.For<ICurrentUserService>();
             currentUser.UserId.Returns("user-1");
             var localizer = Substitute.For<IStringLocalizer<CompleteSprintCommandHandler>>();
             localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
+            _localizer = localizer;
             _boardLock.BeginAsync(_boardId, Arg.Any<CancellationToken>()).Returns(_transaction);
 
             _sprint = new Sprint { Id = Guid.NewGuid(), BoardId = _boardId, Status = SprintStatus.Active };
@@ -62,6 +65,20 @@ namespace Harmony.Application.UnitTests.Features.Sprints
 
             _handler = new CompleteSprintCommandHandler(currentUser, _sprintRepository, _boardRepository, _cardRepository,
                 _cardService, _boardLock, _clock, localizer);
+        }
+
+        [Fact]
+        [Trait("Requirement", "NFR-608")]
+        public async Task Handle_Refusal_ReturnsLocalizedMessage()
+        {
+            _sprint.Status = SprintStatus.Completed;
+            _localizer[SprintLifecycleMessages.OnlyActiveCompletes]
+                .Returns(new LocalizedString(SprintLifecycleMessages.OnlyActiveCompletes, "translated"));
+
+            var result = await CompleteAsync(c => c.MoveToBacklog = true);
+
+            result.Code.ShouldBe(ResultCode.Conflict);
+            result.Messages.ShouldBe(["translated"]);
         }
 
         [Fact]

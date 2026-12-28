@@ -23,6 +23,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
         [Fact]
         [Trait("Requirement", "FR-010")]
         [Trait("Requirement", "FR-624")]
+        [Trait("Requirement", "NFR-606")]
         public async Task Discovery_TestHost_FindsOneEndpointPerControllerAction()
         {
             var api = await host.GetAsync();

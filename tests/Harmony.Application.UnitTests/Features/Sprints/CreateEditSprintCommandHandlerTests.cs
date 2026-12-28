@@ -29,16 +29,33 @@ namespace Harmony.Application.UnitTests.Features.Sprints
         private readonly ILockedTransaction _transaction = Substitute.For<ILockedTransaction>();
         private readonly CreateEditSprintCommandHandler _handler;
 
+        private readonly IStringLocalizer<CreateEditSprintCommandHandler> _localizer;
+
         public CreateEditSprintCommandHandlerTests()
         {
             var currentUser = Substitute.For<ICurrentUserService>();
             currentUser.UserId.Returns("user-1");
             var localizer = Substitute.For<IStringLocalizer<CreateEditSprintCommandHandler>>();
             localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
+            _localizer = localizer;
             _boardLock.BeginAsync(_boardId, Arg.Any<CancellationToken>()).Returns(_transaction);
             _sprintRepository.Update(Arg.Any<Sprint>()).Returns(1);
 
             _handler = new CreateEditSprintCommandHandler(currentUser, _sprintRepository, _boardLock, localizer);
+        }
+
+        [Fact]
+        [Trait("Requirement", "NFR-608")]
+        public async Task Handle_Refusal_ReturnsLocalizedMessage()
+        {
+            Stored(SprintStatus.Completed, Dec(1), Dec(14));
+            _localizer[SprintLifecycleMessages.CompletedKeepsDates]
+                .Returns(new LocalizedString(SprintLifecycleMessages.CompletedKeepsDates, "translated"));
+
+            var result = await EditAsync("Renamed", Dec(1), Dec(20));
+
+            result.Code.ShouldBe(ResultCode.Conflict);
+            result.Messages.ShouldBe(["translated"]);
         }
 
         [Fact]

@@ -30,16 +30,33 @@ namespace Harmony.Application.UnitTests.Features.Sprints
         private readonly ILockedTransaction _transaction = Substitute.For<ILockedTransaction>();
         private readonly DeleteSprintCommandHandler _handler;
 
+        private readonly IStringLocalizer<DeleteSprintCommandHandler> _localizer;
+
         public DeleteSprintCommandHandlerTests()
         {
             var currentUser = Substitute.For<ICurrentUserService>();
             currentUser.UserId.Returns("user-1");
             var localizer = Substitute.For<IStringLocalizer<DeleteSprintCommandHandler>>();
             localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
+            _localizer = localizer;
             _boardLock.BeginAsync(_boardId, Arg.Any<CancellationToken>()).Returns(_transaction);
 
             _handler = new DeleteSprintCommandHandler(currentUser, _sprintRepository, _cardRepository, _cardService,
                 _retrospectiveRepository, _boardLock, localizer);
+        }
+
+        [Fact]
+        [Trait("Requirement", "NFR-608")]
+        public async Task Handle_Refusal_ReturnsLocalizedMessage()
+        {
+            Stored(SprintStatus.Active);
+            _localizer[SprintLifecycleMessages.OnlyIdleDeletes]
+                .Returns(new LocalizedString(SprintLifecycleMessages.OnlyIdleDeletes, "translated"));
+
+            var result = await DeleteAsync();
+
+            result.Code.ShouldBe(ResultCode.Conflict);
+            result.Messages.ShouldBe(["translated"]);
         }
 
         [Fact]

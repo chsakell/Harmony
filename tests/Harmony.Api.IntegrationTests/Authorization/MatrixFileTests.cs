@@ -142,6 +142,7 @@ namespace Harmony.Api.IntegrationTests.Authorization
         [Fact]
         [Trait("Requirement", "FR-260")]
         [Trait("Requirement", "FR-624")]
+        [Trait("Requirement", "NFR-606")]
         public void MatrixFile_Counts_PerRequiredAccess()
         {
             var resource = MatrixFile.Load().Lines.Where(line => line.Scope == Scope.Resource).ToList();
