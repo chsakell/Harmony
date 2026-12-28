@@ -140,7 +140,7 @@ Tasks run in order. `[P]` marks a task that touches no file used by another `[P]
   - `Handle_IdleSprintWithDates_StartsAndCommits`, `Handle_BoardHasAnotherActiveSprint_StillStarts` [FR-617]
   - `Handle_SprintGoneUnderLock_RefusesWithConflict` [FR-614]
   - Each refusal asserts `ResultCode.Conflict`, the message, no `Update` and no `CommitAsync` (NFR-602).
-- [ ] **T5** Edit rules - covers FR-618 to FR-623, FR-634 - files: `CreateEditSprintCommandHandler.cs`, `CreateEditSprintCommandHandlerTests.cs`. "Same calendar date" is `a?.Date == b?.Date`. For an Active sprint with a stored start date, the stored value is kept. Proof:
+- [x] **T5** Edit rules - covers FR-618 to FR-623, FR-634 - files: `CreateEditSprintCommandHandler.cs`, `CreateEditSprintCommandHandlerTests.cs`. "Same calendar date" is `a?.Date == b?.Date`. For an Active sprint with a stored start date, the stored value is kept. Proof:
   - `Handle_CompletedSprintNewEndDate_RefusesWithConflict` [FR-618]
   - `Handle_CompletedSprintSameDatesNewName_StoresName`, `Handle_CompletedSprintWithoutDates_RenamesWithEmptyDates` [FR-619]
   - `Handle_ActiveSprintNewStartDate_RefusesWithConflict` [FR-620]
