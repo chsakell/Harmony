@@ -178,7 +178,7 @@ Tasks run in order. `[P]` marks a task that touches no file used by another `[P]
   - `Handle_ActiveSprint_RefusesWithConflict`, `Handle_CompletedSprint_RefusesWithConflict` [FR-625]
   - `DeleteSprintTests.Delete_IdleSprintWithIssuesAndRetrospective_MovesUnlinksAndDeletes` [FR-626]
   - The Api matrix tests (FR-020, FR-030, FR-220, FR-223, FR-230) fail until the matrix line exists [FR-624, NFR-606].
-- [ ] **T8** Concurrency - covers FR-614, NFR-604 - files: `Sprints/SprintLifecycleRaceTests.cs`, `Harness/SprintLifecycleRequest.cs`. Each test pauses the first request at its first write with `PauseAtFirstWriteInterceptor("Sprints", "Cards")`. It starts the second request, waits for `IsWaitingOnRowAsync(backend, "Boards")` (bounded, as in #35), then releases the first. To keep red-first, the tests are **written at the start of T6 and T7**, and this task only runs them 10 times for stability:
+- [x] **T8** Concurrency - covers FR-614, NFR-604 - files: `Sprints/SprintLifecycleRaceTests.cs`, `Harness/SprintLifecycleRequest.cs`. Each test pauses the first request at its first write with `PauseAtFirstWriteInterceptor("Sprints", "Cards")`. It starts the second request, waits for `IsWaitingOnRowAsync(backend, "Boards")` (bounded, as in #35), then releases the first. To keep red-first, the tests are **written at the start of T6 and T7**, and this task only runs them 10 times for stability:
   - `TwoCompletions_SameSprint_SecondIsRefused` [FR-614]: written first in T6. Red against today's handler, where both requests succeed and the probe never sees a wait.
   - `Complete_LockWaitTimesOut_FailsAndStoresNothing` [NFR-604]: command timeout 2 s, as in `WorkspaceLockTests`. Written in T6, red for the same reason.
   - `DeleteThenCompleteToIt_CompletionIsRefused` and `CompleteToItThenDelete_DeleteMovesArrivedIssuesToBacklog` [FR-614]: written first in T7. Red because the delete command does not exist yet.
@@ -306,6 +306,8 @@ Red runs of the race tests (T8), written before the code they prove:
 
 - 2026-12-28, T6, against the pre-#56 `CompleteSprintCommandHandler` (no board lock), both providers: `TwoCompletions_SameSprint_SecondIsRefused` failed at `outcome.SecondWaited` (the second completion never waited on the board row); `Complete_LockWaitTimesOut_FailsAndStoresNothing` failed because the completion did not throw (it never waited, so it could not time out). Green after the T6 rewrite.
 - 2026-12-28, T7, before `DeleteSprintCommand` existed: `DeleteThenCompleteToIt_CompletionIsRefused`, `CompleteToItThenDelete_DeleteMovesArrivedIssuesToBacklog`, `DeleteSprintTests` and `DeleteSprintCommandHandlerTests` did not compile (CS0234, namespace `DeleteSprint` missing). With the endpoint but without its matrix line, `MatrixCheckTests.TestHostAndMatrixFile_AreConsistent` failed: "The endpoint DELETE api/Sprints/{id:guid} ... has no line in the matrix file".
+
+Stability (T8), 2026-12-28 on Docker Desktop: `dotnet test --project tests/Harmony.Infrastructure.IntegrationTests -p:HarmonyIntegrationTests=true --filter-trait "Requirement=FR-614"` ran 10 times in a row; every run passed 8 of 8 (the four races and the lock tests, on both providers), with no failure or retry.
 
 NFR-605 (`Complete_500UnfinishedIssues_StoresWithinBound`, run with `-diagnostics`), 2026-12-28 on Docker Desktop: SQL Server 1116 ms, PostgreSQL 305 ms (bound 10 s, target 5 s).
 
