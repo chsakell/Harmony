@@ -52,16 +52,20 @@ namespace Harmony.Application.Features.Sprints.Queries.GetSprintCards
                 status: request.Status,
                 title: request.SearchTerm);
 
-            var cards = await _cardRepository
-                .Entities.Specify(filter)
+            var query = _cardRepository.Entities.Specify(filter);
+
+            // The total of all matching issues, not of this page: the delete confirmation states it (spec #56, FR-631).
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var cards = await query
                 .Skip((request.PageNumber - 1) * request.PageSize)
-                                    .Take(request.PageSize)
-                .ToListAsync();
+                .Take(request.PageSize)
+                .ToListAsync(cancellationToken);
 
             var result = ManagementMapper.ToCardDtos(cards);
 
             return PaginatedResult<CardDto>
-                .Success(result, cards.Count, request.PageNumber, request.PageSize);
+                .Success(result, totalCount, request.PageNumber, request.PageSize);
         }
     }
 }
