@@ -22,6 +22,12 @@ namespace Harmony.Infrastructure.Repositories
                 .FirstOrDefaultAsync(Retrospective => Retrospective.Id == id);
         }
 
+        public async Task<Retrospective?> GetBySprint(Guid sprintId)
+        {
+            return await _context.Retrospectives
+                .FirstOrDefaultAsync(retrospective => retrospective.SprintId == sprintId);
+        }
+
         public async Task<List<Retrospective>> GetRetrospectives(Guid boardId)
         {
             return await _context.Retrospectives

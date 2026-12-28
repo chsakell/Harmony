@@ -49,6 +49,6 @@ namespace Harmony.Application.Features.Sprints
         public const string OnlyIdleDeletes = "Only an Idle sprint can be deleted";
 
         /// <summary>FR-624.</summary>
-        public const string Deleted = "Sprint deleted";
+        public const string Deleted = "Sprint has been deleted";
     }
 }

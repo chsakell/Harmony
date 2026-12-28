@@ -99,6 +99,7 @@ A new endpoint fails the tests until it has a line here. Keep the lines sorted b
 | api/Search | GET | self | refused | - | - |  |
 | api/Search/advanced | GET | self | refused | - | - |  |
 | api/Search/advanced | POST | resource | refused | refused | - | access=read |
+| api/Sprints/{id:guid} | DELETE | resource | refused | refused | - | access=change; id=sprint |
 | api/Sprints/{id:guid} | GET | resource | refused | refused | - | access=read; id=sprint |
 | api/Sprints/{id:guid}/cards | GET | resource | refused | refused | - | access=read; id=sprint |
 | api/Sprints/{id:guid}/cards | POST | resource | refused | refused | - | access=change; id=sprint; IssueType.Id=issuetype |

@@ -15,6 +15,7 @@ namespace Harmony.Application.UnitTests.Dispatch
     {
         [Fact]
         [Trait("Requirement", "FR-431")]
+        [Trait("Requirement", "FR-624")]
         public void RequestTypes_ThroughMediatorInterface_MatchDevelopList()
         {
             var expected = File.ReadAllLines(Path.Combine(RepositoryRoot(), "docs", "features", "46-replace-automapper", "request-types-develop.txt"))
@@ -29,7 +30,7 @@ namespace Harmony.Application.UnitTests.Dispatch
                 .Order(StringComparer.Ordinal)
                 .ToList();
 
-            expected.Count.ShouldBe(95, "the list written in T12 has 95 names");
+            expected.Count.ShouldBe(96, "the list written in T12 has 95 names; spec #56 added DeleteSprintCommand (FR-624)");
             found.ShouldBe(expected);
         }
 

@@ -2,6 +2,7 @@ using System.Reflection;
 using Harmony.Application.Configurations;
 using Harmony.Application.Contracts.Services;
 using Harmony.Application.Features.Sprints.Commands.CompleteSprint;
+using Harmony.Application.Features.Sprints.Commands.DeleteSprint;
 using Harmony.Infrastructure.Persistence;
 using Harmony.Infrastructure.Repositories;
 using Harmony.Infrastructure.Services.Management;
@@ -66,6 +67,17 @@ namespace Harmony.Infrastructure.IntegrationTests.Harness
                     new BoardLock(Context),
                     Clock,
                     new FormattingLocalizer<CompleteSprintCommandHandler>())
+                .Handle(command, cancellationToken);
+
+        public async Task<Result<bool>> DeleteAsync(DeleteSprintCommand command, CancellationToken cancellationToken = default) =>
+            await new DeleteSprintCommandHandler(
+                    CurrentUser(),
+                    new SprintRepository(Context),
+                    CardRepository(),
+                    CardService(),
+                    new RetrospectiveRepository(Context),
+                    new BoardLock(Context),
+                    new FormattingLocalizer<DeleteSprintCommandHandler>())
                 .Handle(command, cancellationToken);
 
         public ValueTask DisposeAsync() => Context.DisposeAsync();

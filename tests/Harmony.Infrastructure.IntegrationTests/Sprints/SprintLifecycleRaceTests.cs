@@ -1,5 +1,6 @@
 using Harmony.Application.Features.Sprints;
 using Harmony.Application.Features.Sprints.Commands.CompleteSprint;
+using Harmony.Application.Features.Sprints.Commands.DeleteSprint;
 using Harmony.Domain.Entities;
 using Harmony.Domain.Enums;
 using Harmony.Infrastructure.IntegrationTests.Harness;
@@ -64,6 +65,55 @@ namespace Harmony.Infrastructure.IntegrationTests.Sprints
             stored.DateCompleted.ShouldBeNull();
         }
 
+        [Theory]
+        [BothProviders]
+        [Trait("Requirement", "FR-614")]
+        public async Task DeleteThenCompleteToIt_CompletionIsRefused(RelationalProvider provider)
+        {
+            var board = await TestBoard.CreateAsync(await databases.GetAsync(provider));
+            await board.Data.ListAsync(board.Board, board.User, category: BoardListCardStatus.TODO);
+            var active = await board.Data.SprintAsync(board.Board, SprintStatus.Active, Start, End);
+            var idle = await board.Data.SprintAsync(board.Board, SprintStatus.Idle, Start, End);
+            var issue = await board.Data.CardAsync(board.User, board.List, board.IssueType, sprint: active);
+            await board.Data.CardAsync(board.User, board.List, board.IssueType, sprint: idle, serialNumber: 2);
+
+            var outcome = await RunAsync(board,
+                first => first.DeleteAsync(new DeleteSprintCommand(board.Board.Id, idle.Id)),
+                second => second.CompleteAsync(new CompleteSprintCommand(board.Board.Id, active.Id) { MoveToSprintId = idle.Id }));
+
+            outcome.SecondWaited.ShouldBeTrue("the completion should wait on the board's row");
+            outcome.First.Succeeded.ShouldBeTrue(string.Join("; ", outcome.First.Messages));
+            // The destination no longer exists (FR-605).
+            outcome.Second.ShouldBeConflict(SprintLifecycleMessages.ChooseOpenDestination);
+            (await StoredAsync(board, active.Id)).Status.ShouldBe(SprintStatus.Active);
+            (await StoredIssueAsync(board, issue.Id)).SprintId.ShouldBe(active.Id);
+        }
+
+        [Theory]
+        [BothProviders]
+        [Trait("Requirement", "FR-614")]
+        public async Task CompleteToItThenDelete_DeleteMovesArrivedIssuesToBacklog(RelationalProvider provider)
+        {
+            var board = await TestBoard.CreateAsync(await databases.GetAsync(provider));
+            var todo = await board.Data.ListAsync(board.Board, board.User, category: BoardListCardStatus.TODO);
+            var active = await board.Data.SprintAsync(board.Board, SprintStatus.Active, Start, End);
+            var idle = await board.Data.SprintAsync(board.Board, SprintStatus.Idle, Start, End);
+            var issue = await board.Data.CardAsync(board.User, todo, board.IssueType, sprint: active);
+
+            var outcome = await RunAsync(board,
+                first => first.CompleteAsync(new CompleteSprintCommand(board.Board.Id, active.Id) { MoveToSprintId = idle.Id }),
+                second => second.DeleteAsync(new DeleteSprintCommand(board.Board.Id, idle.Id)));
+
+            outcome.SecondWaited.ShouldBeTrue("the delete should wait on the board's row");
+            outcome.First.Succeeded.ShouldBeTrue(string.Join("; ", outcome.First.Messages));
+            outcome.Second.Succeeded.ShouldBeTrue(string.Join("; ", outcome.Second.Messages));
+            (await StoredAsync(board, active.Id)).Status.ShouldBe(SprintStatus.Completed);
+            var stored = await StoredIssueAsync(board, issue.Id);
+            stored.SprintId.ShouldBeNull("no issue may point at a deleted sprint");
+            stored.Status.ShouldBe(CardStatus.Backlog);
+            stored.BoardListId.ShouldBeNull();
+        }
+
         /// <summary>
         /// Runs two lifecycle requests of the board owner so that they compete. No step waits on a fixed delay.
         /// </summary>
@@ -106,6 +156,12 @@ namespace Harmony.Infrastructure.IntegrationTests.Sprints
         {
             await using var context = board.Database.CreateContext<HarmonyContext>();
             return await context.Sprints.AsNoTracking().SingleAsync(sprint => sprint.Id == sprintId);
+        }
+
+        private static async Task<Card> StoredIssueAsync(TestBoard board, Guid cardId)
+        {
+            await using var context = board.Database.CreateContext<HarmonyContext>();
+            return await context.Cards.AsNoTracking().SingleAsync(card => card.Id == cardId);
         }
 
         // SQL Server reports a command timeout as SqlException -2; Npgsql as an NpgsqlException whose inner exception
