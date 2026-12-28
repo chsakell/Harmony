@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-28
+
+This release adds sprint lifecycle rules and lets you delete an Idle sprint. It also fixes races that could leave a board without an Admin or move a sprint's issues halfway, and updates packages with high-severity advisories. The bundled client needs no change from you. An integration that completes sprints through the Api must read **Upgrading from 3.1.0** first.
+
+### Upgrading from 3.1.0
+
+1. **Update sprint completion calls.** Change any script or integration that calls `POST api/Sprints/{id}/complete` directly. When it has unfinished issues, it must name exactly one destination. To move them to a new sprint, it must also send `NewSprintStartDate` and `NewSprintEndDate`. The Harmony client already does this. (#56)
+2. **Deploy the Api and the client together.** The Api migrates the database at startup, on SQL Server or PostgreSQL, to store when a sprint was completed.
+
 ### Added
 
 - An Idle sprint can be deleted, in the Api (`DELETE api/Sprints/{id}`) and from the Sprints and Sprint views. Its issues move to the backlog; archived issues and a linked retrospective stay, without the sprint. The confirmation says how many issues will move. (#56)
@@ -23,6 +32,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Completing a sprint brought archived issues back and moved finished ones. Only unfinished issues move now; archived and finished issues stay in the completed sprint. (#56)
 - A completion whose "create new sprint" step failed crashed the request, and a failure halfway through left issues half-moved. Each start, completion, edit and delete now runs in one transaction under a board lock, so two users acting on the same board's sprints at once cannot both succeed. (#56)
 - Completing a sprint into another sprint put the moved issues in whichever list the database returned first. They now go to the open TODO or IN_PROGRESS list with the lowest position, at its end, in their previous order. (#56)
+- Two member changes made at the same moment could leave a board without an Admin, for example two Admins demoting each other. Competing changes now run one after the other. The second is refused with the usual "last Admin" message and changes nothing. (#35)
+- Renaming an inactive workspace, changing its status or reading its info answered 200 as if the workspace were found. The Api now answers 404, as it does for the workspace's other calls. (#38)
+- GitHub activity was not linked to a card when its key sat next to `.` or `,`, as in `feature/harm-10.support-github-integration`. It was also missed when the same key appeared earlier in the name as part of a longer word. Both are found now. (#7)
+
+### Security
+
+- ASP.NET Core and EF Core are updated to 10.0.16. Transitive packages are pinned to fixed versions for these high-severity advisories: Microsoft.AspNetCore.Identity (GHSA-47j5-f64q-w7xc, GHSA-fq9x-gv3c-8fxr), Microsoft.Bcl.Cryptography (GHSA-jhxf-6qff-p2jg), Microsoft.AspNetCore.Mvc.NewtonsoftJson through Ocelot (GHSA-ffhp-5cmr-mj35) and YamlDotNet through the Aspire AppHost (GHSA-r5w3-c3gf-w53h). (#57)
 
 ## [3.1.0] - 2026-12-04
 
@@ -137,5 +153,7 @@ This release closes the open doors of the core API and checks board and workspac
 - Any logged-in user could read or change another team's boards and cards, and add themselves to any board as Admin. Fixed by #27.
 - Anyone could send forged GitHub webhook deliveries to SourceControl. Fixed by #40.
 
+[Unreleased]: https://github.com/chsakell/Harmony/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/chsakell/Harmony/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/chsakell/Harmony/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/chsakell/Harmony/compare/v2.16.0...v3.0.0
