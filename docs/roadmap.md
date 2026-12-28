@@ -45,7 +45,7 @@
 | **Phase 2: Make what exists correct** | | | | | | | |
 | [R-15](#r-15-backlog-reorder-moves-cards-on-every-board) | Backlog reorder moves cards on every board | bug | S | | R-01 | [#11](https://github.com/chsakell/Harmony/issues/11) | done |
 | [R-16](#r-16-card-search-returns-nothing-without-an-excluded-card) | Card search returns nothing without an excluded card | bug | S | | R-01 | [#17](https://github.com/chsakell/Harmony/issues/17) | done |
-| [R-17](#r-17-sprint-lifecycle-rules) | Sprint lifecycle rules | bug | M | | R-05 | | todo |
+| [R-17](#r-17-sprint-lifecycle-rules) | Sprint lifecycle rules | bug | M | | R-05 | [#56](https://github.com/chsakell/Harmony/issues/56) | in progress |
 | [R-18](#r-18-status-categories-and-reliable-completion-dates) | Status categories and reliable completion dates | bug | M | | R-05 | | todo |
 | [R-19](#r-19-correct-burndown-chart) | Correct burndown chart | bug | M | | R-17, R-18 | | todo |
 | [R-20](#r-20-subtask-integrity) | Subtask integrity | bug | M | | R-05 | | todo |
@@ -320,7 +320,8 @@ Tests come first, so that every later fix is proven by a test and cannot quietly
   - `CompleteSprintCommandHandler.cs:83` (`operationResult.Messages` while `operationResult` is null); `:68-71` (next sprint created without dates); `:114-115` (unordered "first" list)
   - `src/Infrastructure/Harmony.Infrastructure/Repositories/CardRepository.cs:190-195` (`GetPendingSprintCards` has no status filter)
 - **Notes:**
-  - **Decision:** one active sprint per board, or several? `harmony-docs/guide/scrum/sprints.md` says several are allowed, while the board shows an arbitrary one (`GetBoardHandler.cs:114`).
+  - **Decision (owner, 2026-12-28):** a board may have several Active sprints at once, as `harmony-docs/guide/scrum/sprints.md` says. Which one the board shows (today an arbitrary one, `GetBoardHandler.cs:114`) is a question for the spec.
+  - Deleting a sprint does not exist yet; deleting an Idle sprint, in the API and the UI, is in scope (owner, 2026-12-28).
   - Update `sprints.md` either way.
 
 ### R-18 Status categories and reliable completion dates
