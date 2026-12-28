@@ -148,7 +148,7 @@ Tasks run in order. `[P]` marks a task that touches no file used by another `[P]
   - `Handle_ActiveSprintEmptiedEndDate_RefusesWithConflict`, `Handle_LegacyActiveSprintWithoutDates_RenamesWithEmptyDates` [FR-622]
   - `Handle_ActiveSprintLaterEndDate_Stores`, `Handle_ActiveSprintEndBeforeStart_InputRefusal`, `Handle_ActiveSprintEndEqualsStart_Stores` [FR-623]
   - `Handle_IdleSprintClearsDates_Stores`, `Handle_IdleSprintStartAfterEnd_InputRefusal` [FR-634]
-- [ ] **T6** Completion - covers FR-601 to FR-613, FR-633, NFR-603, NFR-605, NFR-607 - files: `CompleteSprintCommand.cs`, `CompleteSprintCommandHandler.cs`, `CompleteSprintCommandHandlerCharacterizationTests.cs`, `CompleteSprintCommandHandlerTests.cs`, `Harness/SprintLifecycleRequest.cs`, `Harness/FailOnWriteInterceptor.cs`, `Harness/FixedTimeProvider.cs`, `Harness/TestData.cs`, `Sprints/CompleteSprintTests.cs`. Proof:
+- [x] **T6** Completion - covers FR-601 to FR-613, FR-633, NFR-603, NFR-605, NFR-607 - files: `CompleteSprintCommand.cs`, `CompleteSprintCommandHandler.cs`, `CompleteSprintCommandHandlerCharacterizationTests.cs`, `CompleteSprintCommandHandlerTests.cs`, `Harness/SprintLifecycleRequest.cs`, `Harness/FailOnWriteInterceptor.cs`, `Harness/FixedTimeProvider.cs`, `Harness/TestData.cs`, `Sprints/CompleteSprintTests.cs`. Proof:
   - NFR-607 renames in the characterization class (each keeps `Bug=57` and gains its `Requirement`):
     - `Handle_IdleSprint_CompletesIt_KnownIssue` → `Handle_IdleSprint_RefusesWithConflict` [FR-601]
     - `Handle_NoOptionChosen_..._KnownIssue` → `Handle_NoDestinationWithUnfinishedIssues_RefusesWithConflict` [FR-602]
@@ -300,6 +300,14 @@ Tasks run in order. `[P]` marks a task that touches no file used by another `[P]
   - A stale Complete shows the 409 message and reloads.
   - Screenshots attached to the PR.
 
+## Verification
+
+Red runs of the race tests (T8), written before the code they prove:
+
+- 2026-12-28, T6, against the pre-#56 `CompleteSprintCommandHandler` (no board lock), both providers: `TwoCompletions_SameSprint_SecondIsRefused` failed at `outcome.SecondWaited` (the second completion never waited on the board row); `Complete_LockWaitTimesOut_FailsAndStoresNothing` failed because the completion did not throw (it never waited, so it could not time out). Green after the T6 rewrite.
+
+NFR-605 (`Complete_500UnfinishedIssues_StoresWithinBound`, run with `-diagnostics`), 2026-12-28 on Docker Desktop: SQL Server 1116 ms, PostgreSQL 305 ms (bound 10 s, target 5 s).
+
 ## Deviations log
 
 Update this table in the same commit as any change that departs from the plan.
@@ -308,3 +316,4 @@ Update this table in the same commit as any change that departs from the plan.
 |---|---|---|
 | 2026-12-28 | T2 | `Sprint.cs` also lost a double space in `Goal {  get; set; }`: the file changed, so it has to pass `dotnet format`. `SprintDateCompletedMigrationTests` seeds the user, workspace and board through `TestBoard` (EF) after migrating to the previous migration, because only `Sprints` changes; the sprints are inserted with plain SQL as planned. |
 | 2026-12-28 | T3 | `ICardRepository.cs` and `CardRepository.cs` were tab-indented, so `dotnet format whitespace` was applied to both: they changed, so they have to pass `dotnet format`. Whitespace only; `git diff -w` shows the planned changes alone. `TestData.ListAsync` gained its optional category here (planned for T6) because the T3 tests need TODO and DONE lists. |
+| 2026-12-28 | T6 | `Complete_FailsAfterMoves_StoresNothing` expects `DbUpdateException` (EF wraps the interceptor's exception) with the forced `InvalidOperationException` inside, not the bare exception. The tracked new sprint and moved issue are still asserted before the rollback check, as planned. The handler keeps the existing message key "Login required to complete this operator". `SprintLifecycleRequest` exposes `CompleteAsync` only; `StartAsync` and the edit and delete handlers are added when a test needs them (T7). |
