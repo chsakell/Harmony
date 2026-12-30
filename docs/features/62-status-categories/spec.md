@@ -2,9 +2,9 @@
 id: 62
 title: Every list has a status category, and completion dates are reliable
 artifact: spec
-status: draft              # draft | approved | superseded
+status: approved           # draft | approved | superseded
 owner: chsakell
-approved-by:               # <name>, <YYYY-MM-DD> - filled in when the sdlc:spec-approved label is added
+approved-by: chsakell, 2026-12-30
 created: 2026-12-30
 intent: ./intent.md
 ---
