@@ -46,7 +46,7 @@
 | [R-15](#r-15-backlog-reorder-moves-cards-on-every-board) | Backlog reorder moves cards on every board | bug | S | | R-01 | [#11](https://github.com/chsakell/Harmony/issues/11) | done |
 | [R-16](#r-16-card-search-returns-nothing-without-an-excluded-card) | Card search returns nothing without an excluded card | bug | S | | R-01 | [#17](https://github.com/chsakell/Harmony/issues/17) | done |
 | [R-17](#r-17-sprint-lifecycle-rules) | Sprint lifecycle rules | bug | M | | R-05 | [#56](https://github.com/chsakell/Harmony/issues/56) | done |
-| [R-18](#r-18-status-categories-and-reliable-completion-dates) | Status categories and reliable completion dates | bug | M | | R-05 | | todo |
+| [R-18](#r-18-status-categories-and-reliable-completion-dates) | Status categories and reliable completion dates | bug | M | | R-05 | [#62](https://github.com/chsakell/Harmony/issues/62) | in progress |
 | [R-19](#r-19-correct-burndown-chart) | Correct burndown chart | bug | M | | R-17, R-18 | | todo |
 | [R-20](#r-20-subtask-integrity) | Subtask integrity | bug | M | | R-05 | | todo |
 | [R-21](#r-21-automations-correctness) | Automations correctness | bug | M | | R-05, R-18 | | todo |
