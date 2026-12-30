@@ -2,9 +2,9 @@
 id: 62
 title: Every list has a status category, and completion dates are reliable
 artifact: intent
-status: draft            # draft | approved | superseded
+status: approved         # draft | approved | superseded
 owner: chsakell
-approved-by:             # <name>, <YYYY-MM-DD> - filled in when the sdlc:intent-approved label is added
+approved-by: chsakell, 2026-12-30             # <name>, <YYYY-MM-DD> - filled in when the sdlc:intent-approved label is added
 created: 2026-12-30
 source: "#62 (roadmap R-18)"
 ---
